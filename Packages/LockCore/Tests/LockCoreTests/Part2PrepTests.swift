@@ -173,6 +173,23 @@ final class Part2PrepTests: XCTestCase {
         XCTAssertEqual(p4.title, "3分待ち中")
         XCTAssertTrue(p1.subtitle.contains("通知"))
         XCTAssertTrue(p4.subtitle.contains("通知"))
+        XCTAssertEqual(p1.visualKind, .photoProof)
+        XCTAssertEqual(p2.visualKind, .timerIdle)
+        XCTAssertEqual(p3.visualKind, .timerRunning)
+        XCTAssertEqual(p3.secondaryButtonLabel, "このまま集中する")
+        XCTAssertEqual(p4.visualKind, .escapeWaiting)
+        XCTAssertFalse(p1.notificationBody.contains("下のボタン"))
+        XCTAssertFalse(p4.notificationBody.contains("下のボタン"))
+
+        // Blocked target context + live timer progress
+        let midTimer = date(year: 2026, month: 11, day: 24, hour: 8, minute: 4)
+        var recTimer = TodoDayRecord.empty(day)
+        try engine.recordPhotoVerdict(todoId: photoTodo.id, matches: true, record: &recTimer, now: lockedTime)
+        try engine.startTimer(todoId: timerTodo.id, record: &recTimer, now: lockedTime)
+        let pRunning = try XCTUnwrap(engine.shieldPresentation(record: recTimer, now: midTimer, blockedTargetName: "Instagram"))
+        XCTAssertTrue(pRunning.subtitle.contains("Instagram"))
+        XCTAssertTrue(pRunning.subtitle.contains("残り6分"))
+        XCTAssertEqual(pRunning.progress ?? -1, 0.4, accuracy: 0.01)
     }
 
     func testTodoCoordinatorDispatchesScheduleTodosThroughBlockerProtocol() throws {
@@ -180,7 +197,6 @@ final class Part2PrepTests: XCTestCase {
             var scheduledConfigs: [TodoConfig] = []
             func applyShield() throws {}
             func clearShield() {}
-            func scheduleDaily(rule: LockRule) throws {}
             func scheduleTodos(config: TodoConfig) throws {
                 scheduledConfigs.append(config)
             }

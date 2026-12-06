@@ -4,6 +4,25 @@ public enum LockCoreVersion {
     public static let current = "0.1.0"
 }
 
+/// Shared App Group identifier used across LockApp and all extensions.
+public enum AppGroupConfig {
+    public static let identifier = "group.com.pork.lockapp"
+}
+
+public enum LockState: Equatable, Sendable {
+    case notScheduled
+    case notYetLocked(startsAt: Date)
+    case locked
+    case timerRunning(endsAt: Date)
+    case escapeWaiting(until: Date)
+    case unlocked(until: Date)
+}
+
+public enum LockError: Error, Equatable, Sendable {
+    case notAllowed
+    case tooEarly
+}
+
 /// A wall-clock time of day (no date, no time zone). Interpreted in the
 /// calendar/time zone the device is currently in.
 public struct TimeOfDay: Codable, Equatable, Hashable, Comparable, Sendable {
@@ -36,6 +55,7 @@ public enum UnlockDuration: Codable, Equatable, Sendable {
     case minutes(Int)
 }
 
+/// Kept solely to migrate legacy single-rule `rule.json` files into `TodoConfig`.
 public struct LockRule: Codable, Equatable, Sendable {
     public var title: String
     public var weekdays: Set<Weekday>
@@ -72,34 +92,23 @@ public struct DayKey: Codable, Hashable, Sendable {
         let parts = gregorian.dateComponents([.year, .month, .day], from: date)
         value = String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
+
+    /// Parses `"YYYY-MM-DD"` back into the start of that day in `calendar.timeZone`.
+    public func startOfDay(in calendar: Calendar) -> Date? {
+        let parts = value.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        var comps = DateComponents()
+        comps.year = parts[0]
+        comps.month = parts[1]
+        comps.day = parts[2]
+        return gregorian.date(from: comps)
+    }
 }
 
 public enum UnlockMethod: String, Codable, Sendable {
     case timer
     case photo
     case escape
-}
-
-public struct DayRecord: Codable, Equatable, Sendable {
-    public var day: DayKey
-    public var firstActionAt: Date?
-    public var unlockedAt: Date?
-    public var unlockMethod: UnlockMethod?
-    public var timerEndsAt: Date?
-    public var escapeAvailableAt: Date?
-    public var escapeCount: Int
-    public var photoRejectedCount: Int
-
-    public static func empty(_ day: DayKey) -> DayRecord {
-        DayRecord(
-            day: day,
-            firstActionAt: nil,
-            unlockedAt: nil,
-            unlockMethod: nil,
-            timerEndsAt: nil,
-            escapeAvailableAt: nil,
-            escapeCount: 0,
-            photoRejectedCount: 0
-        )
-    }
 }

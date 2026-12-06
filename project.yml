@@ -48,7 +48,8 @@ targets:
           - UIInterfaceOrientationPortrait
         NSCameraUsageDescription: To-Doの証明写真をその場で撮影するためにカメラを使用します。
         GeminiAPIKey: $(GEMINI_API_KEY)
-        AnthropicAPIKey: $(ANTHROPIC_API_KEY)
+        PhotoJudgeProxyURL: $(PHOTO_JUDGE_PROXY_URL)
+        PhotoJudgeProxyToken: $(PHOTO_JUDGE_PROXY_TOKEN)
         CFBundleURLTypes:
           - CFBundleURLName: com.pork.lockapp.deeplink
             CFBundleURLSchemes:
@@ -71,6 +72,7 @@ targets:
     deploymentTarget: "27.0"
     sources:
       - path: Extensions/LockMonitor
+      - path: LockApp/SharedShieldApplier.swift
     dependencies:
       - package: LockCore
     configFiles:
@@ -177,6 +179,8 @@ targets:
     sources:
       - path: Extensions/LockReport
       - path: LockApp/OnboardingScript.swift
+    dependencies:
+      - package: LockCore
     configFiles:
       Debug: Config/Base.xcconfig
       Release: Config/Base.xcconfig

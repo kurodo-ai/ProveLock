@@ -1,76 +1,69 @@
+import Darwin
 import Foundation
 
-public protocol RecordStore: Sendable {
-    func loadRule() throws -> LockRule?
-    func saveRule(_ rule: LockRule) throws
-    func loadRecord(for day: DayKey) throws -> DayRecord?
-    func saveRecord(_ record: DayRecord) throws
-    func allRecords() throws -> [DayRecord]
-}
-
-/// JSON files under `directory`:
-/// - `rule.json`
-/// - `records/<YYYY-MM-DD>.json` (one file per day)
-///
-/// One file per record and `.atomic` writes keep readers (e.g. an app
-/// extension sharing the App Group folder) from ever seeing a half-written file.
-/// Missing files load as `nil`; unreadable or corrupt files throw.
-public final class FileRecordStore: RecordStore, @unchecked Sendable {
-    // Immutable after init; every call builds its own coder, so instances are
-    // safe to share across threads.
-    internal let baseDirectory: URL
-    private var directory: URL { baseDirectory }
+/// Persists JSON files under a directory (in production, the shared App Group container).
+/// Atomic writes prevent truncated files; `withProcessLock` coordinates read-modify-write
+/// across LockApp, LockMonitor, App Intents, and LockWidget via POSIX `flock`.
+public final class FileRecordStore: @unchecked Sendable {
+    public let baseDirectory: URL
+    private let threadLock = NSLock()
+    private let lockDepthKey: String
 
     public init(directory: URL) {
         self.baseDirectory = directory
+        self.lockDepthKey = "com.pork.lockcore.processLockDepth.\(directory.standardizedFileURL.path)"
     }
 
-    private var ruleURL: URL { directory.appendingPathComponent("rule.json", isDirectory: false) }
-    private var recordsURL: URL { directory.appendingPathComponent("records", isDirectory: true) }
-
-    private func recordURL(for day: DayKey) -> URL {
-        recordsURL.appendingPathComponent("\(day.value).json", isDirectory: false)
+    private var lockFileURL: URL {
+        baseDirectory.appendingPathComponent(".store.lock", isDirectory: false)
     }
 
-    // MARK: - Rule
-
-    public func loadRule() throws -> LockRule? {
-        try readJSON(LockRule.self, from: ruleURL)
+    private var legacyRuleURL: URL {
+        baseDirectory.appendingPathComponent("rule.json", isDirectory: false)
     }
 
-    public func saveRule(_ rule: LockRule) throws {
-        try writeJSON(rule, to: ruleURL)
-    }
-
-    // MARK: - Records
-
-    public func loadRecord(for day: DayKey) throws -> DayRecord? {
-        try readJSON(DayRecord.self, from: recordURL(for: day))
-    }
-
-    public func saveRecord(_ record: DayRecord) throws {
-        try writeJSON(record, to: recordURL(for: record.day))
-    }
-
-    /// Newest day first.
-    public func allRecords() throws -> [DayRecord] {
-        let files: [URL]
-        do {
-            files = try FileManager.default.contentsOfDirectory(
-                at: recordsURL,
-                includingPropertiesForKeys: nil,
-                options: [.skipsHiddenFiles]
-            )
-        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
-            return []
+    /// Runs `body` under an exclusive lock that serializes both threads in this process
+    /// and separate iOS extension processes accessing the same `baseDirectory`.
+    /// Re-entrant on the same thread so nested calls never self-deadlock.
+    public func withProcessLock<T>(_ body: () throws -> T) throws -> T {
+        let dict = Thread.current.threadDictionary
+        let currentDepth = (dict[lockDepthKey] as? Int) ?? 0
+        if currentDepth > 0 {
+            dict[lockDepthKey] = currentDepth + 1
+            defer { dict[lockDepthKey] = currentDepth }
+            return try body()
         }
-        return try files
-            .filter { $0.pathExtension == "json" }
-            .compactMap { try readJSON(DayRecord.self, from: $0) }
-            .sorted { $0.day.value > $1.day.value }
+
+        threadLock.lock()
+        defer { threadLock.unlock() }
+
+        try FileManager.default.createDirectory(
+            at: baseDirectory,
+            withIntermediateDirectories: true
+        )
+
+        let fd = open(lockFileURL.path, O_CREAT | O_RDWR, S_IRUSR | S_IWUSR)
+        if fd >= 0 {
+            while flock(fd, LOCK_EX) != 0 {
+                if errno == EINTR { continue }
+                break
+            }
+        }
+        defer {
+            if fd >= 0 {
+                _ = flock(fd, LOCK_UN)
+                close(fd)
+            }
+        }
+
+        dict[lockDepthKey] = 1
+        defer { dict[lockDepthKey] = nil }
+        return try body()
     }
 
-    // MARK: - I/O
+    internal func loadLegacyRule() throws -> LockRule? {
+        try readJSON(LockRule.self, from: legacyRuleURL)
+    }
 
     internal func readJSON<T: Decodable>(_ type: T.Type, from url: URL) throws -> T? {
         let data: Data

@@ -1,5 +1,7 @@
-// Optional local secrets (ignored by git). Copy Secrets.xcconfig.example -> Secrets.xcconfig.
+// Optional local secrets (ignored by git).
+// For public App Store builds, set PHOTO_JUDGE_PROXY_URL (and leave GEMINI_API_KEY empty).
 GEMINI_API_KEY =
-ANTHROPIC_API_KEY =
+PHOTO_JUDGE_PROXY_URL =
+PHOTO_JUDGE_PROXY_TOKEN =
 DEVELOPMENT_TEAM =
 #include? "../Secrets.xcconfig"

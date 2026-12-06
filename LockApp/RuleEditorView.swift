@@ -318,7 +318,7 @@ struct RuleEditorView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.85)
                     }
-                    .padding(.vertical, 13)
+                    .padding(.vertical, 12)
                     .padding(.horizontal, 8)
                 }
             }
@@ -1032,7 +1032,7 @@ struct RuleEditorView: View {
                 .font(.caption.weight(.semibold).monospacedDigit())
                 .foregroundStyle(isSelected ? theme.primaryButtonForeground : theme.accentText)
                 .padding(.horizontal, expands ? 8 : 12)
-                .padding(.vertical, 7)
+                .padding(.vertical, 8)
                 .frame(maxWidth: expands ? .infinity : nil)
                 .background(
                     isSelected ? theme.primaryButtonBackground : theme.accentSoft,

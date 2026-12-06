@@ -54,7 +54,7 @@ struct AppPrimaryButtonStyle: ButtonStyle {
             .font(.headline)
             .foregroundStyle(theme.primaryButtonForeground)
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 22)
+            .padding(.horizontal, 24)
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity, minHeight: theme.primaryButtonMinHeight)
             .background(theme.primaryButtonBackground, in: shape)

@@ -3,139 +3,11 @@ import LockCore
 import XCTest
 
 final class AIJudgeTests: XCTestCase {
-    func testRequestShape() async throws {
+    func testGeminiRequestShapeAndThoughtFiltering() async throws {
         let jpeg = Data([0xff, 0xd8, 0xff, 0xd9])
-        let todo = "英語の本を読む"
-        let apiKey = "unit-test-\(UUID().uuidString)"
-        let verdict = try await judge(apiKey: apiKey, model: "fixture-haiku", todo: todo, jpeg: jpeg) { request in
-            XCTAssertEqual(request.url?.absoluteString, "https://api.anthropic.com/v1/messages")
-            XCTAssertEqual(request.httpMethod, "POST")
-            XCTAssertEqual(request.timeoutInterval, 15)
-            XCTAssertEqual(request.value(forHTTPHeaderField: "x-api-key"), apiKey)
-            XCTAssertEqual(request.value(forHTTPHeaderField: "anthropic-version"), "2023-06-01")
-            XCTAssertEqual(request.value(forHTTPHeaderField: "content-type"), "application/json")
-
-            let requestData = try requestBody(request)
-            XCTAssertNil(requestData.range(of: Data(apiKey.utf8)))
-            let body = try JSONDecoder().decode(MessagesBody.self, from: requestData)
-            XCTAssertEqual(body.model, "fixture-haiku")
-            XCTAssertGreaterThan(body.max_tokens, 0)
-            XCTAssertEqual(body.messages.count, 1)
-            let message = try XCTUnwrap(body.messages.first)
-            XCTAssertEqual(message.role, "user")
-            XCTAssertEqual(message.content.map(\.type), ["image", "text"])
-            let image = try XCTUnwrap(message.content.first?.source)
-            XCTAssertEqual(image.type, "base64")
-            XCTAssertEqual(image.media_type, "image/jpeg")
-            XCTAssertEqual(Data(base64Encoded: image.data), jpeg)
-            XCTAssertTrue(message.content.last?.text?.contains(todo) == true)
-            return try .text(Self.match)
-        }
-        XCTAssertEqual(verdict, JudgeVerdict(matches: true, reason: "本が写っています"))
-    }
-
-    func testParsesMatch() async throws {
-        let result = try await judge { _ in try .text(Self.match) }
-        XCTAssertEqual(result, JudgeVerdict(matches: true, reason: "本が写っています"))
-    }
-
-    func testParsesMismatchWithReasonFromFirstObject() async throws {
-        let result = try await judge { _ in
-            try .text("""
-            判定結果
-            ```json
-            {"match":false,"reason":"{教材}ではありません"}
-            ```
-            {"match":true,"reason":"後続のオブジェクト"}
-            """)
-        }
-        XCTAssertEqual(result, JudgeVerdict(matches: false, reason: "{教材}ではありません"))
-    }
-
-    func testNonJSONReplyThrowsBadResponse() async {
-        await assertJudgeError(.badResponse) { _ in try .text("確認できませんでした") }
-    }
-
-    func testMalformedEnvelopeEmptyContentAndWrongMatchTypeThrowBadResponse() async {
-        let bodies = [
-            Data("not JSON".utf8),
-            Data(#"{"content":[]}"#.utf8),
-            Data(#"{"content":[{"text":"{\"match\":\"true\",\"reason\":\"text\"}"}]}"#.utf8),
-        ]
-        for body in bodies {
-            await assertJudgeError(.badResponse) { _ in .http(200, body) }
-        }
-    }
-
-    func testHTTP500ThrowsBadResponse() async {
-        await assertJudgeError(.badResponse) { _ in try .text(Self.match, status: 500) }
-    }
-
-    func testOfflineThrowsNetwork() async {
-        await assertJudgeError(.network) { _ in .failure(.notConnectedToInternet) }
-    }
-
-    func testTimeoutThrowsTimeout() async {
-        await assertJudgeError(.timeout) { _ in .failure(.timedOut) }
-    }
-
-    func testMissingReasonThrowsBadResponseEvenForMatch() async {
-        // Major: an incomplete verdict must not authorize photo unlock.
-        await assertJudgeError(.badResponse) { _ in try .text(#"{"match":true}"#) }
-    }
-
-    func testMissingTextInFirstContentBlockThrowsBadResponse() async {
-        // Minor: the wire contract requires the verdict in content[0].text.
-        await assertJudgeError(.badResponse) { _ in
-            .http(200, try JSONSerialization.data(withJSONObject: [
-                "content": [["type": "other"], ["type": "text", "text": Self.match]],
-            ]))
-        }
-    }
-
-    private static let match = #"{"match":true,"reason":"本が写っています"}"#
-
-    private func assertJudgeError(
-        _ expected: JudgeError,
-        file: StaticString = #filePath,
-        line: UInt = #line,
-        handler: @escaping JudgeURLProtocol.Handler
-    ) async {
-        do {
-            let verdict = try await judge(handler: handler)
-            XCTFail("Expected \(expected), received \(verdict)", file: file, line: line)
-        } catch {
-            XCTAssertEqual(error as? JudgeError, expected, file: file, line: line)
-        }
-    }
-
-    private func judge(
-        apiKey: String = "unit-test-\(UUID().uuidString)",
-        model: String = "fixture-haiku",
-        todo: String = "読書",
-        jpeg: Data = Data([0xff, 0xd8, 0xff, 0xd9]),
-        handler: @escaping JudgeURLProtocol.Handler
-    ) async throws -> JudgeVerdict {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [JudgeURLProtocol.self]
-        let session = URLSession(configuration: configuration)
-        JudgeURLProtocol.register(handler, for: apiKey)
-        defer {
-            session.invalidateAndCancel()
-            JudgeURLProtocol.removeHandler(for: apiKey)
-        }
-        return try await AnthropicJudge(apiKey: apiKey, session: session, model: model)
-            .judge(todo: todo, jpeg: jpeg)
-    }
-
-    func testGeminiRequestShapeAndParsing() async throws {
-        let jpeg = Data([0xff, 0xd8, 0xff, 0xd9])
-        let todo = "数学のノートを進める"
-        let apiKey = "gemini-unit-test-\(UUID().uuidString)"
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [JudgeURLProtocol.self]
-        let session = URLSession(configuration: configuration)
-        JudgeURLProtocol.register({ request in
+        let todo = "数学の参考書"
+        let apiKey = "gemini-test-\(UUID().uuidString)"
+        let verdict = try await runGemini(apiKey: apiKey, todo: todo, jpeg: jpeg) { request in
             XCTAssertEqual(
                 request.url?.absoluteString,
                 "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
@@ -151,6 +23,7 @@ final class AIJudgeTests: XCTestCase {
             let json = try XCTUnwrap(JSONSerialization.jsonObject(with: bodyData) as? [String: Any])
             let genCfg = try XCTUnwrap(json["generationConfig"] as? [String: Any])
             XCTAssertEqual(genCfg["responseMimeType"] as? String, "application/json")
+            XCTAssertEqual(genCfg["mediaResolution"] as? String, "MEDIA_RESOLUTION_LOW")
             let thinking = try XCTUnwrap(genCfg["thinkingConfig"] as? [String: Any])
             XCTAssertEqual(thinking["thinkingLevel"] as? String, "minimal")
             let contents = try XCTUnwrap(json["contents"] as? [[String: Any]])
@@ -161,46 +34,121 @@ final class AIJudgeTests: XCTestCase {
             XCTAssertEqual(Data(base64Encoded: inline["data"] as? String ?? ""), jpeg)
             XCTAssertTrue((parts[1]["text"] as? String)?.contains(todo) == true)
 
-            let payload: [String: Any] = [
-                "candidates": [[
-                    "content": [
-                        "parts": [
-                            ["text": "内部思考", "thought": true],
-                            ["text": "{\"match\":true,\"reason\":\"数学のノートとペンが写っています\"}"]
-                        ]
-                    ]
-                ]]
-            ]
-            return .http(200, try JSONSerialization.data(withJSONObject: payload))
-        }, for: apiKey)
-        defer {
-            session.invalidateAndCancel()
-            JudgeURLProtocol.removeHandler(for: apiKey)
+            return try .geminiParts([
+                ["text": "内部思考", "thought": true],
+                ["text": #"{"match":true,"reason":"数学のノートとペンが写っています"}"#],
+            ])
         }
-
-        let verdict = try await GeminiJudge(apiKey: apiKey, session: session)
-            .judge(todo: todo, jpeg: jpeg)
         XCTAssertEqual(verdict, JudgeVerdict(matches: true, reason: "数学のノートとペンが写っています"))
     }
 
-    func testGeminiNon2xxThrowsBadResponse() async {
-        let apiKey = "gemini-err-\(UUID().uuidString)"
+    func testGeminiParsesMismatchFromFirstBalancedJSONObject() async throws {
+        let result = try await runGemini { _ in
+            try .geminiText("""
+            判定結果
+            ```json
+            {"match":false,"reason":"{教材}ではありません"}
+            ```
+            {"match":true,"reason":"後続のオブジェクト"}
+            """)
+        }
+        XCTAssertEqual(result, JudgeVerdict(matches: false, reason: "{教材}ではありません"))
+    }
+
+    func testGeminiErrorsAndMalformedResponses() async {
+        await assertGeminiError(.badResponse) { _ in try .geminiText("確認できませんでした") }
+        await assertGeminiError(.badResponse) { _ in .http(200, Data("not JSON".utf8)) }
+        await assertGeminiError(.badResponse) { _ in .http(200, Data(#"{"candidates":[]}"#.utf8)) }
+        await assertGeminiError(.badResponse) { _ in try .geminiText(#"{"match":true}"#) }
+        await assertGeminiError(.badResponse) { _ in .http(401, Data("{}".utf8)) }
+        await assertGeminiError(.badResponse) { _ in .http(500, Data("{}".utf8)) }
+        await assertGeminiError(.network) { _ in .failure(.notConnectedToInternet) }
+        await assertGeminiError(.timeout) { _ in .failure(.timedOut) }
+    }
+
+    func testProxyPhotoJudgeRequestAndResponse() async throws {
+        let jpeg = Data([0xff, 0xd8, 0x01, 0xff, 0xd9])
+        let token = "proxy-token-\(UUID().uuidString)"
+        let endpoint = try XCTUnwrap(URL(string: "https://judge.example.com/v1/judge"))
+
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [JudgeURLProtocol.self]
         let session = URLSession(configuration: configuration)
-        JudgeURLProtocol.register({ _ in .http(401, Data("{}".utf8)) }, for: apiKey)
+        JudgeURLProtocol.register({ request in
+            XCTAssertEqual(request.url, endpoint)
+            XCTAssertEqual(request.httpMethod, "POST")
+            XCTAssertEqual(request.value(forHTTPHeaderField: "authorization"), "Bearer \(token)")
+            XCTAssertNil(request.value(forHTTPHeaderField: "x-goog-api-key"))
+
+            let bodyData = try requestBody(request)
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: bodyData) as? [String: Any])
+            XCTAssertEqual(json["todo"] as? String, "英単語 15分")
+            XCTAssertEqual(Data(base64Encoded: json["jpegBase64"] as? String ?? ""), jpeg)
+
+            return .http(200, Data(#"{"match":true,"reason":"単語帳が写っています"}"#.utf8))
+        }, for: "Bearer \(token)")
+        defer {
+            session.invalidateAndCancel()
+            JudgeURLProtocol.removeHandler(for: "Bearer \(token)")
+        }
+
+        let verdict = try await ProxyPhotoJudge(endpoint: endpoint, clientToken: token, session: session)
+            .judge(todo: "英単語 15分", jpeg: jpeg)
+        XCTAssertEqual(verdict, JudgeVerdict(matches: true, reason: "単語帳が写っています"))
+    }
+
+    func testProxyPhotoJudgePropagatesTimeoutAndBadResponse() async throws {
+        let token = "proxy-err-\(UUID().uuidString)"
+        let endpoint = try XCTUnwrap(URL(string: "https://judge.example.com/v1/judge"))
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [JudgeURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        JudgeURLProtocol.register({ _ in .failure(.timedOut) }, for: "Bearer \(token)")
+        defer {
+            session.invalidateAndCancel()
+            JudgeURLProtocol.removeHandler(for: "Bearer \(token)")
+        }
+
+        do {
+            _ = try await ProxyPhotoJudge(endpoint: endpoint, clientToken: token, session: session)
+                .judge(todo: "読書", jpeg: Data([1, 2]))
+            XCTFail("Expected timeout")
+        } catch let error as JudgeError {
+            XCTAssertEqual(error, .timeout)
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func assertGeminiError(
+        _ expected: JudgeError,
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        handler: @escaping JudgeURLProtocol.Handler
+    ) async {
+        do {
+            let verdict = try await runGemini(handler: handler)
+            XCTFail("Expected \(expected), received \(verdict)", file: file, line: line)
+        } catch {
+            XCTAssertEqual(error as? JudgeError, expected, file: file, line: line)
+        }
+    }
+
+    private func runGemini(
+        apiKey: String = "gemini-unit-\(UUID().uuidString)",
+        todo: String = "読書",
+        jpeg: Data = Data([0xff, 0xd8, 0xff, 0xd9]),
+        handler: @escaping JudgeURLProtocol.Handler
+    ) async throws -> JudgeVerdict {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [JudgeURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        JudgeURLProtocol.register(handler, for: apiKey)
         defer {
             session.invalidateAndCancel()
             JudgeURLProtocol.removeHandler(for: apiKey)
         }
-        do {
-            _ = try await GeminiJudge(apiKey: apiKey, session: session).judge(todo: "読書", jpeg: Data([1, 2]))
-            XCTFail("Expected badResponse")
-        } catch let error as JudgeError {
-            XCTAssertEqual(error, .badResponse)
-        } catch {
-            XCTFail("Unexpected error: \(error)")
-        }
+        return try await GeminiJudge(apiKey: apiKey, session: session).judge(todo: todo, jpeg: jpeg)
     }
 }
 
@@ -211,8 +159,12 @@ private final class JudgeURLProtocol: URLProtocol, @unchecked Sendable {
         case http(Int, Data)
         case failure(URLError.Code)
 
-        static func text(_ text: String, status: Int = 200) throws -> Self {
-            let envelope = ["content": [["type": "text", "text": text]]]
+        static func geminiText(_ text: String, status: Int = 200) throws -> Self {
+            try geminiParts([["text": text]], status: status)
+        }
+
+        static func geminiParts(_ parts: [[String: Any]], status: Int = 200) throws -> Self {
+            let envelope: [String: Any] = ["candidates": [["content": ["parts": parts]]]]
             return .http(status, try JSONSerialization.data(withJSONObject: envelope))
         }
     }
@@ -232,7 +184,9 @@ private final class JudgeURLProtocol: URLProtocol, @unchecked Sendable {
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
-        let key = request.value(forHTTPHeaderField: "x-api-key") ?? request.value(forHTTPHeaderField: "x-goog-api-key") ?? ""
+        let key = request.value(forHTTPHeaderField: "x-goog-api-key")
+            ?? request.value(forHTTPHeaderField: "authorization")
+            ?? ""
         guard let handler = Self.lock.withLock({ Self.handlers[key] }) else {
             XCTFail("The mock did not receive the expected request")
             client?.urlProtocol(self, didFailWithError: URLError(.unsupportedURL))
@@ -260,29 +214,6 @@ private final class JudgeURLProtocol: URLProtocol, @unchecked Sendable {
     }
 
     override func stopLoading() {}
-}
-
-private struct MessagesBody: Decodable {
-    struct Message: Decodable {
-        struct Content: Decodable {
-            struct Source: Decodable {
-                let type: String
-                let media_type: String
-                let data: String
-            }
-
-            let type: String
-            let source: Source?
-            let text: String?
-        }
-
-        let role: String
-        let content: [Content]
-    }
-
-    let model: String
-    let max_tokens: Int
-    let messages: [Message]
 }
 
 private func requestBody(_ request: URLRequest) throws -> Data {

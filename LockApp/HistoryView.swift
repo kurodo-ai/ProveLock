@@ -74,7 +74,10 @@ struct HistoryView: View {
                     .padding(.bottom, 28)
                 }
                 .background(LockAtmosphereBackground())
-                .refreshable { model.refresh() }
+                .refreshable {
+                    model.refresh()
+                    model.reloadHistory()
+                }
                 .navigationTitle("記録")
                 .navigationBarTitleDisplayMode(.large)
                 .toolbar {
@@ -99,14 +102,17 @@ struct HistoryView: View {
                     )
                 }
                 .onAppear {
-                    if cachedSummary == nil {
-                        cachedSummary = StreakStampSummary(records: model.records, currentDay: model.todayDayKey)
-                    }
+                    model.reloadHistory()
+                    cachedSummary = StreakStampSummary(records: model.records, currentDay: model.todayDayKey)
+                }
+                .onChange(of: model.snapshot) { _, _ in
+                    model.reloadHistory()
                 }
                 .onChange(of: model.records) { _, newRecords in
                     cachedSummary = StreakStampSummary(records: newRecords, currentDay: model.todayDayKey)
                 }
                 .onChange(of: model.todayDayKey) { _, newDay in
+                    model.reloadHistory()
                     cachedSummary = StreakStampSummary(records: model.records, currentDay: newDay)
                 }
             }
@@ -147,102 +153,28 @@ private struct StreakStampSummary {
         let calendar = Calendar.autoupdatingCurrent
         let map = Dictionary(records.map { ($0.day.value, $0) }, uniquingKeysWith: { first, _ in first })
 
-        func escapeCount(in record: TodoDayRecord) -> Int {
-            record.dayEscapeCount + record.items.values.reduce(0) { $0 + $1.escapeCount }
-        }
-        func isCleanComplete(_ record: TodoDayRecord?) -> Bool {
-            guard let record, record.totalScheduledCount > 0 else { return false }
-            return record.completedCount >= record.totalScheduledCount
-                && record.dayEscapedAt == nil
-                && escapeCount(in: record) == 0
-        }
         func stampState(for record: TodoDayRecord?) -> StampState {
             guard let record else { return .empty }
-            if isCleanComplete(record) { return .proved }
-            if record.dayEscapedAt != nil || escapeCount(in: record) > 0 { return .escaped }
+            if ProofStreakCalculator.isCleanComplete(record) { return .proved }
+            if record.dayEscapedAt != nil || ProofStreakCalculator.escapeCount(in: record) > 0 { return .escaped }
             if record.completedCount > 0 || !record.items.isEmpty { return .inProgress }
             return .empty
         }
 
-        let todayStart: Date = {
-            let parts = currentDay.value.split(separator: "-").compactMap { Int($0) }
-            if parts.count == 3 {
-                var gregorian = Calendar(identifier: .gregorian)
-                gregorian.timeZone = calendar.timeZone
-                var comps = DateComponents()
-                comps.year = parts[0]
-                comps.month = parts[1]
-                comps.day = parts[2]
-                if let date = gregorian.date(from: comps) {
-                    return date
-                }
-            }
-            return calendar.startOfDay(for: Date())
-        }()
-
-        let todayKey = DayKey(todayStart, calendar: calendar).value
-        if let todayRecord = map[todayKey],
-           todayRecord.dayEscapedAt != nil || escapeCount(in: todayRecord) > 0 {
-            self.proofStreak = 0
-        } else {
-            var offset = isCleanComplete(map[todayKey]) ? 0 : 1
-            var streak = 0
-            while let day = calendar.date(byAdding: .day, value: -offset, to: todayStart) {
-                let key = DayKey(day, calendar: calendar).value
-                guard isCleanComplete(map[key]) else { break }
-                streak += 1
-                offset += 1
-            }
-            self.proofStreak = streak
-        }
+        let todayStart = currentDay.startOfDay(in: calendar) ?? calendar.startOfDay(for: Date())
+        self.proofStreak = ProofStreakCalculator.currentStreak(records: records, today: currentDay, calendar: calendar)
 
         var completedDays = 0
         var totalEscapes = 0
         for record in records {
-            let esc = escapeCount(in: record)
-            totalEscapes += esc
-            if record.totalScheduledCount > 0
-                && record.completedCount >= record.totalScheduledCount
-                && record.dayEscapedAt == nil
-                && esc == 0 {
+            totalEscapes += ProofStreakCalculator.escapeCount(in: record)
+            if ProofStreakCalculator.isCleanComplete(record) {
                 completedDays += 1
             }
         }
         self.completedDaysCount = completedDays
         self.totalEscapesCount = totalEscapes
-
-        // Compute best historical clean-clear streak across all recorded days.
-        let cleanDates: [Date] = records.compactMap { record in
-            guard isCleanComplete(record) else { return nil }
-            let parts = record.day.value.split(separator: "-").compactMap { Int($0) }
-            guard parts.count == 3 else { return nil }
-            var g = Calendar(identifier: .gregorian)
-            g.timeZone = calendar.timeZone
-            var c = DateComponents()
-            c.year = parts[0]
-            c.month = parts[1]
-            c.day = parts[2]
-            return g.date(from: c)
-        }.sorted()
-
-        var computedBest = self.proofStreak
-        var running = 0
-        var prevDate: Date?
-        for d in cleanDates {
-            if let prev = prevDate,
-               let diff = calendar.dateComponents([.day], from: prev, to: d).day {
-                if diff == 1 {
-                    running += 1
-                } else if diff > 1 {
-                    running = 1
-                }
-            } else {
-                running = 1
-            }
-            computedBest = max(computedBest, running)
-            prevDate = d
-        }
-        self.bestStreak = computedBest
+        self.bestStreak = max(self.proofStreak, ProofStreakCalculator.bestStreak(records: records, calendar: calendar))
 
         let builtDays: [StampDay] = (0..<14).reversed().compactMap { offset in
             guard let date = calendar.date(byAdding: .day, value: -offset, to: todayStart) else { return nil }
@@ -266,7 +198,7 @@ private struct StreakStampSummary {
         }
         self.stateByDayID = states
         self.todayStart = todayStart
-        self.todayID = todayKey
+        self.todayID = currentDay.value
     }
 
     func monthCells(for monthOffset: Int, calendar: Calendar = .autoupdatingCurrent) -> (title: String, leadingEmpty: Int, days: [StampDay]) {
@@ -366,16 +298,15 @@ private struct TodoStreakAndStampCard: View {
                                 .foregroundStyle(theme.lockInk)
                                 .contentTransition(.numericText())
                         }
-                        GeometryReader { geo in
-                            ZStack(alignment: .leading) {
-                                Capsule()
-                                    .fill(theme.lockRingTrack)
+                        Capsule()
+                            .fill(theme.lockRingTrack)
+                            .overlay(alignment: .leading) {
                                 Capsule()
                                     .fill(theme.accent)
-                                    .frame(width: max(ratio > 0 ? 8 : 0, geo.size.width * ratio))
+                                    .scaleEffect(x: ratio > 0 ? max(0.03, ratio) : 0, y: 1, anchor: .leading)
                             }
-                        }
-                        .frame(height: 6)
+                            .clipShape(Capsule())
+                            .frame(height: 6)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("直近14日間の全クリア率 \(pct)パーセント、\(recent14TrackedCount)日中\(recent14ClearedCount)日")
@@ -811,7 +742,7 @@ private struct TodoHistoryDayCard: View {
                 if !rows.isEmpty {
                     Divider().overlay(theme.lockSurfaceBorder)
 
-                    VStack(alignment: .leading, spacing: 7) {
+                    VStack(alignment: .leading, spacing: 8) {
                         ForEach(visibleRows) { row in
                             HStack(spacing: 8) {
                                 Image(systemName: row.icon)
@@ -1021,7 +952,7 @@ private struct ShareProgressCardCanvas: View {
                     .font(.caption2.weight(.bold))
                     .tracking(1.4)
                     .foregroundStyle(theme.lockMutedText)
-                HStack(spacing: 5) {
+                HStack(spacing: 4) {
                     ForEach(summary.recent14Days) { day in
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
                             .fill(miniFill(for: day.state))
@@ -1048,7 +979,7 @@ private struct ShareProgressCardCanvas: View {
     }
 
     private func statPill(title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(title)
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(theme.lockSecondaryText)

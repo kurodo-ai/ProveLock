@@ -1,8 +1,9 @@
 import Foundation
 
-/// Thread-safe multi-To-Do entry point for LockApp.
-/// Supports Mode A (allDaily) and Mode B (perTodo), recurring and one-off schedules,
-/// active-lock edit guards, and transient photo proof verification.
+/// Runs the full cycle for multi-To-Do mode: load config & today's record,
+/// prune expired one-off schedules, auto-settle finished timers, run the requested
+/// change through `TodoLockEngine`, persist, and sync the `Blocker`.
+/// Serialized both in-process (`NSLock`) and cross-process (`store.withProcessLock`).
 public final class TodoCoordinator: @unchecked Sendable {
     private let store: TodoRecordStore
     private let blocker: Blocker
@@ -10,10 +11,10 @@ public final class TodoCoordinator: @unchecked Sendable {
     private let now: () -> Date
     private let lock = NSLock()
     private var allowConfigEditWhileLocked = false
-    private var escapeWaitOverride: TimeInterval? = nil
+    private var escapeWaitOverride: TimeInterval?
 
-    static let photoMaxEdge = 640
-    static let photoQuality = 0.65
+    public static let photoMaxEdge = 640
+    public static let photoQuality = 0.65
 
     public init(
         store: TodoRecordStore,
@@ -27,23 +28,46 @@ public final class TodoCoordinator: @unchecked Sendable {
         self.now = now
     }
 
+    private func withSynchronizedStore<T>(_ body: () throws -> T) throws -> T {
+        try lock.withLock {
+            try store.withProcessLock(body)
+        }
+    }
+
     // MARK: - Queries
 
     public func config() throws -> TodoConfig {
-        try lock.withLock {
-            try store.loadTodoConfig() ?? TodoConfig()
+        try withSynchronizedStore {
+            try loadPrunedConfig(at: now(), persistIfChanged: true)
         }
     }
 
     public func snapshot() throws -> TodoDaySnapshot {
-        try lock.withLock {
+        try withSynchronizedStore {
             try evaluateAndSync { _, _, _ in }
         }
     }
 
     public func history() throws -> [TodoDayRecord] {
-        try lock.withLock {
+        try withSynchronizedStore {
             try store.allTodoDayRecords()
+        }
+    }
+
+    public func todayRecord() throws -> TodoDayRecord? {
+        try withSynchronizedStore {
+            let today = DayKey(now(), calendar: calendar)
+            return try store.loadTodoDayRecord(for: today)
+        }
+    }
+
+    /// Computes today's clean-completion streak by reading only recent consecutive days.
+    public func currentProofStreak() throws -> Int {
+        try withSynchronizedStore {
+            let today = DayKey(now(), calendar: calendar)
+            return try ProofStreakCalculator.currentStreak(today: today, calendar: calendar) { day in
+                try store.loadTodoDayRecord(for: day)
+            }
         }
     }
 
@@ -76,7 +100,7 @@ public final class TodoCoordinator: @unchecked Sendable {
     /// Debug/development helper to fast-forward an active escape cooldown to ready right now,
     /// or immediately request & confirm escape when `escapeWaitOverride == 0`.
     public func skipEscapeWaitNow(todoId: UUID?) throws {
-        try lock.withLock {
+        try withSynchronizedStore {
             guard escapeWaitOverride != nil else {
                 throw LockError.notAllowed
             }
@@ -104,71 +128,76 @@ public final class TodoCoordinator: @unchecked Sendable {
     // MARK: - Config Mutations
 
     public func setLockMode(_ mode: LockMode) throws {
-        try lock.withLock {
-            try ensureUnlockedForConfigEdit()
-            var cfg = try store.loadTodoConfig() ?? TodoConfig()
+        try withSynchronizedStore {
+            let now = self.now()
+            try ensureUnlockedForConfigEdit(at: now)
+            var cfg = try loadPrunedConfig(at: now, persistIfChanged: false)
             cfg.mode = mode
             try store.saveTodoConfig(cfg)
             try blocker.scheduleTodos(config: cfg)
-            _ = try evaluateAndSync { _, _, _ in }
+            _ = try evaluateAndSync(at: now) { _, _, _ in }
         }
     }
 
     public func updateDailySchedule(startTime: TimeOfDay, unlock: UnlockDuration) throws {
-        try lock.withLock {
-            try ensureUnlockedForConfigEdit()
-            var cfg = try store.loadTodoConfig() ?? TodoConfig()
+        try withSynchronizedStore {
+            let now = self.now()
+            try ensureUnlockedForConfigEdit(at: now)
+            var cfg = try loadPrunedConfig(at: now, persistIfChanged: false)
             cfg.dailyStartTime = startTime
             cfg.dailyUnlock = unlock
             try store.saveTodoConfig(cfg)
             try blocker.scheduleTodos(config: cfg)
-            _ = try evaluateAndSync { _, _, _ in }
+            _ = try evaluateAndSync(at: now) { _, _, _ in }
         }
     }
 
     /// Adding a new To-Do is always permitted, even while locked (it cannot weaken an active lock).
     public func addTodo(_ item: TodoItem) throws {
-        try lock.withLock {
-            var cfg = try store.loadTodoConfig() ?? TodoConfig()
+        try withSynchronizedStore {
+            let now = self.now()
+            var cfg = try loadPrunedConfig(at: now, persistIfChanged: false)
             cfg.items.append(item)
             try store.saveTodoConfig(cfg)
             try blocker.scheduleTodos(config: cfg)
-            _ = try evaluateAndSync { _, _, _ in }
+            _ = try evaluateAndSync(at: now) { _, _, _ in }
         }
     }
 
     public func updateTodo(_ item: TodoItem) throws {
-        try lock.withLock {
-            try ensureUnlockedForConfigEdit()
-            var cfg = try store.loadTodoConfig() ?? TodoConfig()
+        try withSynchronizedStore {
+            let now = self.now()
+            try ensureUnlockedForConfigEdit(at: now)
+            var cfg = try loadPrunedConfig(at: now, persistIfChanged: false)
             guard let idx = cfg.items.firstIndex(where: { $0.id == item.id }) else {
                 throw LockError.notAllowed
             }
             cfg.items[idx] = item
             try store.saveTodoConfig(cfg)
             try blocker.scheduleTodos(config: cfg)
-            _ = try evaluateAndSync { _, _, _ in }
+            _ = try evaluateAndSync(at: now) { _, _, _ in }
         }
     }
 
     public func deleteTodo(id: UUID) throws {
-        try lock.withLock {
-            try ensureUnlockedForConfigEdit()
-            var cfg = try store.loadTodoConfig() ?? TodoConfig()
+        try withSynchronizedStore {
+            let now = self.now()
+            try ensureUnlockedForConfigEdit(at: now)
+            var cfg = try loadPrunedConfig(at: now, persistIfChanged: false)
             guard let idx = cfg.items.firstIndex(where: { $0.id == id }) else {
                 throw LockError.notAllowed
             }
             cfg.items.remove(at: idx)
             try store.saveTodoConfig(cfg)
             try blocker.scheduleTodos(config: cfg)
-            _ = try evaluateAndSync { _, _, _ in }
+            _ = try evaluateAndSync(at: now) { _, _, _ in }
         }
     }
 
     // MARK: - Proof & Escape Actions
 
     public func startTimer(todoId: UUID) throws {
-        try lock.withLock {
+        try withSynchronizedStore {
             _ = try evaluateAndSync { engine, record, now in
                 try engine.startTimer(todoId: todoId, record: &record, now: now)
             }
@@ -180,9 +209,10 @@ public final class TodoCoordinator: @unchecked Sendable {
         jpeg: Data,
         judge: AIJudge,
         capturedDay: DayKey? = nil,
-        expectedTitle: String? = nil
+        expectedTitle: String? = nil,
+        isPreprocessed: Bool = false
     ) async throws -> JudgeVerdict {
-        let (sentTitle, sentHint, sentSubject, sentDay): (String, String?, String, DayKey) = try lock.withLock {
+        let (sentTitle, sentHint, sentSubject, sentDay): (String, String?, String, DayKey) = try withSynchronizedStore {
             let now = self.now()
             let day = DayKey(now, calendar: calendar)
             if let capturedDay, capturedDay != day { throw LockError.notAllowed }
@@ -199,15 +229,20 @@ public final class TodoCoordinator: @unchecked Sendable {
             return (itemSnap.item.title, itemSnap.item.trimmedPhotoHint, itemSnap.item.aiJudgePromptSubject, day)
         }
 
-        let scaled = try JPEGDownscaler.downscale(jpeg, maxEdge: Self.photoMaxEdge, quality: Self.photoQuality)
-        let verdict = try await judge.judge(todo: sentSubject, jpeg: scaled)
+        let payload: Data
+        if isPreprocessed {
+            payload = jpeg
+        } else {
+            payload = try JPEGDownscaler.downscale(jpeg, maxEdge: Self.photoMaxEdge, quality: Self.photoQuality)
+        }
+        let verdict = try await judge.judge(todo: sentSubject, jpeg: payload)
 
-        try lock.withLock {
+        try withSynchronizedStore {
             let now = self.now()
             guard DayKey(now, calendar: calendar) == sentDay else {
                 throw LockError.notAllowed
             }
-            let cfg = try store.loadTodoConfig() ?? TodoConfig()
+            let cfg = try loadPrunedConfig(at: now, persistIfChanged: false)
             let engine = TodoLockEngine(config: cfg, calendar: calendar, escapeWaitDuration: escapeWaitOverride ?? TodoLockEngine.escapeWait)
             guard let currentItem = engine.todayItems(on: now).first(where: { $0.id == todoId }),
                   currentItem.title == sentTitle,
@@ -223,7 +258,7 @@ public final class TodoCoordinator: @unchecked Sendable {
     }
 
     public func requestEscape(todoId: UUID?) throws {
-        try lock.withLock {
+        try withSynchronizedStore {
             _ = try evaluateAndSync { engine, record, now in
                 try engine.requestEscape(todoId: todoId, record: &record, now: now)
             }
@@ -231,7 +266,7 @@ public final class TodoCoordinator: @unchecked Sendable {
     }
 
     public func confirmEscape(todoId: UUID?) throws {
-        try lock.withLock {
+        try withSynchronizedStore {
             _ = try evaluateAndSync { engine, record, now in
                 try engine.confirmEscape(todoId: todoId, record: &record, now: now)
             }
@@ -239,18 +274,29 @@ public final class TodoCoordinator: @unchecked Sendable {
     }
 
     public func cancelEscape(todoId: UUID?) throws {
-        try lock.withLock {
+        try withSynchronizedStore {
             _ = try evaluateAndSync { engine, record, now in
                 engine.cancelEscape(todoId: todoId, record: &record, now: now)
             }
         }
     }
 
-    // MARK: - Private Core Cycle (call with `lock` held)
+    // MARK: - Private Core Cycle (call with `withSynchronizedStore` held)
 
-    private func ensureUnlockedForConfigEdit() throws {
+    private func loadPrunedConfig(at now: Date, persistIfChanged: Bool) throws -> TodoConfig {
+        let raw = try store.loadTodoConfig() ?? TodoConfig()
+        let today = DayKey(now, calendar: calendar)
+        let pruned = raw.pruningExpiredOneOffs(before: today)
+        if persistIfChanged && pruned != raw {
+            try store.saveTodoConfig(pruned)
+            try? blocker.scheduleTodos(config: pruned)
+        }
+        return pruned
+    }
+
+    private func ensureUnlockedForConfigEdit(at now: Date) throws {
         if allowConfigEditWhileLocked { return }
-        let snap = try evaluateAndSync { _, _, _ in }
+        let snap = try evaluateAndSync(at: now) { _, _, _ in }
         switch snap.overallState {
         case .locked, .timerRunning, .escapeWaiting:
             throw LockError.notAllowed
@@ -263,9 +309,9 @@ public final class TodoCoordinator: @unchecked Sendable {
         at time: Date? = nil,
         _ change: (TodoLockEngine, inout TodoDayRecord, Date) throws -> Void
     ) throws -> TodoDaySnapshot {
-        let cfg = try store.loadTodoConfig() ?? TodoConfig()
-        let engine = TodoLockEngine(config: cfg, calendar: calendar, escapeWaitDuration: escapeWaitOverride ?? TodoLockEngine.escapeWait)
         let now = time ?? self.now()
+        let cfg = try loadPrunedConfig(at: now, persistIfChanged: true)
+        let engine = TodoLockEngine(config: cfg, calendar: calendar, escapeWaitDuration: escapeWaitOverride ?? TodoLockEngine.escapeWait)
         let today = DayKey(now, calendar: calendar)
 
         let loaded = try store.loadTodoDayRecord(for: today)

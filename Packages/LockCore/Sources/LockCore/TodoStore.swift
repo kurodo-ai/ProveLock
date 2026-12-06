@@ -6,6 +6,13 @@ public protocol TodoRecordStore: Sendable {
     func loadTodoDayRecord(for day: DayKey) throws -> TodoDayRecord?
     func saveTodoDayRecord(_ record: TodoDayRecord) throws
     func allTodoDayRecords() throws -> [TodoDayRecord]
+    func withProcessLock<T>(_ body: () throws -> T) throws -> T
+}
+
+public extension TodoRecordStore {
+    func withProcessLock<T>(_ body: () throws -> T) throws -> T {
+        try body()
+    }
 }
 
 extension FileRecordStore: TodoRecordStore {
@@ -26,7 +33,7 @@ extension FileRecordStore: TodoRecordStore {
             return config
         }
         // Non-destructive migration from legacy single-rule rule.json
-        if let legacy = try loadRule() {
+        if let legacy = try loadLegacyRule() {
             let migrated = TodoItem(
                 title: legacy.title,
                 schedule: .recurring(weekdays: legacy.weekdays),

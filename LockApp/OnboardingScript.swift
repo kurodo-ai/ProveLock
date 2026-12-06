@@ -1,4 +1,5 @@
 import Foundation
+import LockCore
 
 // MARK: - User Profile Collected During Onboarding
 
@@ -37,7 +38,7 @@ struct OnboardingProfile: Codable, Equatable, Sendable {
     /// Writes lightweight interview context to the App Group container once Part 2 entitlements
     /// are enabled so `DeviceActivityReportExtension` can compare self-estimate vs real Screen Time.
     func syncToAppGroupIfAvailable(themeID: String? = nil) {
-        let groupID = "group.com.pork.lockapp"
+        let groupID = AppGroupConfig.identifier
         guard let defaults = UserDefaults(suiteName: groupID) else {
             return
         }

@@ -236,3 +236,147 @@ public struct TodoDayRecord: Codable, Equatable, Sendable {
         TodoDayRecord(day: day)
     }
 }
+// MARK: - Expired One-Off Pruning, Streak Calculation & Quick Focus Builder
+
+public extension TodoConfig {
+    /// Returns a copy with past `.oneOff(day:)` entries (`day < today`) removed
+    /// so expired one-off tasks never crowd out active schedules or grow unbounded.
+    func pruningExpiredOneOffs(before today: DayKey) -> TodoConfig {
+        var copy = self
+        copy.items.removeAll { item in
+            if case let .oneOff(day) = item.schedule {
+                return day.value < today.value
+            }
+            return false
+        }
+        return copy
+    }
+}
+
+/// Single source of truth for clean-completion streaks shared by LockApp, HistoryView, and LockWidget.
+public enum ProofStreakCalculator {
+    public static func escapeCount(in record: TodoDayRecord) -> Int {
+        record.dayEscapeCount + record.items.values.reduce(0) { $0 + $1.escapeCount }
+    }
+
+    public static func isCleanComplete(_ record: TodoDayRecord?) -> Bool {
+        guard let record, record.totalScheduledCount > 0 else { return false }
+        return record.completedCount >= record.totalScheduledCount
+            && record.dayEscapedAt == nil
+            && escapeCount(in: record) == 0
+    }
+
+    /// Walks backwards from `today` loading only one day at a time and stops at the first gap.
+    /// Avoids reading hundreds of historical JSON files during normal refreshes and widget reloads.
+    public static func currentStreak(
+        today: DayKey,
+        calendar: Calendar,
+        loadDay: (DayKey) throws -> TodoDayRecord?
+    ) rethrows -> Int {
+        let todayRecord = try loadDay(today)
+        if let todayRecord,
+           todayRecord.dayEscapedAt != nil || escapeCount(in: todayRecord) > 0 {
+            return 0
+        }
+
+        let todayStart = today.startOfDay(in: calendar) ?? calendar.startOfDay(for: Date())
+        var streak = isCleanComplete(todayRecord) ? 1 : 0
+        var offset = 1
+
+        while let day = calendar.date(byAdding: .day, value: -offset, to: todayStart) {
+            let key = DayKey(day, calendar: calendar)
+            guard isCleanComplete(try loadDay(key)) else { break }
+            streak += 1
+            offset += 1
+        }
+        return streak
+    }
+
+    /// Computes current clean-completion streak from an in-memory record array.
+    public static func currentStreak(
+        records: [TodoDayRecord],
+        today: DayKey,
+        calendar: Calendar
+    ) -> Int {
+        let map = Dictionary(records.map { ($0.day.value, $0) }, uniquingKeysWith: { first, _ in first })
+        return currentStreak(today: today, calendar: calendar) { key in
+            map[key.value]
+        }
+    }
+
+    /// Computes the longest historical consecutive clean-completion streak.
+    public static func bestStreak(records: [TodoDayRecord], calendar: Calendar) -> Int {
+        let cleanDates = records
+            .filter { isCleanComplete($0) }
+            .compactMap { $0.day.startOfDay(in: calendar) }
+            .sorted()
+
+        var best = 0
+        var running = 0
+        var prevDate: Date?
+        for date in cleanDates {
+            if let prev = prevDate,
+               let next = calendar.date(byAdding: .day, value: 1, to: prev),
+               calendar.isDate(next, inSameDayAs: date) {
+                running += 1
+            } else {
+                running = 1
+            }
+            best = max(best, running)
+            prevDate = date
+        }
+        return best
+    }
+}
+
+public struct QuickFocusPlan: Equatable, Sendable {
+    public let item: TodoItem
+    public let startTime: TimeOfDay
+    public let endTime: TimeOfDay
+    public let actualMinutes: Int
+    public let durationLabel: String
+}
+
+/// Shared quick-focus builder used by both `AppModel.startQuickBlock` and `StartQuickFocusShortcutIntent`.
+public enum QuickFocusBuilder {
+    public static let minimumMinutes = 5
+    public static let maxEndMinuteOfDay = 23 * 60 + 59
+
+    /// Returns `nil` when fewer than 5 minutes remain before midnight (`23:55` or later).
+    public static func make(
+        minutes: Int,
+        now: Date,
+        calendar: Calendar
+    ) -> QuickFocusPlan? {
+        let curHour = calendar.component(.hour, from: now)
+        let curMinute = calendar.component(.minute, from: now)
+        let startTotal = curHour * 60 + curMinute
+        let requested = max(minimumMinutes, minutes)
+        let endTotal = min(startTotal + requested, maxEndMinuteOfDay)
+        let actualMinutes = endTotal - startTotal
+        guard actualMinutes >= minimumMinutes else { return nil }
+
+        let durationLabel = (actualMinutes >= 60 && actualMinutes % 60 == 0)
+            ? "\(actualMinutes / 60)時間"
+            : "\(actualMinutes)分"
+        let startTime = TimeOfDay(hour: curHour, minute: curMinute)
+        let endTime = TimeOfDay(hour: endTotal / 60, minute: endTotal % 60)
+        let todayKey = DayKey(now, calendar: calendar)
+
+        let item = TodoItem(
+            title: "今すぐ集中 \(durationLabel)",
+            schedule: .oneOff(day: todayKey),
+            startTime: startTime,
+            proof: .plain(until: endTime),
+            unlock: .untilEndOfDay,
+            isEnabled: true
+        )
+        return QuickFocusPlan(
+            item: item,
+            startTime: startTime,
+            endTime: endTime,
+            actualMinutes: actualMinutes,
+            durationLabel: durationLabel
+        )
+    }
+}

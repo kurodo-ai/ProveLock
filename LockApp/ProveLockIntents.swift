@@ -40,28 +40,17 @@ struct StartQuickFocusShortcutIntent: AppIntent {
         let dir = AppModel.resolvedStorageDirectory()
         let store = FileRecordStore(directory: dir)
 
-        if Config.isPart2ScreenTimeEnabled {
-            let auth = ScreenTimeBlocker.currentAuthorizationState()
-            let selection = ScreenTimeBlocker.selectionSummary(from: store)
-            if auth != .approved || selection.isEmpty {
-                return .result(dialog: "ブロック対象アプリが未設定です。ProveLock を開いて対象アプリを選んでください。")
-            }
+        let auth = ScreenTimeBlocker.currentAuthorizationState()
+        let selection = ScreenTimeBlocker.selectionSummary(from: store)
+        if auth != .approved || selection.isEmpty {
+            return .result(dialog: "ブロック対象アプリが未設定です。ProveLock を開いて対象アプリを選んでください。")
         }
 
-        let blocker: Blocker = Config.isPart2ScreenTimeEnabled
-            ? ScreenTimeBlocker(store: store)
-            : NoopBlocker()
-        let coordinator = TodoCoordinator(store: store, blocker: blocker)
+        let coordinator = TodoCoordinator(store: store, blocker: ScreenTimeBlocker(store: store))
 
         let now = Date()
         let cal = Calendar.autoupdatingCurrent
-        let curHour = cal.component(.hour, from: now)
-        let curMinute = cal.component(.minute, from: now)
-        let startTotal = curHour * 60 + curMinute
-        let maxEndTotal = 23 * 60 + 59
-        let endTotal = min(startTotal + duration.rawValue, maxEndTotal)
-
-        guard endTotal - startTotal >= 5 else {
+        guard let plan = QuickFocusBuilder.make(minutes: duration.rawValue, now: now, calendar: cal) else {
             return .result(dialog: "23:55以降は日付をまたぐため今すぐ集中ロックを開始できません。")
         }
 
@@ -75,44 +64,36 @@ struct StartQuickFocusShortcutIntent: AppIntent {
 
         let cfg = try coordinator.config()
         if cfg.mode == .allDaily {
-            let todayRecord = try coordinator.history().first(where: { $0.day == snap.day })
-            if todayRecord?.dayEscapedAt != nil {
+            if (try coordinator.todayRecord())?.dayEscapedAt != nil {
                 return .result(dialog: "今日は一括クリアを非常解除済みのため即ロックできません。")
             }
         }
 
-        let actualMinutes = endTotal - startTotal
-        let durationLabel = (actualMinutes >= 60 && actualMinutes % 60 == 0)
-            ? "\(actualMinutes / 60)時間"
-            : "\(actualMinutes)分"
-        let startTime = TimeOfDay(hour: curHour, minute: curMinute)
-        let endTime = TimeOfDay(hour: endTotal / 60, minute: endTotal % 60)
-        let todayKey = DayKey(now, calendar: cal)
+        try coordinator.addTodo(plan.item)
+        let updatedSnapshot = try coordinator.snapshot()
 
-        let item = TodoItem(
-            title: "今すぐ集中 \(durationLabel)",
-            schedule: .oneOff(day: todayKey),
-            startTime: startTime,
-            proof: .plain(until: endTime),
-            unlock: .untilEndOfDay,
-            isEnabled: true
-        )
-        try coordinator.addTodo(item)
-        _ = try coordinator.snapshot()
-
-        if let endDate = cal.date(bySettingHour: endTime.hour, minute: endTime.minute, second: 0, of: now),
+        if let endDate = cal.date(bySettingHour: plan.endTime.hour, minute: plan.endTime.minute, second: 0, of: now),
            endDate > now {
             Notifications.scheduleLocal(
-                id: "quick-block-\(item.id.uuidString)",
-                title: "「\(item.title)」が終わりました",
+                id: "quick-block-\(plan.item.id.uuidString)",
+                title: "「\(plan.item.title)」が終わりました",
                 at: endDate,
                 userInfo: [Notifications.UserInfoKey.route: Notifications.RouteValue.home]
             )
         }
 
+        let themeID = UserDefaults(suiteName: Config.appGroupIdentifier)?.string(forKey: "selectedThemeID")
+            ?? UserDefaults.standard.string(forKey: "selectedThemeID")
+            ?? AppThemeID.coolLight.rawValue
+        LiveActivityManager.shared.syncLiveActivity(
+            snapshot: updatedSnapshot,
+            themeID: themeID,
+            escapeWaitDuration: coordinator.effectiveEscapeWait
+        )
         WidgetCenter.shared.reloadAllTimelines()
-        let endLabel = String(format: "%d:%02d", endTime.hour, endTime.minute)
-        return .result(dialog: "\(durationLabel)の集中ロックを開始しました（\(endLabel)まで）。")
+
+        let endLabel = String(format: "%d:%02d", plan.endTime.hour, plan.endTime.minute)
+        return .result(dialog: "\(plan.durationLabel)の集中ロックを開始しました（\(endLabel)まで）。")
     }
 }
 
@@ -156,29 +137,5 @@ struct CheckProveLockStatusIntent: AppIntent {
         case .notScheduled:
             return .result(dialog: "今日のロック予定はありません。")
         }
-    }
-}
-
-struct ProveLockShortcutsProvider: AppShortcutsProvider {
-    static var appShortcuts: [AppShortcut] {
-        AppShortcut(
-            intent: StartQuickFocusShortcutIntent(),
-            phrases: [
-                "\(.applicationName)で集中ロックを開始",
-                "\(.applicationName)で30分集中する",
-                "\(.applicationName)をロック",
-            ],
-            shortTitle: "集中ロックを開始",
-            systemImageName: "lock.fill"
-        )
-        AppShortcut(
-            intent: CheckProveLockStatusIntent(),
-            phrases: [
-                "\(.applicationName)のロック状態を確認",
-                "\(.applicationName)の今日の進捗",
-            ],
-            shortTitle: "ロック状態を確認",
-            systemImageName: "checkmark.shield.fill"
-        )
     }
 }

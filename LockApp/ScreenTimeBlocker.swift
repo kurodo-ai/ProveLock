@@ -50,83 +50,30 @@ struct ScreenTimeSelectionSummary: Equatable, Sendable {
 
 /// Real Screen Time `Blocker` implementation backed by `FamilyControls`,
 /// `ManagedSettings`, and `DeviceActivity`.
-/// Safe to compile during Part 1; only wired into `AppModel.live()` once
-/// `Config.isPart2ScreenTimeEnabled == true` with valid paid entitlements.
 final class ScreenTimeBlocker: Blocker, @unchecked Sendable {
     private let store: SelectionStore
-    static let appGroupID = "group.com.pork.lockapp"
+    static let appGroupID = AppGroupConfig.identifier
 
     init(store: SelectionStore) {
         self.store = store
     }
 
     func applyShield() throws {
-        #if canImport(FamilyControls) && canImport(ManagedSettings) && canImport(DeviceActivity) && !targetEnvironment(simulator)
-        let managed = ManagedSettingsStore()
-        var hasShieldTarget = false
-        if let data = try store.loadSelectionData(),
-           let selection = try? PropertyListDecoder().decode(FamilyActivitySelection.self, from: data) {
-            managed.shield.applications = selection.applicationTokens.isEmpty ? nil : selection.applicationTokens
-            managed.shield.applicationCategories = selection.categoryTokens.isEmpty
-                ? nil
-                : .specific(selection.categoryTokens)
-            managed.shield.webDomains = selection.webDomainTokens.isEmpty ? nil : selection.webDomainTokens
-            hasShieldTarget = !selection.applicationTokens.isEmpty
-                || !selection.categoryTokens.isEmpty
-                || !selection.webDomainTokens.isEmpty
-        }
-        Self.applyStrictProtection(to: managed, isShieldActive: hasShieldTarget)
-        #endif
+        _ = try SharedShieldApplier.apply(using: store)
     }
 
     func clearShield() {
-        #if canImport(FamilyControls) && canImport(ManagedSettings) && canImport(DeviceActivity) && !targetEnvironment(simulator)
-        let managed = ManagedSettingsStore()
-        managed.shield.applications = nil
-        managed.shield.applicationCategories = nil
-        managed.shield.webDomains = nil
-        Self.applyStrictProtection(to: managed, isShieldActive: false)
-        #endif
-    }
-
-    /// Re-applies `denyAppRemoval` and `requireAutomaticDateAndTime` immediately after the user changes
-    /// Strict Protection settings without disturbing active app shields.
-    static func syncStrictProtection(isShieldActive: Bool) {
-        #if canImport(FamilyControls) && canImport(ManagedSettings) && canImport(DeviceActivity) && !targetEnvironment(simulator)
-        let managed = ManagedSettingsStore()
-        applyStrictProtection(to: managed, isShieldActive: isShieldActive)
-        #endif
-    }
-
-    #if canImport(FamilyControls) && canImport(ManagedSettings) && canImport(DeviceActivity) && !targetEnvironment(simulator)
-    private static func applyStrictProtection(to managed: ManagedSettingsStore, isShieldActive: Bool) {
-        let mode = StrictProtectionPolicy.loadMode(from: UserDefaults(suiteName: appGroupID))
-        let enforce = StrictProtectionPolicy.shouldEnforce(mode: mode, isShieldActive: isShieldActive)
-        managed.application.denyAppRemoval = enforce ? true : nil
-        managed.dateAndTime.requireAutomaticDateAndTime = enforce ? true : nil
-    }
-    #endif
-
-    func scheduleDaily(rule: LockRule) throws {
-        // Legacy v0.1 single-rule hook; multi-To-Do apps use `scheduleTodos(config:)`.
-        #if canImport(FamilyControls) && canImport(ManagedSettings) && canImport(DeviceActivity) && !targetEnvironment(simulator)
-        guard !rule.weekdays.isEmpty else {
-            clearScheduledMonitoring()
-            return
-        }
-        let slot = DeviceActivitySlot(
-            id: "lock.legacy.daily",
-            start: rule.startTime,
-            end: DeviceActivityPlanner.endOfDay
-        )
-        try syncMonitoring(slots: [slot])
-        #endif
+        SharedShieldApplier.clear()
     }
 
     func scheduleTodos(config: TodoConfig) throws {
         #if canImport(FamilyControls) && canImport(ManagedSettings) && canImport(DeviceActivity) && !targetEnvironment(simulator)
         let slots = DeviceActivityPlanner.plan(for: config)
-        try syncMonitoring(slots: slots)
+        if slots.isEmpty {
+            clearScheduledMonitoring()
+        } else {
+            try syncMonitoring(slots: slots)
+        }
         #endif
     }
 
@@ -150,23 +97,15 @@ final class ScreenTimeBlocker: Blocker, @unchecked Sendable {
         }
 
         for slot in slots {
-            // Apple's DeviceActivitySchedule rejects intervals shorter than 15 minutes (`intervalTooShort`).
-            // Keep `start` exact so `intervalDidStart` wakes LockMonitor on time, and ensure at least 15m span.
-            let startMinutes = slot.start.hour * 60 + slot.start.minute
-            let endMinutes = slot.end.hour * 60 + slot.end.minute
-            let safeEndMinutes = min(23 * 60 + 59, max(endMinutes, startMinutes + 15))
-            guard safeEndMinutes - startMinutes >= 15 else {
-                // Late-night <15m window (e.g. 23:46-23:59): foreground applyShield() handles immediate lock
-                continue
-            }
-
+            // Apple's DeviceActivitySchedule requires intervals >= 15m; late-night <15m windows
+            // wrap past midnight (e.g. 23:50 -> 00:05) so LockMonitor always wakes to clear.
+            let bounds = DeviceActivityPlanner.monitoringBounds(for: slot)
             let name = DeviceActivityName(slot.id)
             let schedule = DeviceActivitySchedule(
-                intervalStart: DateComponents(hour: slot.start.hour, minute: slot.start.minute),
-                intervalEnd: DateComponents(hour: safeEndMinutes / 60, minute: safeEndMinutes % 60),
+                intervalStart: DateComponents(hour: bounds.start.hour, minute: bounds.start.minute),
+                intervalEnd: DateComponents(hour: bounds.end.hour, minute: bounds.end.minute),
                 repeats: true
             )
-            // Isolate per-slot errors so a single edge-case schedule never blocks adding/updating To-Dos
             try? center.startMonitoring(name, during: schedule)
         }
     }

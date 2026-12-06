@@ -655,7 +655,7 @@ struct HomeView: View {
             )
             .frame(width: dynamicTypeSize.isAccessibilitySize ? 88 : 122, height: dynamicTypeSize.isAccessibilitySize ? 88 : 122)
 
-            VStack(spacing: 5) {
+            VStack(spacing: 4) {
                 Text(headline)
                     .font(.title3.weight(.bold))
                     .foregroundStyle(ink)
@@ -705,7 +705,7 @@ struct HomeView: View {
             )
             .frame(width: dynamicTypeSize.isAccessibilitySize ? 84 : 108, height: dynamicTypeSize.isAccessibilitySize ? 84 : 108)
 
-            VStack(spacing: 5) {
+            VStack(spacing: 4) {
                 Text("\(Fmt.time(startsAt)) からロック")
                     .font(.title3.weight(.bold))
                     .foregroundStyle(ink)
@@ -1111,7 +1111,7 @@ struct HomeView: View {
                     )
                     .frame(width: dynamicTypeSize.isAccessibilitySize ? 84 : 112, height: dynamicTypeSize.isAccessibilitySize ? 84 : 112)
 
-                    VStack(spacing: 5) {
+                    VStack(spacing: 4) {
                         Text("今日のTo-Doはありません")
                             .font(.title3.weight(.bold))
                             .foregroundStyle(ink)
@@ -1168,7 +1168,7 @@ struct HomeView: View {
                     }
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(secondaryInk)
-                    .padding(.horizontal, 9)
+                    .padding(.horizontal, 10)
                     .padding(.vertical, 4)
                     .background(theme.lockSurface, in: Capsule())
                     .overlay(Capsule().strokeBorder(border, lineWidth: theme.cardBorderWidth))
@@ -1186,7 +1186,7 @@ struct HomeView: View {
                         }
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(theme.accentText)
-                        .padding(.horizontal, 9)
+                        .padding(.horizontal, 10)
                         .padding(.vertical, 4)
                         .background(theme.accentSoft, in: Capsule())
                         .frame(minHeight: theme.minTouchTarget)
@@ -1290,7 +1290,7 @@ struct HomeView: View {
                 HStack(alignment: .center, spacing: 12) {
                     TodoStatusGlyph(state: itemSnap.state)
 
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(itemSnap.item.title)
                             .font(.body.weight(.medium))
                             .strikethrough(isDone)

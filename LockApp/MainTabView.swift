@@ -6,8 +6,6 @@ struct MainTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("selectedThemeID") private var selectedThemeRaw: String = AppThemeID.coolLight.rawValue
-    @State private var onboardingZoomProgress: CGFloat = 0
-    @State private var launchRevealProgress: CGFloat = 1
     @State private var didPlayColdLaunch = false
 
     private var themeID: AppThemeID {
@@ -68,32 +66,16 @@ struct MainTabView: View {
                     .tag(AppTab.settings)
             }
             .tint(theme.accent)
-            .scaleEffect(
-                reduceMotion
-                    ? 1.0
-                    : (model.isShowingOnboarding
-                        ? (0.90 + 0.10 * onboardingZoomProgress)
-                        : (model.activeLaunchAnimation != nil
-                            ? (0.90 + 0.10 * launchRevealProgress)
-                            : 1.0))
-            )
             .allowsHitTesting(!model.isShowingOnboarding && model.activeLaunchAnimation == nil)
 
             if model.isShowingOnboarding {
                 OnboardingView(
                     initialProfile: model.onboardingProfile,
                     isReplay: model.hasCompletedOnboarding,
-                    onStartZoomReveal: { duration in
-                        withAnimation(reduceMotion ? nil : .timingCurve(0.22, 1.0, 0.36, 1.0, duration: duration)) {
-                            onboardingZoomProgress = 1.0
-                        }
-                    },
                     onDismiss: {
-                        onboardingZoomProgress = 0
                         model.dismissOnboardingReplay()
                     },
                     onComplete: { profile in
-                        onboardingZoomProgress = 0
                         model.completeOnboarding(profile: profile)
                     }
                 )
@@ -103,15 +85,9 @@ struct MainTabView: View {
             if let launchRequest = model.activeLaunchAnimation {
                 LaunchAnimationView(
                     request: launchRequest,
-                    onStartZoomReveal: { duration in
-                        withAnimation(.timingCurve(0.22, 1.0, 0.36, 1.0, duration: duration)) {
-                            launchRevealProgress = 1.0
-                        }
-                    },
                     onFinish: {
-                        launchRevealProgress = 1.0
                         model.activeLaunchAnimation = nil
-                        model.refresh()
+                        model.refreshIfNeeded(at: Date())
                     }
                 )
                 .id(launchRequest.id)
@@ -144,7 +120,6 @@ struct MainTabView: View {
             if newPhase == .active {
                 if model.consumePendingExternalActionsIfNeeded() {
                     model.activeLaunchAnimation = nil
-                    launchRevealProgress = 1.0
                 }
                 if model.activeLaunchAnimation == nil {
                     model.refresh()
@@ -159,7 +134,6 @@ struct MainTabView: View {
             if model.consumePendingExternalActionsIfNeeded() {
                 didPlayColdLaunch = true
                 model.activeLaunchAnimation = nil
-                launchRevealProgress = 1.0
                 return
             }
             guard !didPlayColdLaunch else { return }
@@ -169,7 +143,6 @@ struct MainTabView: View {
                   model.activeLaunchAnimation == nil else {
                 return
             }
-            launchRevealProgress = 0
             model.activeLaunchAnimation = LaunchAnimationRequest(
                 isLocked: model.isLockActive,
                 isAllClear: model.dayOutcome.isAllCleanClear
@@ -177,7 +150,6 @@ struct MainTabView: View {
         }
         .onOpenURL { url in
             model.activeLaunchAnimation = nil
-            launchRevealProgress = 1.0
             model.handleIncomingURL(url)
         }
     }

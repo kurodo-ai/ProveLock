@@ -11,13 +11,11 @@ struct LaunchAnimationRequest: Identifiable, Equatable {
 private final class LaunchPlaybackState {
     var didFireLand = false
     var didFireSlam = false
-    var didStartZoom = false
     var didFinish = false
 
     func reset() {
         didFireLand = false
         didFireSlam = false
-        didStartZoom = false
         didFinish = false
     }
 }
@@ -30,7 +28,6 @@ private final class LaunchPlaybackState {
 /// - Zero dynamic Gaussian shadows on moving elements.
 struct LaunchAnimationView: View {
     let request: LaunchAnimationRequest
-    let onStartZoomReveal: (Double) -> Void
     let onFinish: () -> Void
 
     @Environment(\.appTheme) private var theme
@@ -91,15 +88,7 @@ struct LaunchAnimationView: View {
     private func handleTimelineMilestones(elapsed: Double) {
         guard startDate != nil, !playback.didFinish else { return }
 
-        if reduceMotion {
-            if !playback.didStartZoom && elapsed >= 0.01 {
-                playback.didStartZoom = true
-                let dur = totalDuration
-                DispatchQueue.main.async {
-                    onStartZoomReveal(dur)
-                }
-            }
-        } else {
+        if !reduceMotion {
             if !playback.didFireLand && elapsed >= landTime {
                 playback.didFireLand = true
                 Haptics.launchLanded()
@@ -107,13 +96,6 @@ struct LaunchAnimationView: View {
             if !playback.didFireSlam && elapsed >= slamImpactTime {
                 playback.didFireSlam = true
                 Haptics.lockSlammed()
-            }
-            if !playback.didStartZoom && elapsed >= zoomStartTime {
-                playback.didStartZoom = true
-                let zoomDuration = max(0.1, totalDuration - zoomStartTime)
-                DispatchQueue.main.async {
-                    onStartZoomReveal(zoomDuration)
-                }
             }
         }
 
@@ -310,7 +292,9 @@ struct LaunchAnimationView: View {
                 : 1.0 - pow(-2.0 * z + 2.0, 4.0) / 2.0
             let portalCameraScale = CGFloat(pow(19.0, zSmooth))
             let diveRollDeg = -6.0 * sin(z * .pi)
-            let portalOpenAlpha = min(1.0, z / 0.10)
+            // Open the transparent shackle arch right after slam recoil settles (0.65s) so the
+            // real, unscaled 1:1 Home screen is already visible inside the shackle before the dive accelerates.
+            let portalOpenAlpha = max(0.0, min(1.0, (elapsed - 0.65) / 0.09))
             let uiFadeOut = CGFloat(max(0.0, 1.0 - pow(min(1.0, z / 0.22), 1.6)))
             let wholeOverlayFade = CGFloat(z > 0.76 ? max(0.0, 1.0 - (z - 0.76) / 0.24) : 1.0)
             let archGlintAlpha = z > 0.02 && z < 0.52

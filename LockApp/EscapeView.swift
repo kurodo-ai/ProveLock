@@ -2,16 +2,19 @@ import Combine
 import LockCore
 import SwiftUI
 
+/// 3-minute deliberate escape sheet (works for both Mode A day-escape and Mode B per-todo escape).
 struct EscapeView: View {
     let todoId: UUID?
     let targetTitle: String
 
     @Environment(AppModel.self) private var model
-    @Environment(\.appTheme) private var theme
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.appTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .largeTitle) private var countdownSize: CGFloat = 46
 
     @State private var now = Date()
-    @ScaledMetric(relativeTo: .largeTitle) private var countdownSize: CGFloat = 48
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     private var waitingUntil: Date? {
@@ -23,6 +26,19 @@ struct EscapeView: View {
             if case let .escapeWaiting(until) = model.snapshot.overallState { return until }
             return nil
         }
+    }
+
+    private var escapeProgress: Double {
+        guard let until = waitingUntil else { return 0 }
+        let rem = max(0, until.timeIntervalSince(now))
+        if rem <= 0 { return 1.0 }
+        let totalWait = max(1.0, model.effectiveEscapeWait)
+        return min(1.0, max(0.0, 1.0 - rem / totalWait))
+    }
+
+    private var isEscapeReady: Bool {
+        guard let until = waitingUntil else { return false }
+        return now >= until
     }
 
     var body: some View {
@@ -50,119 +66,138 @@ struct EscapeView: View {
     }
 
     private func escapeBodyContent(useSpacer: Bool) -> some View {
-        VStack(spacing: 22) {
-                if useSpacer { Spacer(minLength: 10) }
+        VStack(spacing: 24) {
+            if useSpacer { Spacer(minLength: 12) }
 
-                PadlockMascotView(expression: .escapeWaiting, size: 112, isDecorative: false, interactive: true)
-                    .frame(width: 112, height: 112)
+            let ringSize: CGFloat = dynamicTypeSize.isAccessibilitySize ? 148 : 182
+            let mascotSize: CGFloat = dynamicTypeSize.isAccessibilitySize ? 92 : 114
+            ZStack {
+                Circle()
+                    .stroke(theme.lockRingTrack, lineWidth: 10)
 
-                SurfaceCard {
-                    VStack(spacing: 12) {
-                        Text(targetTitle)
-                            .font(.title3.weight(.bold))
-                            .foregroundStyle(theme.lockInk)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity)
+                Circle()
+                    .trim(from: 0, to: escapeProgress)
+                    .stroke(
+                        isEscapeReady ? theme.escapeReadyAccent : theme.warning,
+                        style: StrokeStyle(lineWidth: 10, lineCap: .round)
+                    )
+                    .rotationEffect(.degrees(-90))
+                    .animation(reduceMotion ? nil : .linear(duration: 0.9), value: escapeProgress)
 
-                        if let until = waitingUntil {
-                            let rem = max(0, until.timeIntervalSince(now))
-                            let ready = rem <= 0
+                PadlockMascotView(expression: .escapeWaiting, size: mascotSize, isDecorative: false, interactive: true)
+                    .frame(width: mascotSize, height: mascotSize)
+            }
+            .frame(width: ringSize, height: ringSize)
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(
+                waitingUntil != nil
+                    ? "\(Int(round(escapeProgress * 100)))パーセント経過"
+                    : "3分待機前"
+            )
 
-                            Text(ready ? "0:00" : Fmt.countdown(rem))
-                                .font(.system(size: countdownSize, weight: .bold))
-                                .monospacedDigit()
-                                .contentTransition(.numericText(countsDown: true))
-                                .foregroundStyle(theme.lockInk)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.6)
-
-                            let totalWait = max(1.0, model.effectiveEscapeWait)
-                            ProgressView(value: ready ? 1.0 : min(1, max(0, 1.0 - rem / totalWait)))
-                                .tint(theme.warning)
-
-                            Text(ready
-                                 ? (model.developerInstantEscape ? "待機スキップ済み（DEBUG）。ロックを解除できます。" : "3分経過しました。ロックを解除できます。")
-                                 : "3分待つとロックを解除できます。途中でやめて証明に戻ることもできます。")
-                                .font(.footnote)
-                                .foregroundStyle(theme.lockSecondaryText)
-                                .multilineTextAlignment(.center)
-                        } else {
-                            Text("どうしても難しい日やAIの誤判定が起きたときは、3分間待ってから解除できます。使った回数は記録に残ります。")
-                                .font(.subheadline)
-                                .foregroundStyle(theme.lockSecondaryText)
-                                .multilineTextAlignment(.center)
-                        }
-                    }
-                }
-
-                if useSpacer { Spacer() }
-
-                VStack(spacing: 10) {
-                    #if DEBUG
-                    if model.developerInstantEscape {
-                        Button {
-                            if model.developerInstantEscapeNow(todoId: todoId) {
-                                Haptics.escapeUnlocked()
-                                dismiss()
-                            }
-                        } label: {
-                            WideLabel(title: "DEBUG: 待ち時間なしですぐ解除", systemImage: "bolt.fill")
-                        }
-                        .buttonStyle(AppPrimaryButtonStyle())
-                    }
-                    #endif
+            SurfaceCard {
+                VStack(spacing: 12) {
+                    Text(targetTitle)
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(theme.lockInk)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
 
                     if let until = waitingUntil {
-                        let ready = now >= until
-                        Button {
-                            if model.confirmEscape(todoId: todoId) {
-                                Haptics.escapeUnlocked()
-                                dismiss()
-                            }
-                        } label: {
-                            WideLabel(title: ready ? "ロックを解除する" : "3分経過後に解除できます")
-                        }
-                        .buttonStyle(AppPrimaryButtonStyle())
-                        .disabled(!ready)
+                        let rem = max(0, until.timeIntervalSince(now))
+                        let ready = rem <= 0
 
-                        Button {
-                            Haptics.selection()
-                            model.cancelEscape(todoId: todoId)
-                            dismiss()
-                        } label: {
-                            WideLabel(title: "やめて証明に戻る")
-                        }
-                        .buttonStyle(AppSecondaryButtonStyle())
+                        Text(ready ? "0:00" : Fmt.countdown(rem))
+                            .font(.system(size: countdownSize, weight: .bold))
+                            .monospacedDigit()
+                            .contentTransition(.numericText(countsDown: true))
+                            .foregroundStyle(ready ? theme.escapeReadyAccent : theme.lockInk)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+
+                        Text(ready
+                             ? (model.developerInstantEscape ? "待機スキップ済み（DEBUG）。ロックを解除できます。" : "3分経過しました。ロックを解除できます。")
+                             : "3分待つとロックを解除できます。途中でやめて証明に戻ることもできます。")
+                            .font(.footnote)
+                            .foregroundStyle(theme.lockSecondaryText)
+                            .multilineTextAlignment(.center)
                     } else {
-                        if model.developerInstantEscape {
-                            Button {
-                                Haptics.escapeStarted()
-                                now = Date()
-                                _ = model.requestEscape(todoId: todoId)
-                            } label: {
-                                WideLabel(title: "非常解除を開始する（DEBUG: 0秒）")
-                            }
-                            .buttonStyle(AppSecondaryButtonStyle())
-                        } else {
-                            Button {
-                                Haptics.escapeStarted()
-                                now = Date()
-                                _ = model.requestEscape(todoId: todoId)
-                            } label: {
-                                WideLabel(title: "3分待ちをはじめる")
-                            }
-                            .buttonStyle(AppPrimaryButtonStyle())
-                        }
-
-                        Button {
-                            dismiss()
-                        } label: {
-                            WideLabel(title: "今日に戻る")
-                        }
-                        .buttonStyle(AppSecondaryButtonStyle())
+                        Text("どうしても難しい日やAIの誤判定が起きたときは、3分間待ってから解除できます。使った回数は記録に残ります。")
+                            .font(.subheadline)
+                            .foregroundStyle(theme.lockSecondaryText)
+                            .multilineTextAlignment(.center)
                     }
                 }
             }
-            .padding(24)
+
+            if useSpacer { Spacer() }
+
+            VStack(spacing: 12) {
+                #if DEBUG
+                if model.developerInstantEscape {
+                    Button {
+                        if model.developerInstantEscapeNow(todoId: todoId) {
+                            Haptics.escapeUnlocked()
+                            dismiss()
+                        }
+                    } label: {
+                        WideLabel(title: "DEBUG: 待ち時間なしですぐ解除", systemImage: "bolt.fill")
+                    }
+                    .buttonStyle(AppPrimaryButtonStyle())
+                }
+                #endif
+
+                if let until = waitingUntil {
+                    let ready = now >= until
+                    Button {
+                        if model.confirmEscape(todoId: todoId) {
+                            Haptics.escapeUnlocked()
+                            dismiss()
+                        }
+                    } label: {
+                        WideLabel(title: ready ? "ロックを解除する" : "3分経過後に解除できます")
+                    }
+                    .buttonStyle(AppPrimaryButtonStyle())
+                    .disabled(!ready)
+
+                    Button {
+                        Haptics.selection()
+                        model.cancelEscape(todoId: todoId)
+                        dismiss()
+                    } label: {
+                        WideLabel(title: "やめて証明に戻る")
+                    }
+                    .buttonStyle(AppSecondaryButtonStyle())
+                } else {
+                    if model.developerInstantEscape {
+                        Button {
+                            Haptics.escapeStarted()
+                            now = Date()
+                            _ = model.requestEscape(todoId: todoId)
+                        } label: {
+                            WideLabel(title: "非常解除を開始する（DEBUG: 0秒）")
+                        }
+                        .buttonStyle(AppSecondaryButtonStyle())
+                    } else {
+                        Button {
+                            Haptics.escapeStarted()
+                            now = Date()
+                            _ = model.requestEscape(todoId: todoId)
+                        } label: {
+                            WideLabel(title: "3分待ちをはじめる")
+                        }
+                        .buttonStyle(AppPrimaryButtonStyle())
+                    }
+
+                    Button {
+                        dismiss()
+                    } label: {
+                        WideLabel(title: "今日に戻る")
+                    }
+                    .buttonStyle(AppSecondaryButtonStyle())
+                }
+            }
+        }
+        .padding(24)
     }
 }

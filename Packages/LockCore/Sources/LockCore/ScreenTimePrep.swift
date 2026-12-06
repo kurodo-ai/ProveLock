@@ -117,8 +117,32 @@ public enum DeviceActivityPlanner {
     /// - Mode B (`perTodo`): 1 deduplicated slot per unique `(startTime, endTime)` pair among enabled To-Dos.
     ///   - `.plain(until:)` uses `(startTime, until)` when `until > startTime`, so `intervalDidEnd` can clear the shield automatically.
     ///   - `.photo` / `.timer` use `(startTime, 23:59)`.
-    public static func plan(for config: TodoConfig) -> [DeviceActivitySlot] {
-        let enabled = config.items.filter(\.isEnabled)
+    /// Resolves Apple's `DeviceActivitySchedule` 15-minute minimum span constraint.
+    /// - Intervals already >= 15 minutes keep their exact `(start, end)`.
+    /// - Shorter intervals stretch `end` to `start + 15m`, wrapping past midnight (`00:xx`)
+    ///   for late-night windows (e.g. `23:50`–`23:59` -> `23:50`–`00:05`) so `LockMonitor`
+    ///   is always scheduled and wakes to clear the shield instead of being dropped.
+    public static func monitoringBounds(for slot: DeviceActivitySlot) -> (start: TimeOfDay, end: TimeOfDay) {
+        let startMinutes = slot.start.hour * 60 + slot.start.minute
+        let endMinutes = slot.end.hour * 60 + slot.end.minute
+        let rawSpan = endMinutes - startMinutes
+        let effectiveEnd: Int
+        if rawSpan >= 15 {
+            effectiveEnd = endMinutes
+        } else {
+            effectiveEnd = (startMinutes + 15) % (24 * 60)
+        }
+        return (
+            start: slot.start,
+            end: TimeOfDay(hour: effectiveEnd / 60, minute: effectiveEnd % 60)
+        )
+    }
+
+    public static func plan(
+        for config: TodoConfig,
+        on today: DayKey = DayKey(Date(), calendar: .autoupdatingCurrent)
+    ) -> [DeviceActivitySlot] {
+        let enabled = config.pruningExpiredOneOffs(before: today).items.filter(\.isEnabled)
         guard !enabled.isEmpty else { return [] }
 
         struct WindowKey: Hashable, Comparable {
@@ -204,32 +228,54 @@ public enum ShieldPrimaryAction: Equatable, Sendable {
     case openHome
 }
 
+public enum ShieldVisualKind: Equatable, Sendable {
+    case photoProof
+    case timerIdle
+    case timerRunning
+    case escapeWaiting
+    case plainTimeBlock
+    case genericLocked
+}
+
 public struct ShieldPresentationModel: Equatable, Sendable {
     public let title: String
     public let subtitle: String
+    public let notificationBody: String
     public let primaryButtonLabel: String
     public let secondaryButtonLabel: String
     public let primaryAction: ShieldPrimaryAction
+    public let visualKind: ShieldVisualKind
+    public let progress: Double?
 
     public init(
         title: String,
         subtitle: String,
+        notificationBody: String? = nil,
         primaryButtonLabel: String,
         secondaryButtonLabel: String,
-        primaryAction: ShieldPrimaryAction
+        primaryAction: ShieldPrimaryAction,
+        visualKind: ShieldVisualKind = .genericLocked,
+        progress: Double? = nil
     ) {
         self.title = title
         self.subtitle = subtitle
+        self.notificationBody = notificationBody ?? subtitle
         self.primaryButtonLabel = primaryButtonLabel
         self.secondaryButtonLabel = secondaryButtonLabel
         self.primaryAction = primaryAction
+        self.visualKind = visualKind
+        self.progress = progress
     }
 }
 
 public extension TodoLockEngine {
     /// Builds a lightweight, copy-ready presentation payload for `ShieldConfigurationExtension`.
     /// Returns `nil` when the app is NOT currently locked.
-    func shieldPresentation(record: TodoDayRecord, now: Date) -> ShieldPresentationModel? {
+    func shieldPresentation(
+        record: TodoDayRecord,
+        now: Date,
+        blockedTargetName: String? = nil
+    ) -> ShieldPresentationModel? {
         let snap = snapshot(record: record, now: now)
         switch snap.overallState {
         case .notScheduled, .notYetLocked, .unlocked:
@@ -242,73 +288,159 @@ public extension TodoLockEngine {
             snap.items.first(where: { $0.id == id })
         } ?? snap.items.first(where: { $0.progress.completedAt == nil })
 
+        let targetName = blockedTargetName?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let targetPrefix = (targetName?.isEmpty == false)
+            ? "「\(targetName!)」はロック中です。\n"
+            : ""
+
         let remainingCount = max(1, snap.totalCount - snap.completedCount)
         let countSuffix = snap.mode == .allDaily && remainingCount > 1
             ? "（残り\(remainingCount)件）"
             : ""
+        let dailyProgress: Double? = (snap.mode == .allDaily && snap.totalCount > 1 && snap.completedCount > 0)
+            ? min(1.0, max(0.0, Double(snap.completedCount) / Double(snap.totalCount)))
+            : nil
 
-        let notifyCue = "\n下のボタン後に届く通知をタップすると開きます。"
+        let openCue = "\n下のボタン後に届く通知をタップして開けます。"
 
-        if case .escapeWaiting = snap.overallState {
+        if case let .escapeWaiting(overallUntil) = snap.overallState {
             let escItem = snap.mode == .perTodo
                 ? snap.items.first(where: {
                     if case .escapeWaiting = $0.state { return true }
                     return false
                 })
                 : nil
+            let until: Date = {
+                if let escItem, case let .escapeWaiting(itemUntil) = escItem.state {
+                    return itemUntil
+                }
+                return overallUntil
+            }()
+            let remaining = max(0, until.timeIntervalSince(now))
+            let totalWait = max(1.0, escapeWaitDuration)
+            let escProgress = min(1.0, max(0.0, 1.0 - remaining / totalWait))
+            let remainingText = Self.formatExactRemaining(remaining)
             let label = escItem?.item.title ?? (snap.mode == .allDaily ? "今日のすべてのTo-Do" : active?.item.title ?? "今日のロック")
             return ShieldPresentationModel(
                 title: "3分待ち中",
-                subtitle: "「\(label)」の非常解除を待機中です。証明に戻ることもできます。\(notifyCue)",
+                subtitle: "\(targetPrefix)「\(label)」非常解除まで\(remainingText)。\n証明に戻ることもできます。\(openCue)",
+                notificationBody: "「\(label)」の非常解除まで\(remainingText)です。タップして確認します。",
                 primaryButtonLabel: "待機状況を見る",
                 secondaryButtonLabel: "閉じる",
-                primaryAction: .openEscape(todoId: escItem?.id)
+                primaryAction: .openEscape(todoId: escItem?.id),
+                visualKind: .escapeWaiting,
+                progress: escProgress
             )
         }
 
         guard let active else {
             return ShieldPresentationModel(
                 title: "ロック中",
-                subtitle: "今日のTo-Doを完了すると解除されます。\(notifyCue)",
-                primaryButtonLabel: "アプリを開く",
+                subtitle: "\(targetPrefix)今日のTo-Doを完了すると解除されます。\(openCue)",
+                notificationBody: "タップして今日のTo-Doを確認します。",
+                primaryButtonLabel: "ProveLock を開く",
                 secondaryButtonLabel: "閉じる",
-                primaryAction: .openHome
+                primaryAction: .openHome,
+                visualKind: .genericLocked,
+                progress: dailyProgress
             )
         }
 
         switch active.item.proof {
         case .photo:
             return ShieldPresentationModel(
-                title: "「\(active.item.title)」が未完了です",
-                subtitle: "写真で証明するとロックが解除されます\(countSuffix)。\(notifyCue)",
+                title: "「\(active.item.title)」を証明しよう",
+                subtitle: "\(targetPrefix)写真で証明すると解除されます\(countSuffix)。\(openCue)",
+                notificationBody: "タップして「\(active.item.title)」の写真を撮影します。",
                 primaryButtonLabel: "写真で証明する",
                 secondaryButtonLabel: "あとで",
-                primaryAction: .openPhotoProof(todoId: active.id)
+                primaryAction: .openPhotoProof(todoId: active.id),
+                visualKind: .photoProof,
+                progress: dailyProgress
             )
 
         case let .timer(minutes):
-            let running: Bool
-            if case .timerRunning = active.state { running = true } else { running = false }
+            if case let .timerRunning(endsAt) = active.state {
+                let remaining = max(0, endsAt.timeIntervalSince(now))
+                let totalSeconds = max(60.0, Double(minutes) * 60.0)
+                let timerProgress = min(1.0, max(0.0, 1.0 - remaining / totalSeconds))
+                let remainingText = Self.formatShortRemaining(remaining)
+                return ShieldPresentationModel(
+                    title: "「\(active.item.title)」計測中",
+                    subtitle: "\(targetPrefix)\(remainingText) — 完了まで集中しましょう\(countSuffix)。\(openCue)",
+                    notificationBody: "「\(active.item.title)」は\(remainingText)です。タップしてタイマーを確認します。",
+                    primaryButtonLabel: "タイマーを見る",
+                    secondaryButtonLabel: "このまま集中する",
+                    primaryAction: .openTimerProof(todoId: active.id),
+                    visualKind: .timerRunning,
+                    progress: timerProgress
+                )
+            }
             return ShieldPresentationModel(
-                title: running ? "「\(active.item.title)」計測中" : "「\(active.item.title)」が未完了です",
-                subtitle: (running
-                    ? "タイマー完了まで集中しましょう\(countSuffix)。"
-                    : "\(minutes)分タイマーで集中するとロックが解除されます\(countSuffix)。") + notifyCue,
-                primaryButtonLabel: running ? "タイマーを見る" : "タイマーをはじめる",
+                title: "「\(active.item.title)」をはじめる",
+                subtitle: "\(targetPrefix)\(minutes)分タイマー完了で解除されます\(countSuffix)。\(openCue)",
+                notificationBody: "タップして「\(active.item.title)」の\(minutes)分タイマーを開始します。",
+                primaryButtonLabel: "タイマーをはじめる",
                 secondaryButtonLabel: "あとで",
-                primaryAction: .openTimerProof(todoId: active.id)
+                primaryAction: .openTimerProof(todoId: active.id),
+                visualKind: .timerIdle,
+                progress: dailyProgress
             )
 
         case let .plain(until):
             let hh = String(format: "%02d", until.hour)
             let mm = String(format: "%02d", until.minute)
+            let plainProgress: Double? = {
+                if case let .plainActive(endDate) = active.state {
+                    var comps = calendar.dateComponents([.year, .month, .day], from: now)
+                    comps.hour = active.item.startTime.hour
+                    comps.minute = active.item.startTime.minute
+                    comps.second = 0
+                    guard var startDate = calendar.date(from: comps) else { return nil }
+                    if startDate > endDate {
+                        startDate = calendar.date(byAdding: .day, value: -1, to: startDate) ?? startDate
+                    }
+                    let span = endDate.timeIntervalSince(startDate)
+                    guard span > 0 else { return nil }
+                    return min(1.0, max(0.0, now.timeIntervalSince(startDate) / span))
+                }
+                return nil
+            }()
             return ShieldPresentationModel(
-                title: "「\(active.item.title)」の時間帯です",
-                subtitle: "\(hh):\(mm) になると自動で解除されます\(countSuffix)。\(notifyCue)",
+                title: "「\(active.item.title)」の時間です",
+                subtitle: "\(targetPrefix)\(hh):\(mm) になると自動で解除されます\(countSuffix)。\(openCue)",
+                notificationBody: "「\(active.item.title)」は \(hh):\(mm) までブロック中です。",
                 primaryButtonLabel: "状況を見る",
                 secondaryButtonLabel: "閉じる",
-                primaryAction: .openHome
+                primaryAction: .openHome,
+                visualKind: .plainTimeBlock,
+                progress: plainProgress
             )
         }
+    }
+
+    private static func formatShortRemaining(_ seconds: TimeInterval) -> String {
+        let clamped = max(0, seconds)
+        if clamped < 60 {
+            return "残り\(max(1, Int(ceil(clamped))))秒"
+        }
+        let totalMinutes = Int(ceil(clamped / 60.0))
+        if totalMinutes >= 60 {
+            let h = totalMinutes / 60
+            let m = totalMinutes % 60
+            return m == 0 ? "残り\(h)時間" : "残り\(h)時間\(m)分"
+        }
+        return "残り\(totalMinutes)分"
+    }
+
+    private static func formatExactRemaining(_ seconds: TimeInterval) -> String {
+        let total = max(1, Int(ceil(seconds)))
+        if total < 60 {
+            return "残り\(total)秒"
+        }
+        let m = total / 60
+        let s = total % 60
+        return s == 0 ? "残り\(m)分" : "残り\(m)分\(s)秒"
     }
 }

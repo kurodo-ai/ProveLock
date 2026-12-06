@@ -2,8 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>AnthropicAPIKey</key>
-	<string>$(ANTHROPIC_API_KEY)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
@@ -39,6 +37,10 @@
 	<string>To-Doの証明写真をその場で撮影するためにカメラを使用します。</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>PhotoJudgeProxyToken</key>
+	<string>$(PHOTO_JUDGE_PROXY_TOKEN)</string>
+	<key>PhotoJudgeProxyURL</key>
+	<string>$(PHOTO_JUDGE_PROXY_URL)</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

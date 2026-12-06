@@ -51,7 +51,6 @@ final class TodoCoreTests: XCTestCase {
         var events: [Event] { lock.withLock { _events } }
         func applyShield() throws { lock.withLock { _events.append(.applied) } }
         func clearShield() { lock.withLock { _events.append(.cleared) } }
-        func scheduleDaily(rule: LockRule) throws {}
         func scheduleTodos(config: TodoConfig) throws {
             lock.withLock { _events.append(.scheduledTodos(config.items.count)) }
         }
@@ -320,7 +319,8 @@ final class TodoCoreTests: XCTestCase {
             proof: .photo,
             unlock: .untilEndOfDay
         )
-        try store.saveRule(legacy)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try JSONEncoder().encode(legacy).write(to: dir.appendingPathComponent("rule.json"))
 
         // todos.json does not exist yet -> loads migrated TodoConfig non-destructively
         let migrated = try XCTUnwrap(store.loadTodoConfig())
@@ -330,7 +330,8 @@ final class TodoCoreTests: XCTestCase {
         XCTAssertEqual(migrated.items.first?.title, "旧ルール勉強")
         XCTAssertEqual(migrated.items.first?.schedule, .recurring(weekdays: [.monday, .tuesday]))
         // Legacy rule.json stays intact
-        XCTAssertEqual(try store.loadRule(), legacy)
+        let persistedLegacy = try JSONDecoder().decode(LockRule.self, from: Data(contentsOf: dir.appendingPathComponent("rule.json")))
+        XCTAssertEqual(persistedLegacy, legacy)
 
         // Descending history check
         let d1 = DayKey(date(day: 22, hour: 9), calendar: calendar)

@@ -394,7 +394,7 @@ struct PhotoProofView: View {
         } else {
             HStack(spacing: 6) {
                 ForEach(Array(steps.enumerated()), id: \.offset) { idx, step in
-                    HStack(spacing: 5) {
+                    HStack(spacing: 6) {
                         Image(systemName: step.0)
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(theme.accentText)
@@ -757,25 +757,25 @@ struct PhotoProofView: View {
             }
         }
 
-        // 2. Cost-optimized resize (768px max edge, 0.68 quality) aligned with Gemini MEDIA_RESOLUTION_LOW.
-        let maxEdge: CGFloat = 768
+        // 2. Single-pass resize & EXIF-stripping render aligned with TodoCoordinator (640px, 0.65 quality).
+        // Rendering through UIGraphicsImageRenderer applies UIImage orientation and strips EXIF/GPS in one pass,
+        // avoiding a second lossy JPEG decode/encode inside TodoCoordinator.submitPhoto.
+        let maxEdge = CGFloat(TodoCoordinator.photoMaxEdge)
+        let quality = TodoCoordinator.photoQuality
         let size = image.size
         let longest = max(size.width, size.height)
-        if longest > maxEdge, longest > 0 {
-            let scale = maxEdge / longest
-            let targetSize = CGSize(
-                width: max(1, (size.width * scale).rounded()),
-                height: max(1, (size.height * scale).rounded())
-            )
-            let format = UIGraphicsImageRendererFormat()
-            format.scale = 1
-            format.opaque = true
-            let rendered = UIGraphicsImageRenderer(size: targetSize, format: format).image { _ in
-                image.draw(in: CGRect(origin: .zero, size: targetSize))
-            }
-            return (rendered.jpegData(compressionQuality: 0.68), nil)
+        let scale = (longest > maxEdge && longest > 0) ? (maxEdge / longest) : 1
+        let targetSize = CGSize(
+            width: max(1, (size.width * scale).rounded()),
+            height: max(1, (size.height * scale).rounded())
+        )
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let rendered = UIGraphicsImageRenderer(size: targetSize, format: format).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: targetSize))
         }
-        return (image.jpegData(compressionQuality: 0.68), nil)
+        return (rendered.jpegData(compressionQuality: quality), nil)
     }
 
     private func submitCapturedPhoto(image: UIImage, day: DayKey) async {
@@ -794,15 +794,17 @@ struct PhotoProofView: View {
             return
         }
 
-        model.recordPhotoJudgeAttempt(now: Date())
-
         do {
             let result = try await model.submitPhoto(
                 todoId: todo.id,
                 jpeg: jpeg,
                 capturedDay: day,
-                expectedTitle: todo.title
+                expectedTitle: todo.title,
+                isPreprocessed: true
             )
+            // Only count quota/cooldown once the AI judge actually returned a verdict
+            // so offline/timeout failures never burn the user's daily allowance.
+            model.recordPhotoJudgeAttempt(now: Date())
             verdict = result
             if result.matches {
                 let payload = model.makeUnlockCelebration(todoTitle: todo.title)

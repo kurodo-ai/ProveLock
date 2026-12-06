@@ -44,26 +44,11 @@ struct AppSelectionView: View {
     }
 
     private var isReadyForPendingLock: Bool {
-        Config.isPart2ScreenTimeEnabled && authState == .approved && !currentSummary.isEmpty
+        authState == .approved && !currentSummary.isEmpty
     }
 
     var body: some View {
         Form {
-            if !Config.isPart2ScreenTimeEnabled {
-                Section {
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "clock.badge.checkmark")
-                            .foregroundStyle(theme.accentText)
-                            .padding(.top, 2)
-                        Text("このビルドでは Screen Time によるアプリロックが無効になっています。")
-                            .font(.footnote)
-                            .foregroundStyle(theme.lockSecondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .listRowBackground(theme.lockSurface)
-            }
-
             if let pendingLockMinutes {
                 Section {
                     HStack(alignment: .top, spacing: 10) {
@@ -178,7 +163,7 @@ struct AppSelectionView: View {
                             }
                         }
                     }
-                    .disabled(isRequestingAuth || !Config.isPart2ScreenTimeEnabled)
+                    .disabled(isRequestingAuth)
                 }
             } header: {
                 Text("スクリーンタイム認可")
@@ -216,7 +201,7 @@ struct AppSelectionView: View {
                                 : theme.accentText
                         )
                 }
-                .disabled(isSelectionEditLocked || !Config.isPart2ScreenTimeEnabled || authState != .approved)
+                .disabled(isSelectionEditLocked || authState != .approved)
             } header: {
                 Text("ブロック対象")
             } footer: {
@@ -337,9 +322,6 @@ struct AppSelectionView: View {
 
     private func pendingQuickLockBottomBar(minutes: Int) -> some View {
         let hintText: String = {
-            if !Config.isPart2ScreenTimeEnabled {
-                return "このビルドではアプリロックが無効です"
-            }
             if authState != .approved {
                 return "まずスクリーンタイムを許可してください"
             }

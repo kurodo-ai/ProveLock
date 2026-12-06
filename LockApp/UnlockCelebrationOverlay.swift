@@ -88,7 +88,7 @@ struct DailyLockGauge: View {
 
             // Physical machined segments: achieved = accent/gold, escaped = muted warning, unresolved = track
             if clampedTotal <= 12 {
-                HStack(spacing: 5) {
+                HStack(spacing: 6) {
                     ForEach(0..<clampedTotal, id: \.self) { index in
                         let fillColor: Color = {
                             if index < clampedCompleted {
@@ -291,7 +291,7 @@ struct UnlockCelebrationOverlayView: View {
                 .ignoresSafeArea()
             }
 
-            VStack(spacing: 22) {
+            VStack(spacing: 24) {
                 Spacer(minLength: 24)
 
                 PadlockMascotView(
@@ -344,7 +344,7 @@ struct UnlockCelebrationOverlayView: View {
                         .tracking(0.6)
                         .foregroundStyle(theme.mascotGold)
                         .padding(.horizontal, 14)
-                        .padding(.vertical, 7)
+                        .padding(.vertical, 8)
                         .background(
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
                                 .fill(theme.mascotGold.opacity(0.14))

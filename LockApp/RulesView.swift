@@ -428,11 +428,11 @@ struct RulesView: View {
                         .frame(width: 36, height: 36)
                         .background(
                             item.isEnabled ? theme.accentSoft : theme.lockBackgroundTop.opacity(0.65),
-                            in: RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                         )
                         .accessibilityHidden(true)
 
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
                             Text(item.title)
                                 .font(.body.weight(.medium))

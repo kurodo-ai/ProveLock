@@ -2,59 +2,58 @@ import Foundation
 import LockCore
 
 enum AIJudgeProvider: Equatable, Sendable {
+    case proxy(endpoint: URL, token: String?)
     case gemini(apiKey: String)
-    case anthropic(apiKey: String)
 
     var displayName: String {
         switch self {
+        case .proxy: return "ProveLock AI"
         case .gemini: return "Google Gemini"
-        case .anthropic: return "Anthropic"
         }
     }
 
     func makeJudge() -> AIJudge {
         switch self {
+        case let .proxy(endpoint, token):
+            return ProxyPhotoJudge(endpoint: endpoint, clientToken: token)
         case let .gemini(apiKey):
             return GeminiJudge(apiKey: apiKey)
-        case let .anthropic(apiKey):
-            return AnthropicJudge(apiKey: apiKey)
         }
     }
 }
 
-/// Values injected at build time through `Info.plist` and Part 2 rollout flags.
+/// Values injected at build time through `Info.plist`.
 enum Config {
-    /// Flip to `true` once Apple Developer Program approval arrives and
-    /// `Family Controls` + `App Groups` entitlements are enabled in `project.yml`.
-    static let isPart2ScreenTimeEnabled = true
+    /// Canonical App Group identifier shared with all extensions.
+    static let appGroupIdentifier = AppGroupConfig.identifier
 
-    /// Canonical App Group identifier derived from the app bundle ID
-    /// (falls back to `group.com.pork.lockapp` for extensions).
-    static var appGroupIdentifier: String {
-        if let bundleID = Bundle.main.bundleIdentifier, !bundleID.isEmpty {
-            return "group.\(bundleID)"
+    /// Optional backend proxy URL (preferred for distributed builds so no API key ships in the binary).
+    static var photoJudgeProxyURL: URL? {
+        guard let raw = resolvedInfoPlistKey("PhotoJudgeProxyURL"),
+              let url = URL(string: raw),
+              let scheme = url.scheme?.lowercased(),
+              scheme == "https" || scheme == "http" else {
+            return nil
         }
-        return "group.com.pork.lockapp"
+        return url
+    }
+
+    static var photoJudgeProxyToken: String? {
+        resolvedInfoPlistKey("PhotoJudgeProxyToken")
     }
 
     static var geminiAPIKey: String? {
         resolvedInfoPlistKey("GeminiAPIKey")
     }
 
-    /// The Anthropic API key from `Info.plist` (`AnthropicAPIKey`, filled from
-    /// `Secrets.xcconfig`). `nil` when it is empty or the build setting was
-    /// never expanded (e.g. a literal `$(ANTHROPIC_API_KEY)`).
-    static var anthropicAPIKey: String? {
-        resolvedInfoPlistKey("AnthropicAPIKey")
-    }
-
-    /// Prefers Gemini when `GEMINI_API_KEY` is configured, falling back to Anthropic.
+    /// Prefers backend proxy (`PHOTO_JUDGE_PROXY_URL`) when configured; falls back to direct Gemini
+    /// for local personal sideload builds (`GEMINI_API_KEY`).
     static var activeAIJudgeProvider: AIJudgeProvider? {
+        if let proxyURL = photoJudgeProxyURL {
+            return .proxy(endpoint: proxyURL, token: photoJudgeProxyToken)
+        }
         if let key = geminiAPIKey {
             return .gemini(apiKey: key)
-        }
-        if let key = anthropicAPIKey {
-            return .anthropic(apiKey: key)
         }
         return nil
     }

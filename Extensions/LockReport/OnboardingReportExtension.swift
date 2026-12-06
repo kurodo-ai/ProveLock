@@ -1,5 +1,6 @@
 import DeviceActivity
 import ExtensionKit
+import LockCore
 import SwiftUI
 import UIKit
 
@@ -31,7 +32,7 @@ struct LockReportExtension: DeviceActivityReportExtension {
 // MARK: - Shared Context & Theme Palette (Matches LockApp's 4 Themes)
 
 private struct ReportUserContext: Sendable {
-    static let appGroupID = "group.com.pork.lockapp"
+    static let appGroupID = AppGroupConfig.identifier
 
     let name: String
     let age: Int

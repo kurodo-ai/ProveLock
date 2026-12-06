@@ -51,18 +51,17 @@ final class ModelsTests: XCTestCase {
         }
     }
 
-    func testEmptyRecordDefaultsAndRoundTrip() throws {
+    func testEmptyTodoDayRecordDefaultsAndRoundTrip() throws {
         let day = DayKey(LockFixture.local(7), calendar: LockFixture.calendar)
-        let record = DayRecord.empty(day)
+        let record = TodoDayRecord.empty(day)
         XCTAssertEqual(record.day, day)
-        XCTAssertNil(record.firstActionAt)
-        XCTAssertNil(record.unlockedAt)
-        XCTAssertNil(record.unlockMethod)
-        XCTAssertNil(record.timerEndsAt)
-        XCTAssertNil(record.escapeAvailableAt)
-        XCTAssertEqual(record.escapeCount, 0)
-        XCTAssertEqual(record.photoRejectedCount, 0)
-        XCTAssertEqual(try JSONDecoder().decode(DayRecord.self, from: JSONEncoder().encode(record)), record)
+        XCTAssertTrue(record.items.isEmpty)
+        XCTAssertNil(record.dayEscapeAvailableAt)
+        XCTAssertNil(record.dayEscapedAt)
+        XCTAssertEqual(record.dayEscapeCount, 0)
+        XCTAssertEqual(record.totalScheduledCount, 0)
+        XCTAssertEqual(record.completedCount, 0)
+        XCTAssertEqual(try JSONDecoder().decode(TodoDayRecord.self, from: JSONEncoder().encode(record)), record)
     }
 }
 
@@ -95,7 +94,4 @@ enum LockFixture {
         LockRule(title: title, weekdays: weekdays, startTime: start, proof: proof, unlock: unlock)
     }
 
-    static func record(at date: Date) -> DayRecord {
-        .empty(DayKey(date, calendar: calendar))
-    }
 }

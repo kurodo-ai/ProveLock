@@ -1,0 +1,7 @@
+name = "provelock-photo-judge"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+DAILY_LIMIT_PER_IP = "25"

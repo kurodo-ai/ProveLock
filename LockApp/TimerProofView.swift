@@ -109,7 +109,7 @@ struct TimerProofView: View {
                 let mascotSize: CGFloat = dynamicTypeSize.isAccessibilitySize ? 92 : 114
                 ZStack {
                     Circle()
-                        .stroke(theme.lockSurfaceBorder.opacity(0.95), lineWidth: 10)
+                        .stroke(theme.lockRingTrack, lineWidth: 10)
 
                     Circle()
                         .trim(from: 0, to: timerProgress)
@@ -121,7 +121,7 @@ struct TimerProofView: View {
                         .animation(reduceMotion ? nil : .linear(duration: 0.9), value: timerProgress)
 
                     PadlockMascotView(
-                        expression: isCompleted ? .unlockedProof : .timerRunning,
+                        expression: isCompleted ? .unlockedProof : (timerEndsAt != nil ? .timerRunning : .locked),
                         size: mascotSize,
                         isDecorative: false,
                         interactive: true

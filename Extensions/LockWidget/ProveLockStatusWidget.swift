@@ -125,7 +125,7 @@ struct ProveLockWidgetEntry: TimelineEntry {
 // MARK: - Timeline Provider
 
 struct ProveLockWidgetProvider: TimelineProvider {
-    private static let appGroupID = "group.com.pork.lockapp"
+    private static let appGroupID = AppGroupConfig.identifier
 
     func placeholder(in context: Context) -> ProveLockWidgetEntry {
         .placeholder
@@ -157,12 +157,13 @@ struct ProveLockWidgetProvider: TimelineProvider {
 
         let dir = groupRoot.appendingPathComponent("LockApp", isDirectory: true)
         let store = FileRecordStore(directory: dir)
-        let config = (try? store.loadTodoConfig()) ?? TodoConfig()
-        let records = (try? store.allTodoDayRecords()) ?? []
         let todayKey = DayKey(now, calendar: calendar)
+        let config = ((try? store.loadTodoConfig()) ?? TodoConfig()).pruningExpiredOneOffs(before: todayKey)
         let todayRecord = (try? store.loadTodoDayRecord(for: todayKey)) ?? TodoDayRecord.empty(todayKey)
         let engine = TodoLockEngine(config: config, calendar: calendar)
-        let streak = computeProofStreak(records: records, todayDayKey: todayKey, calendar: calendar)
+        let streak = ProofStreakCalculator.currentStreak(today: todayKey, calendar: calendar) { day in
+            try? store.loadTodoDayRecord(for: day)
+        }
 
         // Collect today's upcoming state boundary dates so WidgetKit flips automatically on time.
         let initialEntry = makeEntry(
@@ -434,36 +435,6 @@ struct ProveLockWidgetProvider: TimelineProvider {
         String(format: "%02d:%02d", tod.hour, tod.minute)
     }
 
-    private func computeProofStreak(
-        records: [TodoDayRecord],
-        todayDayKey: DayKey,
-        calendar: Calendar
-    ) -> Int {
-        let map = Dictionary(records.map { ($0.day.value, $0) }, uniquingKeysWith: { first, _ in first })
-        func escapeCount(_ r: TodoDayRecord) -> Int {
-            r.dayEscapeCount + r.items.values.reduce(0) { $0 + $1.escapeCount }
-        }
-        func isClean(_ r: TodoDayRecord?) -> Bool {
-            guard let r, r.totalScheduledCount > 0 else { return false }
-            return r.completedCount >= r.totalScheduledCount && r.dayEscapedAt == nil && escapeCount(r) == 0
-        }
-
-        let todayStart = calendar.startOfDay(for: Date())
-        let todayKey = todayDayKey.value
-        if let todayRecord = map[todayKey],
-           todayRecord.dayEscapedAt != nil || escapeCount(todayRecord) > 0 {
-            return 0
-        }
-        var offset = isClean(map[todayKey]) ? 0 : 1
-        var count = 0
-        while let day = calendar.date(byAdding: .day, value: -offset, to: todayStart) {
-            let key = DayKey(day, calendar: calendar).value
-            guard isClean(map[key]) else { break }
-            count += 1
-            offset += 1
-        }
-        return count
-    }
 }
 
 // MARK: - Widget Configuration

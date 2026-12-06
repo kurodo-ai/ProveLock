@@ -26,8 +26,7 @@ enum AppRoute: Equatable {
 @MainActor
 @Observable
 final class AppModel {
-    private let coordinator: TodoCoordinator
-    private let makeJudge: (String) -> AIJudge
+    let coordinator: TodoCoordinator
 
     private(set) var config: TodoConfig = TodoConfig()
     private(set) var snapshot: TodoDaySnapshot = TodoDaySnapshot(
@@ -40,8 +39,8 @@ final class AppModel {
         totalCount: 0
     )
     private(set) var records: [TodoDayRecord] = []
-    private(set) var screenTimeAuthState: ScreenTimeAuthorizationState = .notDetermined
-    private(set) var blockedSelectionSummary: ScreenTimeSelectionSummary = .empty
+    var screenTimeAuthState: ScreenTimeAuthorizationState = .notDetermined
+    var blockedSelectionSummary: ScreenTimeSelectionSummary = .empty
 
     // Cached derived values recomputed only in `refresh()` when underlying data changes.
     private(set) var proofStreak: Int = 0
@@ -50,10 +49,10 @@ final class AppModel {
     private(set) var oneOffItems: [TodoItem] = []
     @ObservationIgnored private var nextBoundaryDate: Date?
     @ObservationIgnored private var lastRefreshedDay: DayKey?
-    @ObservationIgnored private var authStatusCancellable: AnyCancellable?
-    @ObservationIgnored private var authHydrationTask: Task<Void, Never>?
-    @ObservationIgnored private var hasVerifiedAuthStatus: Bool = false
-    private static let lastKnownScreenTimeApprovedKey = "lockapp.lastKnownScreenTimeApproved.v1"
+    @ObservationIgnored var authStatusCancellable: AnyCancellable?
+    @ObservationIgnored var authHydrationTask: Task<Void, Never>?
+    @ObservationIgnored var hasVerifiedAuthStatus: Bool = false
+    static let lastKnownScreenTimeApprovedKey = "lockapp.lastKnownScreenTimeApproved.v1"
 
     var lastError: String?
     var guardNotice: String?
@@ -73,11 +72,11 @@ final class AppModel {
         didSet { UserDefaults.standard.set(hasCompletedOnboarding, forKey: Self.onboardingCompletedKey) }
     }
     private static let onboardingCompletedKey = "lockapp.hasCompletedOnboarding.v1"
-    private static let onboardingProfileKey = "lockapp.onboardingProfile.v1"
+    static let onboardingProfileKey = "lockapp.onboardingProfile.v1"
     private static let peakSuggestionDismissedKey = "lockapp.dismissedPeakSuggestion.v1"
 
     var isShowingOnboarding: Bool = false
-    private(set) var onboardingProfile: OnboardingProfile?
+    var onboardingProfile: OnboardingProfile?
     var isPeakSuggestionDismissed: Bool {
         didSet {
             UserDefaults.standard.set(isPeakSuggestionDismissed, forKey: Self.peakSuggestionDismissedKey)
@@ -90,9 +89,9 @@ final class AppModel {
 
     // MARK: - Strict Protection (Uninstall & Clock Tamper Guard)
 
-    private(set) var strictProtectionMode: StrictProtectionMode = .off
-    private(set) var strictWeakenRequestedAt: Date?
-    private(set) var strictWeakenTargetMode: StrictProtectionMode?
+    var strictProtectionMode: StrictProtectionMode = .off
+    var strictWeakenRequestedAt: Date?
+    var strictWeakenTargetMode: StrictProtectionMode?
 
     // MARK: - Pre-Lock 5-Minute Reminder
 
@@ -107,7 +106,7 @@ final class AppModel {
 
     // MARK: - AI Photo Judge Quota
 
-    private(set) var photoJudgeQuota: PhotoJudgeQuota
+    var photoJudgeQuota: PhotoJudgeQuota
 
     static var appGroupDefaults: UserDefaults? {
         UserDefaults(suiteName: Config.appGroupIdentifier)
@@ -140,12 +139,8 @@ final class AppModel {
     var developerInstantEscape: Bool { false }
     #endif
 
-    init(
-        coordinator: TodoCoordinator,
-        makeJudge: @escaping (String) -> AIJudge = { GeminiJudge(apiKey: $0) }
-    ) {
+    init(coordinator: TodoCoordinator) {
         self.coordinator = coordinator
-        self.makeJudge = makeJudge
         self.hasPhotoConsent = UserDefaults.standard.bool(forKey: Self.photoConsentKey)
         let completedOnboarding = UserDefaults.standard.bool(forKey: Self.onboardingCompletedKey)
         self.hasCompletedOnboarding = completedOnboarding
@@ -197,359 +192,35 @@ final class AppModel {
         startObservingScreenTimeAuthorization()
     }
 
-    /// Resolves the App Group shared directory once Part 2 entitlements are active,
-    /// migrating Part 1 sandbox files non-destructively, and falling back to Application Support in Part 1.
-    static func resolvedStorageDirectory() -> URL {
+    private static let cachedStorageDirectory: URL = {
         let fm = FileManager.default
         let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? fm.temporaryDirectory
         let localDir = support.appendingPathComponent("LockApp", isDirectory: true)
 
-        if let bundleID = Bundle.main.bundleIdentifier,
-           let groupRoot = fm.containerURL(forSecurityApplicationGroupIdentifier: "group.\(bundleID)") {
+        if let groupRoot = fm.containerURL(forSecurityApplicationGroupIdentifier: AppGroupConfig.identifier) {
             let groupDir = groupRoot.appendingPathComponent("LockApp", isDirectory: true)
             _ = try? SharedStorageMigrator.migrateIfNeeded(from: localDir, to: groupDir)
             return groupDir
         }
         return localDir
+    }()
+
+    /// Resolves and caches the shared App Group directory (migrating legacy sandbox files once).
+    static func resolvedStorageDirectory() -> URL {
+        cachedStorageDirectory
     }
 
     static func live() -> AppModel {
         let dir = resolvedStorageDirectory()
         let store = FileRecordStore(directory: dir)
-        let blocker: Blocker = Config.isPart2ScreenTimeEnabled
-            ? ScreenTimeBlocker(store: store)
-            : NoopBlocker()
+        let blocker: Blocker = ScreenTimeBlocker(store: store)
         let coordinator = TodoCoordinator(store: store, blocker: blocker)
         let model = AppModel(coordinator: coordinator)
         Notifications.installRouteHandler { [weak model] userInfo in
             model?.handleNotificationUserInfo(userInfo)
         }
         return model
-    }
-
-    func handleNotificationUserInfo(_ userInfo: [String: String]) {
-        guard let route = userInfo[Notifications.UserInfoKey.route] else { return }
-        selectedTab = .today
-        refresh()
-        switch route {
-        case Notifications.RouteValue.proof:
-            let todoId = userInfo[Notifications.UserInfoKey.todoId].flatMap(UUID.init(uuidString:))
-            pendingRoute = .openProof(todoId: todoId)
-        case Notifications.RouteValue.escape:
-            let todoId = userInfo[Notifications.UserInfoKey.todoId].flatMap(UUID.init(uuidString:))
-            pendingRoute = .openEscape(todoId: todoId)
-        case Notifications.RouteValue.home:
-            pendingRoute = .openHome
-        default:
-            break
-        }
-    }
-
-    /// Handles `lockapp://proof?todoId=<UUID>`, `lockapp://escape?todoId=<UUID>`, and `lockapp://home` URLs.
-    func handleIncomingURL(_ url: URL) {
-        guard url.scheme?.lowercased() == "lockapp" else { return }
-        selectedTab = .today
-        refresh()
-        switch url.host?.lowercased() {
-        case "proof":
-            let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
-            let rawID = comps?.queryItems?.first(where: { $0.name == "todoId" })?.value
-            pendingRoute = .openProof(todoId: rawID.flatMap(UUID.init(uuidString:)))
-        case "escape":
-            let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
-            let rawID = comps?.queryItems?.first(where: { $0.name == "todoId" })?.value
-            pendingRoute = .openEscape(todoId: rawID.flatMap(UUID.init(uuidString:)))
-        case "quicklock":
-            let comps = URLComponents(url: url, resolvingAgainstBaseURL: false)
-            let minutes = comps?.queryItems?.first(where: { $0.name == "minutes" })?.value.flatMap(Int.init) ?? 30
-            pendingRoute = .startQuickLock(minutes: max(5, min(240, minutes)))
-        case "home", nil:
-            pendingRoute = .openHome
-        default:
-            break
-        }
-    }
-
-    func completeOnboarding(profile: OnboardingProfile) {
-        self.onboardingProfile = profile
-        if let encoded = try? JSONEncoder().encode(profile) {
-            UserDefaults.standard.set(encoded, forKey: Self.onboardingProfileKey)
-        }
-        profile.syncToAppGroupIfAvailable()
-        self.isPeakSuggestionDismissed = false
-        self.hasCompletedOnboarding = true
-        self.selectedTab = .today
-        self.isShowingOnboarding = false
-    }
-
-    var onboardingUserName: String? {
-        onboardingProfile?.trimmedName
-    }
-
-    var onboardingPeakHour: Int {
-        onboardingProfile?.resolvedPeakHour ?? 22
-    }
-
-    var onboardingPeakRangeLabel: String {
-        onboardingProfile?.peakBlockRangeLabel ?? "22:00〜23:00"
-    }
-
-    /// True if any enabled rule already covers the diagnosed peak hour.
-    var hasPeakHourRule: Bool {
-        let peak = onboardingPeakHour
-        return config.items.contains { item in
-            guard item.isEnabled else { return false }
-            if item.startTime.hour == peak { return true }
-            if case let .plain(until) = item.proof {
-                let startMins = item.startTime.hour * 60 + item.startTime.minute
-                let endMins = until.hour * 60 + until.minute
-                let peakMins = peak * 60
-                return startMins <= peakMins && peakMins < endMins
-            }
-            return false
-        }
-    }
-
-    /// Surfaces a one-tap peak-hour block suggestion for users who completed onboarding
-    /// and already have To-Dos (empty-state users see it directly inside the hero setup card).
-    var shouldShowPeakSuggestionCard: Bool {
-        onboardingProfile != nil
-            && !isPeakSuggestionDismissed
-            && !config.items.isEmpty
-            && !hasPeakHourRule
-    }
-
-    func dismissPeakSuggestion() {
-        isPeakSuggestionDismissed = true
-    }
-
-    func updateOnboardingPeakHour(_ hour: Int) {
-        let clamped = max(0, min(23, hour))
-        var profile = onboardingProfile ?? OnboardingProfile(
-            name: "",
-            age: 17,
-            estimatedDailyHours: 4.0,
-            peakHour: clamped,
-            completedAt: Date()
-        )
-        profile.peakHour = clamped
-        onboardingProfile = profile
-        if let encoded = try? JSONEncoder().encode(profile) {
-            UserDefaults.standard.set(encoded, forKey: Self.onboardingProfileKey)
-        }
-        profile.syncToAppGroupIfAvailable()
-    }
-
-    var isScreenTimeSetupIncomplete: Bool {
-        guard Config.isPart2ScreenTimeEnabled else { return false }
-        guard screenTimeAuthState != .unavailable else { return false }
-        return screenTimeAuthState != .approved || blockedSelectionSummary.isEmpty
-    }
-
-    var screenTimeSettingsStatusLabel: String {
-        switch screenTimeAuthState {
-        case .unavailable:
-            return "シミュレーター"
-        case .denied:
-            return "拒否中"
-        case .notDetermined:
-            return "未許可"
-        case .approved:
-            return blockedSelectionSummary.isEmpty ? "未設定" : blockedSelectionSummary.shortLabel
-        }
-    }
-
-    func refreshScreenTimeStatus() {
-        let store = FileRecordStore(directory: Self.resolvedStorageDirectory())
-        let newSummary = ScreenTimeBlocker.selectionSummary(from: store)
-        if blockedSelectionSummary != newSummary {
-            blockedSelectionSummary = newSummary
-        }
-
-        let rawAuth = ScreenTimeBlocker.currentAuthorizationState()
-        applyRawScreenTimeAuthorization(rawAuth, hasSavedSelection: !newSummary.isEmpty)
-    }
-
-    private func applyRawScreenTimeAuthorization(
-        _ rawAuth: ScreenTimeAuthorizationState,
-        hasSavedSelection: Bool
-    ) {
-        let resolvedAuth: ScreenTimeAuthorizationState
-        switch rawAuth {
-        case .approved:
-            hasVerifiedAuthStatus = true
-            UserDefaults.standard.set(true, forKey: Self.lastKnownScreenTimeApprovedKey)
-            resolvedAuth = .approved
-        case .denied:
-            hasVerifiedAuthStatus = true
-            UserDefaults.standard.set(false, forKey: Self.lastKnownScreenTimeApprovedKey)
-            resolvedAuth = .denied
-        case .unavailable:
-            hasVerifiedAuthStatus = true
-            resolvedAuth = .unavailable
-        case .notDetermined:
-            let hadPriorApproval =
-                UserDefaults.standard.bool(forKey: Self.lastKnownScreenTimeApprovedKey) || hasSavedSelection
-            if !hasVerifiedAuthStatus && hadPriorApproval {
-                // Apple's FamilyControls daemon hydrates `authorizationStatus` asynchronously on cold start.
-                // Hold `.approved` during the brief hydration window so the Screen Time warning banner
-                // never flashes inside the launch animation shackle portal.
-                resolvedAuth = .approved
-            } else {
-                UserDefaults.standard.set(false, forKey: Self.lastKnownScreenTimeApprovedKey)
-                resolvedAuth = .notDetermined
-            }
-        }
-        if screenTimeAuthState != resolvedAuth {
-            screenTimeAuthState = resolvedAuth
-        }
-    }
-
-    private func startObservingScreenTimeAuthorization() {
-        #if canImport(FamilyControls) && !targetEnvironment(simulator)
-        authStatusCancellable = AuthorizationCenter.shared.$authorizationStatus
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] status in
-                guard let self else { return }
-                let mapped: ScreenTimeAuthorizationState
-                switch status {
-                case .approved: mapped = .approved
-                case .denied: mapped = .denied
-                case .notDetermined: mapped = .notDetermined
-                default: mapped = .notDetermined
-                }
-                self.applyRawScreenTimeAuthorization(
-                    mapped,
-                    hasSavedSelection: !self.blockedSelectionSummary.isEmpty
-                )
-            }
-
-        if !hasVerifiedAuthStatus {
-            authHydrationTask?.cancel()
-            authHydrationTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .milliseconds(1500))
-                guard let self, !Task.isCancelled else { return }
-                self.hasVerifiedAuthStatus = true
-                self.refreshScreenTimeStatus()
-            }
-        }
-        #endif
-    }
-
-    /// Immediately starts a one-off plain timed block from right now for `minutes` (clamped to 23:59).
-    struct QuickLockPreset: Equatable, Identifiable {
-        var id: Int { endTotalMinutes }
-        let label: String
-        let minutes: Int
-        let endTotalMinutes: Int
-    }
-
-    func availableQuickLockPresets(now: Date = Date()) -> [QuickLockPreset] {
-        if config.mode == .allDaily,
-           records.first(where: { $0.day == snapshot.day })?.dayEscapedAt != nil {
-            return []
-        }
-        let cal = Calendar.autoupdatingCurrent
-        let comps = cal.dateComponents([.hour, .minute], from: now)
-        let startTotal = (comps.hour ?? 0) * 60 + (comps.minute ?? 0)
-        let maxEnd = 23 * 60 + 59
-        guard maxEnd - startTotal >= 5 else { return [] }
-
-        let candidates: [(label: String, minutes: Int)] = [
-            ("30分", 30),
-            ("1時間", 60),
-            ("2時間", 120)
-        ]
-        var seenEnds = Set<Int>()
-        var result: [QuickLockPreset] = []
-        for candidate in candidates {
-            let clampedEnd = min(maxEnd, startTotal + candidate.minutes)
-            let actual = clampedEnd - startTotal
-            guard actual >= 5, seenEnds.insert(clampedEnd).inserted else { continue }
-            let label = actual < candidate.minutes ? "23:59まで" : candidate.label
-            result.append(QuickLockPreset(label: label, minutes: candidate.minutes, endTotalMinutes: clampedEnd))
-        }
-        return result
-    }
-
-    @discardableResult
-    func startQuickBlock(minutes: Int, now: Date = Date()) -> Bool {
-        let cal = Calendar.autoupdatingCurrent
-        let comps = cal.dateComponents([.hour, .minute], from: now)
-        let curHour = comps.hour ?? 0
-        let curMinute = comps.minute ?? 0
-        let startTotal = curHour * 60 + curMinute
-        let endTotal = min(23 * 60 + 59, startTotal + max(5, minutes))
-
-        guard endTotal - startTotal >= 5 else {
-            guardNotice = "23:55以降は今日分のクイックロックを作成できません。"
-            return false
-        }
-
-        if config.mode == .allDaily {
-            let todayRecord = records.first(where: { $0.day == snapshot.day })
-            if todayRecord?.dayEscapedAt != nil {
-                guardNotice = "今日は一括クリアを非常解除済みのため即ロックできません。明日または時間帯別モードで利用できます。"
-                return false
-            }
-        }
-
-        let actualMinutes = endTotal - startTotal
-        let durationLabel: String
-        if actualMinutes >= 60 && actualMinutes % 60 == 0 {
-            durationLabel = "\(actualMinutes / 60)時間"
-        } else {
-            durationLabel = "\(actualMinutes)分"
-        }
-
-        let startTime = TimeOfDay(hour: curHour, minute: curMinute)
-        let endTime = TimeOfDay(hour: endTotal / 60, minute: endTotal % 60)
-        let item = TodoItem(
-            title: "今すぐ集中 \(durationLabel)",
-            schedule: .oneOff(day: todayDayKey),
-            startTime: startTime,
-            proof: .plain(until: endTime),
-            unlock: .untilEndOfDay,
-            isEnabled: true
-        )
-
-        let ok = addTodo(item)
-        if ok {
-            if actualMinutes < minutes {
-                guardNotice = "日付をまたがないため 23:59 まで（\(actualMinutes)分）ロックを開始しました。"
-            }
-            if let endDate = cal.date(bySettingHour: endTime.hour, minute: endTime.minute, second: 0, of: now),
-               endDate > now {
-                Notifications.scheduleLocal(
-                    id: "quick-block-\(item.id.uuidString)",
-                    title: "「\(item.title)」が終わりました",
-                    at: endDate,
-                    userInfo: [Notifications.UserInfoKey.route: Notifications.RouteValue.home]
-                )
-            }
-        }
-        return ok
-    }
-
-    @discardableResult
-    func addPeakHourBlock() -> Bool {
-        let peak = onboardingPeakHour
-        let endHour = onboardingProfile?.peakBlockEndHour ?? (peak < 23 ? peak + 1 : 23)
-        let endMinute = onboardingProfile?.peakBlockEndMinute ?? (peak < 23 ? 0 : 55)
-        let item = TodoItem(
-            title: "\(peak)時台のスマホ断ち",
-            schedule: .recurring(weekdays: Set(Weekday.allCases)),
-            startTime: TimeOfDay(hour: peak, minute: 0),
-            proof: .plain(until: TimeOfDay(hour: endHour, minute: endMinute)),
-            unlock: .untilEndOfDay,
-            isEnabled: true
-        )
-        let ok = addTodo(item)
-        if ok {
-            isPeakSuggestionDismissed = true
-        }
-        return ok
     }
 
     func presentOnboardingReplay() {
@@ -702,10 +373,9 @@ final class AppModel {
         do {
             let newConfig = try coordinator.config()
             let newSnapshot = try coordinator.snapshot()
-            let newRecords = try coordinator.history()
+            let newStreak = try coordinator.currentProofStreak()
 
             let configChanged = config != newConfig
-            let recordsChanged = records != newRecords || lastRefreshedDay != currentDay
 
             if configChanged {
                 config = newConfig
@@ -713,8 +383,8 @@ final class AppModel {
             if snapshot != newSnapshot {
                 snapshot = newSnapshot
             }
-            if records != newRecords {
-                records = newRecords
+            if proofStreak != newStreak {
+                proofStreak = newStreak
             }
             if lastError != nil {
                 lastError = nil
@@ -743,22 +413,28 @@ final class AppModel {
                 }
             }
 
-            if recordsChanged {
-                let newStreak = Self.computeProofStreak(records: newRecords, todayDayKey: currentDay)
-                if proofStreak != newStreak {
-                    proofStreak = newStreak
-                }
-            }
-
             lastRefreshedDay = currentDay
             nextBoundaryDate = Self.computeNextBoundaryDate(for: newSnapshot, now: now)
+            refreshScreenTimeStatus()
             syncLiveActivityAndWidgets()
             syncPreLockReminders()
             syncStrictProtection()
         } catch {
             lastError = "データの読み込みに失敗しました。"
+            refreshScreenTimeStatus()
         }
-        refreshScreenTimeStatus()
+    }
+
+    /// Loads full day-by-day history on demand (only called by `HistoryView`).
+    func reloadHistory() {
+        do {
+            let newRecords = try coordinator.history()
+            if records != newRecords {
+                records = newRecords
+            }
+        } catch {
+            lastError = "履歴の読み込みに失敗しました。"
+        }
     }
 
     /// Synchronizes ActivityKit Live Activity and WidgetKit timelines with current state & theme.
@@ -978,48 +654,6 @@ final class AppModel {
         }
     }
 
-    /// Consecutive days where all scheduled To-Dos were completed cleanly by proof (zero escapes).
-    private static func computeProofStreak(records: [TodoDayRecord], todayDayKey: DayKey) -> Int {
-        let calendar = Calendar.autoupdatingCurrent
-        let map = Dictionary(records.map { ($0.day.value, $0) }, uniquingKeysWith: { first, _ in first })
-        func escapeCount(_ r: TodoDayRecord) -> Int {
-            r.dayEscapeCount + r.items.values.reduce(0) { $0 + $1.escapeCount }
-        }
-        func isClean(_ r: TodoDayRecord?) -> Bool {
-            guard let r, r.totalScheduledCount > 0 else { return false }
-            return r.completedCount >= r.totalScheduledCount && r.dayEscapedAt == nil && escapeCount(r) == 0
-        }
-
-        let todayStart: Date = {
-            let parts = todayDayKey.value.split(separator: "-").compactMap { Int($0) }
-            if parts.count == 3 {
-                var gregorian = Calendar(identifier: .gregorian)
-                gregorian.timeZone = calendar.timeZone
-                var comps = DateComponents()
-                comps.year = parts[0]
-                comps.month = parts[1]
-                comps.day = parts[2]
-                if let d = gregorian.date(from: comps) { return d }
-            }
-            return calendar.startOfDay(for: Date())
-        }()
-
-        let todayKey = DayKey(todayStart, calendar: calendar).value
-        if let todayRecord = map[todayKey],
-           todayRecord.dayEscapedAt != nil || escapeCount(todayRecord) > 0 {
-            return 0
-        }
-        var offset = isClean(map[todayKey]) ? 0 : 1
-        var count = 0
-        while let day = calendar.date(byAdding: .day, value: -offset, to: todayStart) {
-            let key = DayKey(day, calendar: calendar).value
-            guard isClean(map[key]) else { break }
-            count += 1
-            offset += 1
-        }
-        return count
-    }
-
     // MARK: - Proof & Escape
 
     @discardableResult
@@ -1047,24 +681,19 @@ final class AppModel {
         todoId: UUID,
         jpeg: Data,
         capturedDay: DayKey,
-        expectedTitle: String
+        expectedTitle: String,
+        isPreprocessed: Bool = false
     ) async throws -> JudgeVerdict {
         guard let provider = Config.activeAIJudgeProvider else {
             throw JudgeError.badResponse
         }
-        let judge: AIJudge
-        switch provider {
-        case .gemini:
-            judge = provider.makeJudge()
-        case let .anthropic(apiKey):
-            judge = makeJudge(apiKey)
-        }
         let verdict = try await coordinator.submitPhoto(
             todoId: todoId,
             jpeg: jpeg,
-            judge: judge,
+            judge: provider.makeJudge(),
             capturedDay: capturedDay,
-            expectedTitle: expectedTitle
+            expectedTitle: expectedTitle,
+            isPreprocessed: isPreprocessed
         )
         refresh()
         return verdict
@@ -1178,139 +807,4 @@ final class AppModel {
     func resetPhotoConsent() {
         hasPhotoConsent = false
     }
-    // MARK: - Strict Protection Controls
-
-    enum StrictChangeOutcome: Equatable {
-        case applied
-        case blockedWhileLocked
-        case waitStarted(until: Date)
-    }
-
-    var strictWeakenReadyAt: Date? {
-        guard let requested = strictWeakenRequestedAt else { return nil }
-        return requested.addingTimeInterval(StrictProtectionPolicy.alwaysOnWeakenWaitSeconds)
-    }
-
-    func requestStrictProtectionChange(to target: StrictProtectionMode, now: Date = Date()) -> StrictChangeOutcome {
-        let decision = StrictProtectionPolicy.evaluateChange(
-            from: strictProtectionMode,
-            to: target,
-            isLocked: isLockActive,
-            allowInstantOverride: developerEditWhileLocked || developerInstantEscape
-        )
-        switch decision {
-        case .allowedImmediately:
-            applyStrictProtectionMode(target)
-            return .applied
-        case .blockedWhileLocked:
-            return .blockedWhileLocked
-        case let .requiresWait(seconds):
-            strictWeakenRequestedAt = now
-            strictWeakenTargetMode = target
-            Self.appGroupDefaults?.set(now.timeIntervalSince1970, forKey: StrictProtectionPolicy.weakenRequestDefaultsKey)
-            Self.appGroupDefaults?.set(target.rawValue, forKey: StrictProtectionPolicy.weakenTargetDefaultsKey)
-            let until = now.addingTimeInterval(seconds)
-            Notifications.scheduleLocal(
-                id: "strict-weaken-ready",
-                title: "常時アンスト防止の変更が確定できます",
-                at: until,
-                userInfo: [Notifications.UserInfoKey.route: Notifications.RouteValue.home]
-            )
-            return .waitStarted(until: until)
-        }
-    }
-
-    @discardableResult
-    func confirmStrictProtectionWeaken(now: Date = Date()) -> Bool {
-        guard !isLockActive || developerEditWhileLocked else { return false }
-        guard let target = strictWeakenTargetMode, let readyAt = strictWeakenReadyAt else { return false }
-        guard now >= readyAt || developerInstantEscape else { return false }
-        applyStrictProtectionMode(target)
-        return true
-    }
-
-    func cancelStrictProtectionWeaken() {
-        strictWeakenRequestedAt = nil
-        strictWeakenTargetMode = nil
-        Self.appGroupDefaults?.removeObject(forKey: StrictProtectionPolicy.weakenRequestDefaultsKey)
-        Self.appGroupDefaults?.removeObject(forKey: StrictProtectionPolicy.weakenTargetDefaultsKey)
-        Notifications.cancel(id: "strict-weaken-ready")
-    }
-
-    private func applyStrictProtectionMode(_ mode: StrictProtectionMode) {
-        strictProtectionMode = mode
-        Self.appGroupDefaults?.set(mode.rawValue, forKey: StrictProtectionPolicy.appGroupDefaultsKey)
-        cancelStrictProtectionWeaken()
-        syncStrictProtection()
-    }
-
-    func syncStrictProtection() {
-        guard Config.isPart2ScreenTimeEnabled else { return }
-        let shieldActive = isLockActive && !blockedSelectionSummary.isEmpty
-        ScreenTimeBlocker.syncStrictProtection(isShieldActive: shieldActive)
-    }
-
-    // MARK: - Pre-Lock 5-Minute Reminders
-
-    func syncPreLockReminders(now: Date = Date()) {
-        guard preLockReminderEnabled else {
-            Notifications.syncPreLockReminders([], enabled: false)
-            return
-        }
-        let completedTodayIds = Set(
-            snapshot.items
-                .filter { $0.progress.completedAt != nil }
-                .map(\.id)
-        )
-        let reminders = PreLockReminderPlanner.plan(
-            config: config,
-            now: now,
-            completedTodayIds: completedTodayIds
-        )
-        Notifications.syncPreLockReminders(reminders, enabled: true)
-    }
-
-    // MARK: - AI Photo Judge Quota
-
-    var remainingPhotoJudgeCount: Int {
-        photoJudgeQuota.remainingCount(for: todayDayKey)
-    }
-
-    func checkPhotoJudgeQuota(now: Date = Date()) -> PhotoJudgeQuota.CheckResult {
-        #if DEBUG
-        if developerInstantEscape {
-            return .allowed(remainingAfterThis: PhotoJudgeQuota.defaultDailyLimit)
-        }
-        #endif
-        return photoJudgeQuota.check(for: todayDayKey, now: now)
-    }
-
-    func recordPhotoJudgeAttempt(now: Date = Date()) {
-        photoJudgeQuota.recordAttempt(for: todayDayKey, now: now)
-        if let encoded = try? JSONEncoder().encode(photoJudgeQuota) {
-            Self.appGroupDefaults?.set(encoded, forKey: PhotoJudgeQuota.appGroupDefaultsKey)
-        }
-    }
-
-    // MARK: - Control Center / App Intent Pending Actions
-
-    /// Consumes a quick-focus request queued by the Control Center widget (`LockWidget` extension).
-    /// Returns `true` if a fresh external request was found (so cold-launch animation can be skipped).
-    @discardableResult
-    func consumePendingExternalActionsIfNeeded(now: Date = Date()) -> Bool {
-        guard let defaults = Self.appGroupDefaults else { return false }
-        let minutes = defaults.integer(forKey: Self.pendingQuickLockMinutesKey)
-        let ts = defaults.double(forKey: Self.pendingQuickLockTimestampKey)
-        guard minutes > 0, ts > 0 else { return false }
-
-        defaults.removeObject(forKey: Self.pendingQuickLockMinutesKey)
-        defaults.removeObject(forKey: Self.pendingQuickLockTimestampKey)
-
-        // Ignore stale requests older than 60 seconds.
-        guard abs(now.timeIntervalSince1970 - ts) <= 60 else { return false }
-        selectedTab = .today
-        pendingRoute = .startQuickLock(minutes: max(5, min(240, minutes)))
-        return true
-    }
-
 }

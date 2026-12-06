@@ -280,9 +280,7 @@ struct SettingsView: View {
         .listRowBackground(theme.lockSurface)
     }
 
-    @ViewBuilder
     private var part2Section: some View {
-        if Config.isPart2ScreenTimeEnabled {
             Section {
                 NavigationLink {
                     AppSelectionView()
@@ -337,19 +335,7 @@ struct SettingsView: View {
                 Text("ロック中に遮断するアプリやカテゴリを選択できます。ウィジェットを置くとロック状況や残り時間を1タップで確認できます。")
                     .foregroundStyle(theme.lockSecondaryText)
             }
-            .listRowBackground(theme.lockSurface)
-        } else {
-            Section {
-                roadmapRow(icon: "apps.iphone", title: "他アプリの本番ブロック", badge: "準備中")
-                roadmapRow(icon: "shield.lefthalf.filled", title: "厳格モード", badge: "準備中")
-            } header: {
-                Text("今後の機能")
-            } footer: {
-                Text("現在はアプリ内でロック動作を確認できるモードです。Screen Time を使った他アプリの本番ブロックは今後追加予定です。")
-                    .foregroundStyle(theme.lockSecondaryText)
-            }
-            .listRowBackground(theme.lockSurface)
-        }
+        .listRowBackground(theme.lockSurface)
     }
 
     #if DEBUG
@@ -425,20 +411,6 @@ struct SettingsView: View {
             }
         }
         .listRowBackground(theme.lockSurface)
-    }
-
-    private func roadmapRow(icon: String, title: String, badge: String) -> some View {
-        HStack(spacing: 12) {
-            Label(title, systemImage: icon)
-                .foregroundStyle(theme.lockInk)
-            Spacer(minLength: 8)
-            Text(badge)
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 9)
-                .padding(.vertical, 4)
-                .foregroundStyle(theme.lockSecondaryText)
-                .background(theme.lockBackgroundTop.opacity(0.8), in: Capsule())
-        }
     }
 
     private var notificationStatusLabel: String {
@@ -847,7 +819,7 @@ private struct StrictProtectionSettingsView: View {
                                 Text("おすすめ")
                                     .font(.caption2.weight(.bold))
                                     .foregroundStyle(theme.accentText)
-                                    .padding(.horizontal, 7)
+                                    .padding(.horizontal, 8)
                                     .padding(.vertical, 2)
                                     .background(theme.accentSoft, in: Capsule())
                             }

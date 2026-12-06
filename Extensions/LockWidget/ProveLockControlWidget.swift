@@ -1,5 +1,6 @@
 import AppIntents
 import SwiftUI
+import LockCore
 import WidgetKit
 
 /// Control Center button (and Lock Screen / Action Button control) that opens ProveLock
@@ -10,7 +11,7 @@ struct StartQuickFocusControlIntent: AppIntent {
     static var openAppWhenRun: Bool = true
 
     func perform() async throws -> some IntentResult {
-        if let defaults = UserDefaults(suiteName: "group.com.pork.lockapp") {
+        if let defaults = UserDefaults(suiteName: AppGroupConfig.identifier) {
             defaults.set(30, forKey: "provelock.pendingQuickLockMinutes")
             defaults.set(Date().timeIntervalSince1970, forKey: "provelock.pendingQuickLockTimestamp")
             defaults.synchronize()

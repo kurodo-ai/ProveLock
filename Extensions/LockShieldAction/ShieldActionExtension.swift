@@ -7,7 +7,7 @@ import UserNotifications
 /// Fires an immediate local notification carrying `lockapp.route = "proof"` and `lockapp.todoId`
 /// so tapping the banner opens the exact proof sheet in ProveLock.
 final class ShieldActionExtension: ShieldActionDelegate {
-    private static let appGroupID = "group.com.pork.lockapp"
+    private static let appGroupID = AppGroupConfig.identifier
 
     override func handle(
         action: ShieldAction,
@@ -50,7 +50,7 @@ final class ShieldActionExtension: ShieldActionDelegate {
         let model = loadPresentation()
         let content = UNMutableNotificationContent()
         content.title = "ProveLock：\(model.primaryButtonLabel)"
-        content.body = model.subtitle
+        content.body = model.notificationBody
         content.sound = .default
 
         var userInfo: [String: String] = ["lockapp.route": "home"]
@@ -94,10 +94,11 @@ final class ShieldActionExtension: ShieldActionDelegate {
         let cal = Calendar.autoupdatingCurrent
         let day = DayKey(now, calendar: cal)
 
-        guard let config = try? store.loadTodoConfig(),
+        guard let rawConfig = try? store.loadTodoConfig(),
               let record = (try? store.loadTodoDayRecord(for: day)) ?? .some(TodoDayRecord(day: day)) else {
             return fallback
         }
+        let config = rawConfig.pruningExpiredOneOffs(before: day)
         let engine = TodoLockEngine(config: config, calendar: cal)
         return engine.shieldPresentation(record: record, now: now) ?? fallback
     }
