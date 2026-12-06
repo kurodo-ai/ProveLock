@@ -467,27 +467,29 @@ extension OnboardingView {
                                 }
                                 .frame(height: 168)
 
-                                HStack(alignment: .bottom, spacing: 3.5) {
+                                HStack(alignment: .bottom, spacing: 2) {
                                     ForEach(diag.hourlyBuckets) { bucket in
                                         let isPeak = bucket.hour == peak
                                         let isHot = bucket.minutes >= Double(peakMins) * 0.72
                                         let ratio = max(0.05, bucket.minutes / yMax)
-                                        let barHeight = max(6, 152 * CGFloat(ratio))
+                                        let barHeight = max(6, 150 * CGFloat(ratio))
 
-                                        VStack(spacing: 4) {
-                                            if isPeak {
-                                                Image(systemName: "arrowtriangle.down.fill")
-                                                    .font(.caption2)
-                                                    .foregroundStyle(theme.accent)
-                                                    .scaleEffect(hourlyBarsRevealed || reduceMotion ? 1.0 : 0.2)
-                                                    .opacity(hourlyBarsRevealed || reduceMotion ? 1.0 : 0)
-                                                    .animation(
-                                                        reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.55).delay(0.55),
-                                                        value: hourlyBarsRevealed
-                                                    )
-                                            } else {
-                                                Color.clear.frame(width: 11, height: 11)
-                                            }
+                                        VStack(spacing: 3) {
+                                            Color.clear
+                                                .frame(height: 11)
+                                                .overlay {
+                                                    if isPeak {
+                                                        Image(systemName: "arrowtriangle.down.fill")
+                                                            .font(.system(size: 8))
+                                                            .foregroundStyle(theme.accent)
+                                                            .scaleEffect(hourlyBarsRevealed || reduceMotion ? 1.0 : 0.2)
+                                                            .opacity(hourlyBarsRevealed || reduceMotion ? 1.0 : 0)
+                                                            .animation(
+                                                                reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.55).delay(0.55),
+                                                                value: hourlyBarsRevealed
+                                                            )
+                                                    }
+                                                }
 
                                             RoundedRectangle(cornerRadius: 3.5, style: .continuous)
                                                 .fill(
@@ -580,27 +582,29 @@ extension OnboardingView {
                                 }
                                 .frame(height: 168)
 
-                                HStack(alignment: .bottom, spacing: 3.5) {
+                                HStack(alignment: .bottom, spacing: 2) {
                                     ForEach(diag.hourlyBuckets) { bucket in
                                         let isPeak = bucket.hour == peak
                                         let isHot = bucket.minutes >= Double(peakMins) * 0.72
                                         let ratio = max(0.05, bucket.minutes / yMax)
-                                        let barHeight = max(6, 152 * CGFloat(ratio))
+                                        let barHeight = max(6, 150 * CGFloat(ratio))
 
-                                        VStack(spacing: 4) {
-                                            if isPeak {
-                                                Image(systemName: "arrowtriangle.down.fill")
-                                                    .font(.caption2)
-                                                    .foregroundStyle(theme.accent)
-                                                    .scaleEffect(hourlyBarsRevealed || reduceMotion ? 1.0 : 0.2)
-                                                    .opacity(hourlyBarsRevealed || reduceMotion ? 1.0 : 0)
-                                                    .animation(
-                                                        reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.55).delay(0.55),
-                                                        value: hourlyBarsRevealed
-                                                    )
-                                            } else {
-                                                Color.clear.frame(width: 11, height: 11)
-                                            }
+                                        VStack(spacing: 3) {
+                                            Color.clear
+                                                .frame(height: 11)
+                                                .overlay {
+                                                    if isPeak {
+                                                        Image(systemName: "arrowtriangle.down.fill")
+                                                            .font(.system(size: 8))
+                                                            .foregroundStyle(theme.accent)
+                                                            .scaleEffect(hourlyBarsRevealed || reduceMotion ? 1.0 : 0.2)
+                                                            .opacity(hourlyBarsRevealed || reduceMotion ? 1.0 : 0)
+                                                            .animation(
+                                                                reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.55).delay(0.55),
+                                                                value: hourlyBarsRevealed
+                                                            )
+                                                    }
+                                                }
 
                                             RoundedRectangle(cornerRadius: 3.5, style: .continuous)
                                                 .fill(
@@ -750,17 +754,17 @@ extension OnboardingView {
                                         .foregroundStyle(theme.warning)
                                 }
 
-                                let columns = Array(repeating: GridItem(.flexible(), spacing: 5), count: 10)
-                                LazyVGrid(columns: columns, spacing: 5) {
+                                let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 10)
+                                LazyVGrid(columns: columns, spacing: 3.5) {
                                     ForEach(0..<100, id: \.self) { idx in
                                         let isPhoneCell = idx < filledCells
-                                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                        RoundedRectangle(cornerRadius: 3.5, style: .continuous)
                                             .fill(
                                                 isPhoneCell && (lifeMatrixRevealed || reduceMotion)
                                                     ? theme.warning
                                                     : theme.lockRingTrack
                                             )
-                                            .aspectRatio(1.45, contentMode: .fit)
+                                            .aspectRatio(1.85, contentMode: .fit)
                                             .scaleEffect(isPhoneCell && (lifeMatrixRevealed || reduceMotion) ? 1.0 : 0.78)
                                             .animation(
                                                 reduceMotion || !isPhoneCell
@@ -784,7 +788,7 @@ extension OnboardingView {
                     // Open 2-column count-up projections
                     HStack(alignment: .top, spacing: 18) {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("\(diag.targetAgePlusTen)歳まで")
+                            Text("10年間（\(diag.targetAgePlusTen)歳まで）")
                                 .font(.footnote.weight(.bold))
                                 .foregroundStyle(theme.accentText)
 
@@ -885,17 +889,17 @@ extension OnboardingView {
                                         .foregroundStyle(theme.warning)
                                 }
 
-                                let columns = Array(repeating: GridItem(.flexible(), spacing: 5), count: 10)
-                                LazyVGrid(columns: columns, spacing: 5) {
+                                let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 10)
+                                LazyVGrid(columns: columns, spacing: 3.5) {
                                     ForEach(0..<100, id: \.self) { idx in
                                         let isPhoneCell = idx < filledCells
-                                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                        RoundedRectangle(cornerRadius: 3.5, style: .continuous)
                                             .fill(
                                                 isPhoneCell && (lifeMatrixRevealed || reduceMotion)
                                                     ? theme.warning
                                                     : theme.lockRingTrack
                                             )
-                                            .aspectRatio(1.45, contentMode: .fit)
+                                            .aspectRatio(1.85, contentMode: .fit)
                                             .scaleEffect(isPhoneCell && (lifeMatrixRevealed || reduceMotion) ? 1.0 : 0.78)
                                             .animation(
                                                 reduceMotion || !isPhoneCell
@@ -919,7 +923,7 @@ extension OnboardingView {
                     // Open 2-column count-up projections
                     HStack(alignment: .top, spacing: 18) {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("\(diag.targetAgePlusTen)歳まで")
+                            Text("10年間（\(diag.targetAgePlusTen)歳まで）")
                                 .font(.footnote.weight(.bold))
                                 .foregroundStyle(theme.accentText)
 
@@ -1113,7 +1117,7 @@ extension OnboardingView {
     ) -> some View {
         let wholeUnits = Int(floor(multiples))
         let fraction = multiples - Double(wholeUnits)
-        let maxDisplayIcons = 8
+        let maxDisplayIcons = 7
         let displayedWhole = min(wholeUnits, maxDisplayIcons)
         let overflowCount = max(0, wholeUnits - maxDisplayIcons)
         let showPartial = overflowCount == 0 && fraction >= 0.15 && displayedWhole < maxDisplayIcons
@@ -1204,6 +1208,8 @@ extension OnboardingView {
                     Text("+\(overflowCount)")
                         .font(.caption.weight(.heavy))
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                         .foregroundStyle(theme.accentText)
                         .padding(.horizontal, 8)
                         .frame(height: 28)

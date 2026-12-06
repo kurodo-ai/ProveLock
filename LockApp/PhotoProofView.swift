@@ -320,7 +320,7 @@ struct PhotoProofView: View {
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(theme.lockInk)
                                     .fixedSize(horizontal: false, vertical: true)
-                                Text("開いたノート・本・作業画面・器具など、行動が伝わるものを1枚撮ります。")
+                                Text(photoExampleGuidance)
                                     .font(.caption)
                                     .foregroundStyle(theme.lockSecondaryText)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -389,6 +389,15 @@ struct PhotoProofView: View {
         .padding(.vertical, 16)
     }
 
+    private var photoExampleGuidance: String {
+        let lower = todo.title
+        let cleaningWords = ["片づけ", "片付け", "掃除", "整理", "洗濯", "皿洗い", "キッチン", "部屋"]
+        if cleaningWords.contains(where: { lower.contains($0) }) {
+            return "片づいた机や床・部屋全体など、取り組んだ様子が伝わる写真を1枚撮ります。"
+        }
+        return "取り組んだ場所やモノ（机・ノート・器具など）がはっきり伝わる写真を1枚撮ります。"
+    }
+
     private var shootingTipsList: some View {
         VStack(alignment: .leading, spacing: 10) {
             briefingRow(
@@ -400,7 +409,7 @@ struct PhotoProofView: View {
             briefingRow(
                 icon: "xmark.circle.fill",
                 tint: theme.danger,
-                title: "壁・床・真っ暗・無関係なモノはNG",
+                title: "真っ暗・ブレ・無関係な写真はNG",
                 detail: "その場のカメラ撮影のみ対応（写真フォルダ不可）"
             )
             briefingRow(

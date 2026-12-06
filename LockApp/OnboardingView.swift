@@ -501,16 +501,27 @@ struct OnboardingView: View {
             }
             .scrollDismissesKeyboard(.interactively)
 
-            Button {
-                isNameFocused = false
-                primaryTapFeedback()
-                advance(to: .estimate)
-            } label: {
-                WideLabel(title: "つぎへ")
+            if !isNameFocused {
+                Button {
+                    isNameFocused = false
+                    primaryTapFeedback()
+                    advance(to: .estimate)
+                } label: {
+                    WideLabel(title: "つぎへ")
+                }
+                .buttonStyle(AppPrimaryButtonStyle())
+                .padding(.horizontal, 24)
+                .padding(.vertical, 16)
+            } else {
+                Button {
+                    isNameFocused = false
+                } label: {
+                    WideLabel(title: "入力を完了")
+                }
+                .buttonStyle(AppSecondaryButtonStyle())
+                .padding(.horizontal, 24)
+                .padding(.vertical, 12)
             }
-            .buttonStyle(AppPrimaryButtonStyle())
-            .padding(.horizontal, 24)
-            .padding(.vertical, 16)
         }
         .contentShape(Rectangle())
         .simultaneousGesture(
@@ -730,7 +741,12 @@ struct OnboardingView: View {
     }
 
     var mockPermissionDialogGuide: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
+            StatusPill(
+                title: "これから表示される画面の見本",
+                foreground: theme.lockSecondaryText,
+                background: theme.lockSurfaceOpaque
+            )
             VStack(spacing: 0) {
                 VStack(spacing: 6) {
                     Text("“\(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "ProveLock")”がスクリーンタイムへのアクセスを求めています")

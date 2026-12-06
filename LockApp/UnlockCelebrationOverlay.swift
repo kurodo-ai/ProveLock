@@ -36,7 +36,7 @@ struct DailyLockGauge: View {
         } else if isAllClean {
             return "全ロック解除済み"
         } else if remaining == 0 {
-            return "今日の予定終了"
+            return "リタイアあり"
         } else if remaining == 1 && clampedEscaped == 0 {
             return "あと1件で全開"
         } else {

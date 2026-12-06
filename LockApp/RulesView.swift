@@ -205,7 +205,7 @@ struct RulesView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     todayCountHero
                     HStack(spacing: 18) {
-                        overviewMiniStat(value: "\(enabledItemsCount)件", label: "有効な予定", emphasize: false)
+                        overviewMiniStat(value: "\(enabledItemsCount)件", label: "登録中", emphasize: false)
                         overviewMiniStat(value: timingValue, label: timingLabel, emphasize: true)
                     }
                 }
@@ -214,7 +214,7 @@ struct RulesView: View {
                     todayCountHero
                     Spacer(minLength: 8)
                     HStack(spacing: 16) {
-                        overviewMiniStat(value: "\(enabledItemsCount)件", label: "有効な予定", emphasize: false)
+                        overviewMiniStat(value: "\(enabledItemsCount)件", label: "登録中", emphasize: false)
                         overviewMiniStat(value: timingValue, label: timingLabel, emphasize: true)
                     }
                 }
@@ -839,13 +839,14 @@ struct RulesView: View {
                             : Color.clear,
                         in: RoundedRectangle(cornerRadius: 6, style: .continuous)
                     )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .strokeBorder(
-                                isToday && isActive && enabled ? theme.accent.opacity(0.45) : Color.clear,
-                                lineWidth: 1
-                            )
-                    )
+                    .overlay(alignment: .bottom) {
+                        if isToday && isActive && enabled {
+                            Circle()
+                                .fill(theme.accent)
+                                .frame(width: 3.5, height: 3.5)
+                                .offset(y: -1.5)
+                        }
+                    }
             }
         }
         .accessibilityElement(children: .ignore)

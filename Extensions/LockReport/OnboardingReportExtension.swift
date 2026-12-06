@@ -679,21 +679,23 @@ private struct ReportHourlyView: View {
                             }
                             .frame(height: 158)
 
-                            HStack(alignment: .bottom, spacing: 3.5) {
+                            HStack(alignment: .bottom, spacing: 2) {
                                 ForEach(snapshot.hourlyBuckets) { bucket in
                                     let isPeak = bucket.hour == peak
                                     let isHot = bucket.minutes >= Double(max(1, peakMins)) * 0.72
                                     let ratio = max(0.05, bucket.minutes / yMax)
                                     let barHeight = max(6, 142 * CGFloat(ratio))
 
-                                    VStack(spacing: 4) {
-                                        if isPeak {
-                                            Image(systemName: "arrowtriangle.down.fill")
-                                                .font(.caption2)
-                                                .foregroundStyle(palette.accent)
-                                        } else {
-                                            Color.clear.frame(width: 11, height: 11)
-                                        }
+                                    VStack(spacing: 3) {
+                                        Color.clear
+                                            .frame(height: 11)
+                                            .overlay {
+                                                if isPeak {
+                                                    Image(systemName: "arrowtriangle.down.fill")
+                                                        .font(.system(size: 8))
+                                                        .foregroundStyle(palette.accent)
+                                                }
+                                            }
 
                                         RoundedRectangle(cornerRadius: 3.5, style: .continuous)
                                             .fill(
@@ -867,7 +869,7 @@ private struct ReportLifeView: View {
 
                 HStack(alignment: .top, spacing: 14) {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("\(diag.targetAgePlusTen)歳まで")
+                        Text("10年間（\(diag.targetAgePlusTen)歳まで）")
                             .font(.footnote.weight(.bold))
                             .foregroundStyle(palette.accentText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1052,6 +1054,8 @@ private struct ReportReplacementView: View {
                     Text("+\(overflowCount)")
                         .font(.caption2.weight(.bold))
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                         .foregroundStyle(palette.accentText)
                         .padding(.horizontal, 6)
                         .frame(height: 24)

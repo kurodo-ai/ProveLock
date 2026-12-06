@@ -245,7 +245,7 @@ struct TimerProofView: View {
                         Button {
                             dismiss()
                         } label: {
-                            WideLabel(title: "画面を閉じて待つ")
+                            WideLabel(title: "ホームに戻って待つ")
                         }
                         .buttonStyle(AppSecondaryButtonStyle())
                     }

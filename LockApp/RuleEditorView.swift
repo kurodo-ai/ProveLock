@@ -192,7 +192,12 @@ struct RuleEditorView: View {
     }
 
     private var navigationTitleText: String {
-        isEditing ? "予定を編集" : "予定を追加"
+        switch mode {
+        case .createRecurring: return "習慣を追加"
+        case .createOneOff: return "予定を追加"
+        case .createPlainBlock: return "時間ロックを追加"
+        case .edit: return "予定を編集"
+        }
     }
 
     private var isVaguePhotoTitle: Bool {

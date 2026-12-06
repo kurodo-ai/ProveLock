@@ -17,6 +17,15 @@ struct EscapeView: View {
     @State private var now = Date()
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
+    private var isPlainBlockTarget: Bool {
+        if let todoId,
+           let snap = model.snapshot.items.first(where: { $0.id == todoId }),
+           case .plain = snap.item.proof {
+            return true
+        }
+        return false
+    }
+
     private var waitingUntil: Date? {
         if let todoId {
             if let snap = model.snapshot.items.first(where: { $0.id == todoId }),
@@ -116,12 +125,16 @@ struct EscapeView: View {
 
                         Text(ready
                              ? (model.developerInstantEscape ? "待機スキップ済み（DEBUG）。ロックを解除できます。" : "3分経過しました。ロックを解除できます。")
-                             : "3分待つとロックを解除できます。途中でやめて証明に戻ることもできます。")
+                             : (isPlainBlockTarget
+                                ? "3分待つとロックを解除できます。途中でやめてロック画面に戻ることもできます。"
+                                : "3分待つとロックを解除できます。途中でやめて証明に戻ることもできます。"))
                             .font(.footnote)
                             .foregroundStyle(theme.lockSecondaryText)
                             .multilineTextAlignment(.center)
                     } else {
-                        Text("どうしても難しい日やAIの誤判定が起きたときは、3分間待ってからリタイアで解除できます。リタイア回数は記録に残ります。")
+                        Text(isPlainBlockTarget
+                             ? "途中で解除したいときは、3分間待ってからリタイアで解除できます。リタイア回数は記録に残ります。"
+                             : "どうしても難しい日やAIの誤判定が起きたときは、3分間待ってからリタイアで解除できます。リタイア回数は記録に残ります。")
                             .font(.subheadline)
                             .foregroundStyle(theme.lockSecondaryText)
                             .multilineTextAlignment(.center)
@@ -164,7 +177,7 @@ struct EscapeView: View {
                         model.cancelEscape(todoId: todoId)
                         dismiss()
                     } label: {
-                        WideLabel(title: "やめて証明に戻る")
+                        WideLabel(title: isPlainBlockTarget ? "やめてロック画面に戻る" : "やめて証明に戻る")
                     }
                     .buttonStyle(AppSecondaryButtonStyle())
                 } else {

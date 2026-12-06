@@ -386,7 +386,7 @@ enum OnboardingScript {
 
     // Step 10: Core Concept ("Goal as Key" + 3 Block Methods)
     static func conceptLine(name: String) -> String {
-        "我慢するだけじゃ続かない。だから、\(name)の目標をやり切った証明を、スマホを開ける『鍵』にしよう。"
+        "我慢するだけじゃ続かない。\nだから、\(name)の目標をやり切った証明を、\nスマホを開ける『鍵』にしよう。"
     }
     static let blockMethodsSectionTitle = "3つのブロック形式"
     static let blockMethodsSectionSubtitle = "あとからシーンに合わせていつでも使い分けられます"

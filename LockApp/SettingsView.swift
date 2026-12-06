@@ -1342,11 +1342,11 @@ private struct StrictProtectionSettingsView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 10) {
                         Image(systemName: "shield.lefthalf.filled")
-                            .font(.title2.weight(.semibold))
+                            .font(.title3.weight(.semibold))
                             .foregroundStyle(theme.accentText)
                             .accessibilityHidden(true)
-                        Text("アプリ削除・時刻変更を防止")
-                            .font(.title2.weight(.bold))
+                        Text("ロックの抜け道を防ぐ設定")
+                            .font(.headline.weight(.bold))
                             .foregroundStyle(theme.lockInk)
                     }
                     Text("オンの間、iOS のスクリーンタイム機能で「アプリ削除」と「日付と時刻の手動変更」を制限します。")
@@ -1378,15 +1378,23 @@ private struct StrictProtectionSettingsView: View {
                 }
 
                 if model.screenTimeAuthState != .approved {
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(theme.warning)
-                            .padding(.top, 1)
-                            .accessibilityHidden(true)
-                        Text("この機能を有効にするには、先に「ブロックするアプリと権限」でスクリーンタイムを許可してください。")
-                            .font(.footnote.weight(.medium))
-                            .foregroundStyle(theme.lockInk)
-                            .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(theme.warning)
+                                .padding(.top, 1)
+                                .accessibilityHidden(true)
+                            Text("この機能を有効にするには、先に「ブロックするアプリと権限」でスクリーンタイムを許可してください。")
+                                .font(.footnote.weight(.medium))
+                                .foregroundStyle(theme.lockInk)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        NavigationLink {
+                            AppSelectionView()
+                        } label: {
+                            WideLabel(title: "ブロックするアプリと権限を開く", systemImage: "apps.iphone")
+                        }
+                        .buttonStyle(AppSecondaryButtonStyle())
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)

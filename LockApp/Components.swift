@@ -366,7 +366,7 @@ struct TodoStatusGlyph: View {
             Image(systemName: method == .escape ? "minus.circle.fill" : "checkmark.circle.fill")
                 .font(.title3)
                 .foregroundStyle(method == .escape ? theme.warning : theme.success)
-                .accessibilityLabel(method == .escape ? "見送り済み" : "証明済み")
+                .accessibilityLabel(method == .escape ? "リタイア済み" : "証明済み")
 
         case .plainFinished:
             Image(systemName: "checkmark.circle.fill")

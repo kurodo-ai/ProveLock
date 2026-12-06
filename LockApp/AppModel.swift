@@ -61,6 +61,7 @@ final class AppModel {
     var expandLockModeOnRulesAppear: Bool = false
     var pendingRoute: AppRoute?
     var activeUnlockCelebration: UnlockCelebration?
+    var pendingUnlockCelebration: UnlockCelebration?
     var activeLaunchAnimation: LaunchAnimationRequest?
 
     var hasPhotoConsent: Bool {
@@ -272,9 +273,9 @@ final class AppModel {
             if isAllCleanClear {
                 return "今日すべて達成（\(achievedCount) / \(totalCount)）"
             } else if allResolved && escapedItemCount > 0 {
-                return "今日の予定終了（達成 \(achievedCount)件 · やめる \(escapedItemCount)件）"
+                return "達成 \(achievedCount)件 · リタイア \(escapedItemCount)件"
             } else if escapedItemCount > 0 {
-                return "達成 \(achievedCount)件 · やめる \(escapedItemCount)件 · 残り \(unresolvedCount)件"
+                return "達成 \(achievedCount)件 · リタイア \(escapedItemCount)件 · 残り \(unresolvedCount)件"
             } else {
                 return "今日 \(achievedCount) / \(totalCount) 達成"
             }
@@ -282,7 +283,7 @@ final class AppModel {
 
         var compactCounterText: String {
             if escapedItemCount > 0 {
-                return "\(achievedCount) / \(totalCount) 達成 · やめる \(escapedItemCount)"
+                return "\(achievedCount) / \(totalCount) 達成 · リタイア \(escapedItemCount)"
             }
             return "\(achievedCount) / \(totalCount) 達成"
         }
@@ -387,12 +388,47 @@ final class AppModel {
             let newStreak = try coordinator.currentProofStreak()
 
             let configChanged = config != newConfig
+            let previousSnapshot = snapshot
 
             if configChanged {
                 config = newConfig
             }
             if snapshot != newSnapshot {
                 snapshot = newSnapshot
+            }
+            if previousSnapshot.day == newSnapshot.day,
+               activeUnlockCelebration == nil,
+               pendingUnlockCelebration == nil {
+                let prevRunningIds = Set(previousSnapshot.items.compactMap { item -> UUID? in
+                    if case .timerRunning = item.state { return item.id }
+                    return nil
+                })
+                if let finished = newSnapshot.items.first(where: { item in
+                    guard prevRunningIds.contains(item.id) else { return false }
+                    if case .completed(_, .timer) = item.state { return true }
+                    return false
+                }) {
+                    let achieved = newSnapshot.achievedCount
+                    let escaped = newSnapshot.items.filter {
+                        if case .completed(_, .escape) = $0.state { return true }
+                        return false
+                    }.count
+                    let allClear = newSnapshot.totalCount > 0 && achieved >= newSnapshot.totalCount && escaped == 0
+                    let celebration = UnlockCelebration(
+                        todoTitle: finished.item.title,
+                        completedCount: achieved,
+                        totalCount: newSnapshot.totalCount,
+                        streak: newStreak,
+                        allClear: allClear,
+                        isPreview: false
+                    )
+                    if selectedTab == .today {
+                        Haptics.proofUnlocked(allClear: allClear)
+                        activeUnlockCelebration = celebration
+                    } else {
+                        pendingUnlockCelebration = celebration
+                    }
+                }
             }
             if proofStreak != newStreak {
                 proofStreak = newStreak

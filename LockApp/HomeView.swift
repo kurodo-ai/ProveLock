@@ -336,6 +336,23 @@ struct HomeView: View {
                     tint: theme.warning
                 )
             }
+            if let active, case let .plainActive(finishDate) = active.state, case let .plain(endTime) = active.item.proof {
+                let cal = Calendar.autoupdatingCurrent
+                let startDate = cal.date(
+                    bySettingHour: active.item.startTime.hour,
+                    minute: active.item.startTime.minute,
+                    second: 0,
+                    of: finishDate
+                ) ?? finishDate.addingTimeInterval(-1800)
+                let total = max(1.0, finishDate.timeIntervalSince(startDate))
+                let rem = min(total, max(0, finishDate.timeIntervalSince(now)))
+                return (
+                    label: "\(Fmt.paddedTime(endTime)) に自動解除",
+                    valueText: Fmt.countdown(rem),
+                    progress: min(1, max(0, 1.0 - rem / total)),
+                    tint: theme.accent
+                )
+            }
             return nil
         }()
 
@@ -460,7 +477,11 @@ struct HomeView: View {
                 primaryHeroActionButton(for: active, isTimer: isTimer, isEscape: isEscape, until: until)
             }
 
-            if model.dayOutcome.totalCount > 0 {
+            let isStandalonePlainBlock: Bool = {
+                guard let active, case .plain = active.item.proof else { return false }
+                return model.dayOutcome.totalCount <= 1
+            }()
+            if model.dayOutcome.totalCount > 0 && !isStandalonePlainBlock {
                 DailyLockGauge(
                     completedCount: model.dayOutcome.achievedCount,
                     totalCount: model.dayOutcome.totalCount,
@@ -584,15 +605,15 @@ struct HomeView: View {
             .buttonStyle(AppPrimaryButtonStyle())
 
         case let .plain(until):
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 Image(systemName: "clock")
                 Text("\(Fmt.time(until)) になると自動で解除されます")
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .font(.subheadline)
+            .font(.footnote)
             .foregroundStyle(secondaryInk)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(.vertical, 2)
         }
     }
 
@@ -713,18 +734,18 @@ struct HomeView: View {
             pillTitle = "リタイアで解除"
             pillFg = theme.warning
             pillBg = theme.warningSoft
-            headline = "リタイア（3分待ち）で解除中"
-            subline = "\(Fmt.time(until)) まで解除中です。明日からまた再挑戦しましょう。"
+            headline = "リタイアで解除中"
+            subline = "\(Fmt.time(until)) まで解除中です。次の予定からまた再開できます。"
         } else if allFinished && escapedCount > 0 {
-            pillTitle = achievedCount == 0 ? "リタイアで解除" : "今日の予定終了"
+            pillTitle = "リタイアで解除"
             pillFg = theme.warning
             pillBg = theme.warningSoft
             headline = achievedCount == 0
-                ? "今日はリタイアで解除中"
+                ? "リタイアで解除中"
                 : "達成 \(achievedCount)件 · リタイア \(escapedCount)件"
             subline = achievedCount == 0
-                ? "リタイアでロックを解除済みです。明日からまた積み上げましょう。"
-                : "今日のロックは解除済みです。次は全件クリアを目指しましょう。"
+                ? "ロックを解除しました。下の「今すぐ集中ロック」や新しい予定からいつでも再開できます。"
+                : "ロックを解除しました。必要なら下の「今すぐ集中ロック」から再開できます。"
         } else {
             pillTitle = "解除中"
             pillFg = theme.accentText

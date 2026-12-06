@@ -69,6 +69,7 @@ struct MainTabView: View {
             }
             .tint(theme.accent)
             .allowsHitTesting(!model.isShowingOnboarding && model.activeLaunchAnimation == nil)
+            .accessibilityHidden(model.isShowingOnboarding)
 
             if model.isShowingOnboarding {
                 OnboardingView(
@@ -117,6 +118,16 @@ struct MainTabView: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: themeID)
         .onChange(of: selectedThemeRaw) { _, _ in
             syncThemeToAppGroup(themeID, reloadExtensions: true)
+        }
+        .onChange(of: model.selectedTab) { _, newTab in
+            model.refreshIfNeeded(at: Date())
+            if newTab == .today,
+               model.activeUnlockCelebration == nil,
+               let pending = model.pendingUnlockCelebration {
+                model.pendingUnlockCelebration = nil
+                Haptics.proofUnlocked(allClear: pending.allClear)
+                model.activeUnlockCelebration = pending
+            }
         }
         .onChange(of: model.isProUnlocked) { _, unlocked in
             if !unlocked && AppThemeID.resolve(rawValue: selectedThemeRaw).isPro {

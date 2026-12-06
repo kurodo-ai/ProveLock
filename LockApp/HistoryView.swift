@@ -11,7 +11,7 @@ struct HistoryView: View {
     @State private var showingShareSheet = false
 
     private var resolvedSummary: StreakStampSummary {
-        cachedSummary ?? StreakStampSummary(records: model.records, currentDay: model.todayDayKey)
+        cachedSummary ?? StreakStampSummary(records: model.records, currentDay: model.todayDayKey, todayHasUnresolved: model.dayOutcome.unresolvedCount > 0)
     }
 
     var body: some View {
@@ -69,6 +69,7 @@ struct HistoryView: View {
                                         record: record,
                                         todayDayKey: model.todayDayKey,
                                         todoTitles: model.todoTitleMap,
+                                        todaySnapshots: record.day == model.todayDayKey ? model.snapshot.items : [],
                                         isHighlighted: selectedDayID == record.day.value
                                     )
                                     .id(record.day.value)
@@ -111,17 +112,17 @@ struct HistoryView: View {
                 }
                 .onAppear {
                     model.reloadHistory()
-                    cachedSummary = StreakStampSummary(records: model.records, currentDay: model.todayDayKey)
+                    cachedSummary = StreakStampSummary(records: model.records, currentDay: model.todayDayKey, todayHasUnresolved: model.dayOutcome.unresolvedCount > 0)
                 }
                 .onChange(of: model.snapshot) { _, _ in
                     model.reloadHistory()
                 }
                 .onChange(of: model.records) { _, newRecords in
-                    cachedSummary = StreakStampSummary(records: newRecords, currentDay: model.todayDayKey)
+                    cachedSummary = StreakStampSummary(records: newRecords, currentDay: model.todayDayKey, todayHasUnresolved: model.dayOutcome.unresolvedCount > 0)
                 }
                 .onChange(of: model.todayDayKey) { _, newDay in
                     model.reloadHistory()
-                    cachedSummary = StreakStampSummary(records: model.records, currentDay: newDay)
+                    cachedSummary = StreakStampSummary(records: model.records, currentDay: newDay, todayHasUnresolved: model.dayOutcome.unresolvedCount > 0)
                 }
             }
         }
@@ -157,13 +158,16 @@ private struct StreakStampSummary {
     let todayStart: Date
     let todayID: String
 
-    init(records: [TodoDayRecord], currentDay: DayKey) {
+    init(records: [TodoDayRecord], currentDay: DayKey, todayHasUnresolved: Bool = false) {
         let calendar = Calendar.autoupdatingCurrent
         let map = Dictionary(records.map { ($0.day.value, $0) }, uniquingKeysWith: { first, _ in first })
 
         func stampState(for record: TodoDayRecord?) -> StampState {
             guard let record else { return .empty }
             if ProofStreakCalculator.isCleanComplete(record) { return .proved }
+            if record.day == currentDay && todayHasUnresolved && record.dayEscapedAt == nil {
+                return .inProgress
+            }
             if record.dayEscapedAt != nil || ProofStreakCalculator.escapeCount(in: record) > 0 { return .escaped }
             if record.completedCount > 0 || !record.items.isEmpty { return .inProgress }
             return .empty
@@ -218,7 +222,7 @@ private struct StreakStampSummary {
         let title = "\(comps.year ?? 2026)年\(comps.month ?? 1)月"
 
         let firstWeekday = calendar.component(.weekday, from: targetMonthStart) // 1=Sun ... 7=Sat
-        let leadingEmpty = max(0, firstWeekday - 1)
+        let leadingEmpty = (firstWeekday + 5) % 7 // Monday-first alignment
         let dayRange = calendar.range(of: .day, in: .month, for: targetMonthStart) ?? 1..<31
 
         var days: [StampDay] = []
@@ -400,7 +404,7 @@ private struct TodoStreakAndStampCard: View {
                         }
 
                         LazyVGrid(columns: columns, spacing: 8) {
-                            ForEach(["日", "月", "火", "水", "木", "金", "土"], id: \.self) { label in
+                            ForEach(["月", "火", "水", "木", "金", "土", "日"], id: \.self) { label in
                                 Text(label)
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(theme.lockMutedText)
@@ -623,6 +627,7 @@ private struct TodoHistoryDayCard: View {
         record: TodoDayRecord,
         todayDayKey: DayKey,
         todoTitles: [UUID: String],
+        todaySnapshots: [TodoItemSnapshot] = [],
         isHighlighted: Bool = false
     ) {
         self.record = record
@@ -651,14 +656,17 @@ private struct TodoHistoryDayCard: View {
         var itemEscapes = 0
         var escapedItems = 0
         var rows: [BreakdownRow] = []
-        rows.reserveCapacity(record.items.count)
+        let liveById = Dictionary(uniqueKeysWithValues: todaySnapshots.map { ($0.id, $0) })
+        rows.reserveCapacity(max(record.items.count, todaySnapshots.count))
+        var seenIds = Set<UUID>()
 
         for progress in record.items.values {
+            seenIds.insert(progress.todoId)
             itemEscapes += progress.escapeCount
             if progress.completionMethod == .escape {
                 escapedItems += 1
             }
-            let title = todoTitles[progress.todoId] ?? "削除済みのTo-Do"
+            let title = liveById[progress.todoId]?.item.title ?? todoTitles[progress.todoId] ?? "削除済みのTo-Do"
             if let completedAt = progress.completedAt {
                 switch progress.completionMethod {
                 case .photo:
@@ -718,15 +726,50 @@ private struct TodoHistoryDayCard: View {
                     timestamp: progress.firstActionAt ?? .distantFuture
                 ))
             } else {
+                let liveState = liveById[progress.todoId]?.state
+                let (label, iconName): (String, String) = {
+                    switch liveState {
+                    case .timerRunning: return ("計測中", "timer")
+                    case .plainActive: return ("ロック中", "lock.fill")
+                    case .escapeWaiting: return ("3分待ち中", "clock")
+                    default: return ("未完了", "circle")
+                    }
+                }()
                 rows.append(BreakdownRow(
                     id: progress.todoId,
                     title: title,
-                    statusLabel: "未完了",
-                    icon: "circle",
+                    statusLabel: label,
+                    icon: iconName,
                     isPositive: false,
                     isWarning: false,
                     sortRank: 2,
                     timestamp: progress.firstActionAt ?? .distantFuture
+                ))
+            }
+        }
+
+        if isToday {
+            for snap in todaySnapshots where !seenIds.contains(snap.id) {
+                let (label, iconName): (String, String) = {
+                    switch snap.state {
+                    case .timerRunning: return ("計測中", "timer")
+                    case .plainActive: return ("ロック中", "lock.fill")
+                    case .escapeWaiting: return ("3分待ち中", "clock")
+                    case .locked: return ("ロック中", "lock.fill")
+                    case .upcoming: return ("予定", "clock")
+                    case .plainFinished: return ("完了", "checkmark.circle.fill")
+                    case .completed: return ("達成", "checkmark.circle.fill")
+                    }
+                }()
+                rows.append(BreakdownRow(
+                    id: snap.id,
+                    title: snap.item.title,
+                    statusLabel: label,
+                    icon: iconName,
+                    isPositive: false,
+                    isWarning: false,
+                    sortRank: 2,
+                    timestamp: .distantFuture
                 ))
             }
         }
