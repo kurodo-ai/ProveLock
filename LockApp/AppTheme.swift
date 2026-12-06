@@ -129,6 +129,11 @@ struct AppTheme: Equatable, Sendable {
     let stampRadius: CGFloat
     let minTouchTarget: CGFloat
 
+    /// Concentric radius scale derived from `cardRadius` (24pt).
+    var innerCardRadius: CGFloat { 14 }
+    var controlRadius: CGFloat { 10 }
+    var badgeRadius: CGFloat { 8 }
+
     // MARK: - Presets
 
     /// Free brand default: Warm Stationery Paper (Light) + Dawn Navy (Dark).

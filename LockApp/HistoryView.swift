@@ -5,6 +5,7 @@ struct HistoryView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var selectedDayID: String?
     @State private var cachedSummary: StreakStampSummary?
     @State private var showingShareSheet = false
@@ -86,7 +87,7 @@ struct HistoryView: View {
                     model.reloadHistory()
                 }
                 .navigationTitle("記録")
-                .navigationBarTitleDisplayMode(.large)
+                .navigationBarTitleDisplayMode(dynamicTypeSize.isAccessibilitySize ? .inline : .large)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
@@ -366,8 +367,10 @@ private struct TodoStreakAndStampCard: View {
                                 Image(systemName: "chevron.left")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(theme.lockInk)
-                                    .frame(width: 44, height: 34)
-                                    .background(theme.lockSurface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                    .frame(width: 40, height: 32)
+                                    .background(theme.lockSurface, in: RoundedRectangle(cornerRadius: theme.badgeRadius, style: .continuous))
+                                    .frame(minWidth: theme.minTouchTarget, minHeight: theme.minTouchTarget)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(AppTactileButtonStyle())
                             .accessibilityLabel("前の月")
@@ -385,8 +388,10 @@ private struct TodoStreakAndStampCard: View {
                                 Image(systemName: "chevron.right")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(monthOffset < 0 ? theme.lockInk : theme.lockMutedText)
-                                    .frame(width: 44, height: 34)
-                                    .background(theme.lockSurface, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                    .frame(width: 40, height: 32)
+                                    .background(theme.lockSurface, in: RoundedRectangle(cornerRadius: theme.badgeRadius, style: .continuous))
+                                    .frame(minWidth: theme.minTouchTarget, minHeight: theme.minTouchTarget)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(AppTactileButtonStyle())
                             .disabled(monthOffset >= 0)
@@ -548,7 +553,7 @@ private struct TodoStreakAndStampCard: View {
                     .foregroundStyle(theme.lockMutedText)
             }
         }
-        .frame(height: 40)
+        .frame(minHeight: theme.minTouchTarget)
         .overlay {
             if isSelected {
                 shape.strokeBorder(theme.accentText, lineWidth: 2.5)
@@ -750,7 +755,7 @@ private struct TodoHistoryDayCard: View {
     var body: some View {
         let rows = breakdownRows
         let visibleRows = isExpanded ? rows : Array(rows.prefix(3))
-        let sheetShape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let sheetShape = RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
 
         VStack(alignment: .leading, spacing: 8) {
             // Open date section header on the atmospheric canvas so every day is unmistakable at a glance
@@ -878,7 +883,7 @@ private struct TodoHistoryDayCard: View {
                     .padding(.horizontal, 7)
                     .padding(.vertical, 2)
                     .background(
-                        isTodayRecord ? theme.accent : theme.lockSurfaceBorder.opacity(1.8),
+                        isTodayRecord ? theme.accent : theme.lockRingTrack,
                         in: Capsule()
                     )
             }

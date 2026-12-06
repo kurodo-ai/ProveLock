@@ -267,7 +267,7 @@ struct RuleEditorView: View {
 
     private func typeOptionButton(_ option: ProofSelection) -> some View {
         let isSelected = proofSelection == option
-        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: theme.innerCardRadius, style: .continuous)
 
         return Button {
             Haptics.selection()

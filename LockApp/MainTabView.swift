@@ -57,7 +57,7 @@ struct MainTabView: View {
 
                 HistoryView()
                     .tabItem {
-                        Label("記録", systemImage: "chart.bar.fill")
+                        Label("記録", systemImage: "chart.bar")
                     }
                     .tag(AppTab.history)
 

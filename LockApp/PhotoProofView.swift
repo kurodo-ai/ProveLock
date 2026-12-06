@@ -19,6 +19,12 @@ struct PhotoProofView: View {
     @State private var errorMessage: String?
     @State private var celebration: UnlockCelebration?
     @State private var showingEscape = false
+    @AppStorage("provelock_has_completed_photo_proof") private var hasCompletedPhotoProof = false
+    @State private var showShootingTips = false
+
+    private var isFirstTimePhotoGuide: Bool {
+        !hasCompletedPhotoProof && !model.records.contains { $0.completedCount > 0 }
+    }
 
     private var itemSnapshot: TodoItemSnapshot? {
         model.snapshot.items.first { $0.item.id == todo.id }
@@ -322,34 +328,52 @@ struct PhotoProofView: View {
                         }
                     }
 
-                    Divider().overlay(theme.lockSurfaceBorder)
+                    if isFirstTimePhotoGuide {
+                        Divider().overlay(theme.lockSurfaceBorder)
 
-                    // 2. AI judge criteria & privacy (Apple HIG generative-ai.md)
-                    VStack(alignment: .leading, spacing: 10) {
-                        briefingRow(
-                            icon: "checkmark.circle.fill",
-                            tint: theme.success,
-                            title: "明るく・全体がわかる角度で",
-                            detail: "ピントが合っていると数秒で正確に判定されます"
-                        )
-                        briefingRow(
-                            icon: "xmark.circle.fill",
-                            tint: theme.danger,
-                            title: "壁・床・真っ暗・無関係なモノはNG",
-                            detail: "その場のカメラ撮影のみ対応（写真フォルダ不可）"
-                        )
-                        briefingRow(
-                            icon: "lock.shield.fill",
-                            tint: theme.accentText,
-                            title: "端末に保存せず判定後すぐ破棄",
-                            detail: "\(Config.activeAIProviderDisplayName) で一時確認します（顔・個人情報は避ける）"
-                        )
+                        // 2. First-time AI judge criteria & privacy (Apple HIG generative-ai.md)
+                        shootingTipsList
+
+                        Divider().overlay(theme.lockSurfaceBorder)
+
+                        // 3. Flow expectations (first-time only)
+                        photoFlowStrip
+                    } else {
+                        Divider().overlay(theme.lockSurfaceBorder)
+
+                        Button {
+                            Haptics.selection()
+                            withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86)) {
+                                showShootingTips.toggle()
+                            }
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: "info.circle")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(theme.accentText)
+                                    .accessibilityHidden(true)
+                                Text("撮影のコツとプライバシー")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(theme.lockSecondaryText)
+                                Spacer(minLength: 6)
+                                Image(systemName: "chevron.down")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(theme.lockMutedText)
+                                    .rotationEffect(.degrees(showShootingTips ? 180 : 0))
+                                    .accessibilityHidden(true)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("撮影のコツとプライバシー")
+                        .accessibilityValue(showShootingTips ? "展開中" : "折りたたみ中")
+
+                        if showShootingTips {
+                            shootingTipsList
+                                .transition(.opacity)
+                        }
                     }
-
-                    Divider().overlay(theme.lockSurfaceBorder)
-
-                    // 3. Flow expectations
-                    photoFlowStrip
                 }
             }
 
@@ -363,6 +387,29 @@ struct PhotoProofView: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 16)
+    }
+
+    private var shootingTipsList: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            briefingRow(
+                icon: "checkmark.circle.fill",
+                tint: theme.success,
+                title: "明るく・全体がわかる角度で",
+                detail: "ピントが合っていると数秒で正確に判定されます"
+            )
+            briefingRow(
+                icon: "xmark.circle.fill",
+                tint: theme.danger,
+                title: "壁・床・真っ暗・無関係なモノはNG",
+                detail: "その場のカメラ撮影のみ対応（写真フォルダ不可）"
+            )
+            briefingRow(
+                icon: "lock.shield.fill",
+                tint: theme.accentText,
+                title: "端末に保存せず判定後すぐ破棄",
+                detail: "\(Config.activeAIProviderDisplayName) で一時確認します（顔・個人情報は避ける）"
+            )
+        }
     }
 
     private func briefingRow(icon: String, tint: Color, title: String, detail: String) -> some View {
@@ -844,6 +891,7 @@ struct PhotoProofView: View {
             model.recordPhotoJudgeAttempt(now: Date())
             verdict = result
             if result.matches {
+                hasCompletedPhotoProof = true
                 let payload = model.makeUnlockCelebration(todoTitle: todo.title)
                 let remainingProofs = model.snapshot.items.filter { snap in
                     guard snap.progress.completedAt == nil else { return false }

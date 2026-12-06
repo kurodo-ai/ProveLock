@@ -12,6 +12,8 @@ struct RulesView: View {
     @State private var isModeExpanded = false
     @State private var dailyStartDate: Date = RulesView.makeDate(from: TimeOfDay(hour: 7, minute: 0))
     @Namespace private var lockModeNamespace
+    @ScaledMetric(relativeTo: .largeTitle) private var overviewCountSize: CGFloat = 36
+    @ScaledMetric(relativeTo: .caption2) private var weekdayChipSize: CGFloat = 21
 
     private static let mondayFirstWeekdays: [Weekday] = [
         .monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday
@@ -119,14 +121,14 @@ struct RulesView: View {
             }
             .background(LockAtmosphereBackground())
             .navigationTitle("予定・習慣")
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(dynamicTypeSize.isAccessibilitySize ? .inline : .large)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         Haptics.selection()
                         editorMode = .createRecurring
                     } label: {
-                        Label("ルールを追加", systemImage: "plus")
+                        Label("予定を追加", systemImage: "plus")
                     }
                 }
             }
@@ -229,7 +231,8 @@ struct RulesView: View {
                 .foregroundStyle(theme.lockSecondaryText)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text("\(todayScheduledCount)")
-                    .font(.system(size: 36, weight: .bold, design: .rounded).monospacedDigit())
+                    .font(.system(size: min(overviewCountSize, 52), weight: .bold))
+                    .monospacedDigit()
                     .foregroundStyle(theme.lockInk)
                     .contentTransition(.numericText())
                 Text("件")
@@ -506,7 +509,7 @@ struct RulesView: View {
                             Text("今日だけのTo-Doを追加")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(theme.lockInk)
-                            Text("単発タスクや今日の集中ブロック")
+                            Text("単発の予定や今日の集中ブロック")
                                 .font(.caption)
                                 .foregroundStyle(theme.lockSecondaryText)
                         }
@@ -740,7 +743,7 @@ struct RulesView: View {
     private func proofMicroPill(_ proof: ProofKind, enabled: Bool) -> some View {
         HStack(spacing: 3) {
             Image(systemName: proofBadgeSymbol(proof))
-                .font(.system(size: 9, weight: .bold))
+                .font(.caption2.weight(.bold))
             Text(compactProofLabel(proof))
                 .font(.caption2.weight(.semibold).monospacedDigit())
                 .lineLimit(1)
@@ -820,22 +823,24 @@ struct RulesView: View {
             ForEach(Self.mondayFirstWeekdays, id: \.self) { day in
                 let isActive = weekdays.contains(day)
                 let isToday = day == todayWeekday
+                let chipSide = min(weekdayChipSize, 26)
                 Text(Fmt.symbol(day))
-                    .font(.system(size: 10, weight: isActive ? .bold : .medium))
+                    .font(.caption2.weight(isActive ? .bold : .medium))
+                    .minimumScaleFactor(0.85)
                     .foregroundStyle(
                         isActive
                             ? (enabled ? theme.accentText : theme.lockSecondaryText)
                             : theme.lockMutedText.opacity(0.45)
                     )
-                    .frame(width: 19, height: 19)
+                    .frame(width: chipSide, height: chipSide)
                     .background(
                         isActive
                             ? (enabled ? theme.accentSoft : theme.lockRingTrack)
                             : Color.clear,
-                        in: RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        in: RoundedRectangle(cornerRadius: 6, style: .continuous)
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 5, style: .continuous)
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
                             .strokeBorder(
                                 isToday && isActive && enabled ? theme.accent.opacity(0.45) : Color.clear,
                                 lineWidth: 1

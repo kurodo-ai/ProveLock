@@ -92,18 +92,17 @@ struct HomeView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    if let notice = model.guardNotice {
-                        noticeCard(notice, icon: "lock.fill", tint: theme.warning) {
-                            model.guardNotice = nil
-                        }
-                    }
+                    // Show at most one top advisory banner at a time (highest severity first)
+                    // so the hero stage and Today's To-Do list stay above the fold on compact iPhones.
                     if let error = model.lastError {
                         noticeCard(error, icon: "exclamationmark.triangle.fill", tint: theme.danger) {
                             model.lastError = nil
                         }
-                    }
-
-                    if model.isScreenTimeSetupIncomplete {
+                    } else if let notice = model.guardNotice {
+                        noticeCard(notice, icon: "lock.fill", tint: theme.warning) {
+                            model.guardNotice = nil
+                        }
+                    } else if model.isScreenTimeSetupIncomplete {
                         screenTimeSetupBanner
                             .transition(.opacity.combined(with: .move(edge: .top)))
                     }
@@ -115,7 +114,10 @@ struct HomeView: View {
                             .transition(.opacity.combined(with: .move(edge: .top)))
                     }
 
-                    if model.shouldShowPeakSuggestionCard {
+                    if model.shouldShowPeakSuggestionCard
+                        && model.lastError == nil
+                        && model.guardNotice == nil
+                        && !model.isScreenTimeSetupIncomplete {
                         peakHourSuggestionCard
                             .transition(.opacity.combined(with: .move(edge: .top)))
                     }
@@ -158,7 +160,7 @@ struct HomeView: View {
                         Haptics.selection()
                         editorMode = .createRecurring
                     } label: {
-                        Label("ルールを追加", systemImage: "plus")
+                        Label("予定を追加", systemImage: "plus")
                     }
                 }
             }
@@ -876,10 +878,10 @@ struct HomeView: View {
                             .foregroundStyle(theme.accentText)
                             .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget)
                             .background(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                RoundedRectangle(cornerRadius: theme.innerCardRadius, style: .continuous)
                                     .fill(theme.surfaceFill(reduceTransparency: reduceTransparency))
                                     .overlay(
-                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        RoundedRectangle(cornerRadius: theme.innerCardRadius, style: .continuous)
                                             .strokeBorder(theme.lockSurfaceBorder, lineWidth: 1)
                                     )
                             )
@@ -1563,10 +1565,10 @@ struct HomeView: View {
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: theme.innerCardRadius, style: .continuous)
                 .fill(tint.opacity(0.10))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    RoundedRectangle(cornerRadius: theme.innerCardRadius, style: .continuous)
                         .strokeBorder(tint.opacity(0.25), lineWidth: 1)
                 )
         )
