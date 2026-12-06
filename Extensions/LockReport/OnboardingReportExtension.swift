@@ -100,73 +100,90 @@ private struct ReportPalette {
 
     static func resolve(_ id: String) -> ReportPalette {
         switch id {
-        case "dawnNavy":
+        case "sagePaper":
             return ReportPalette(
-                surface: hex(0x222D4C, alpha: 0.94),
-                surfaceBorder: hex(0xFFFFFF, alpha: 0.12),
-                ink: hex(0xF4F6FB),
-                secondaryText: hex(0xA9B6D1),
-                mutedText: hex(0x99A7C4),
-                ringTrack: hex(0xFFFFFF, alpha: 0.14),
-                accent: hex(0x60A5FA),
-                accentText: hex(0xBFDBFE),
-                success: hex(0x60A5FA),
-                successSoft: hex(0x60A5FA, alpha: 0.15),
-                warning: hex(0xFCD34D),
-                warningSoft: hex(0xF59E0B, alpha: 0.18),
-                accentSoft: hex(0x60A5FA, alpha: 0.15),
-                mascotGold: hex(0xEBB94D)
+                surface: hex(0xFFFFFF, alpha: 0.95),
+                surfaceBorder: hex(0x17241D, alpha: 0.09),
+                ink: hex(0x17241D),
+                secondaryText: hex(0x485B50),
+                mutedText: hex(0x566A5E),
+                ringTrack: hex(0x17241D, alpha: 0.10),
+                accent: hex(0x1E6044),
+                accentText: hex(0x195239),
+                success: hex(0x1E6044),
+                successSoft: hex(0x1E6044, alpha: 0.11),
+                warning: hex(0x9F4D12),
+                warningSoft: hex(0xFDF3E4, alpha: 0.94),
+                accentSoft: hex(0x1E6044, alpha: 0.11),
+                mascotGold: hex(0xE8B64C)
+            )
+        case "warmLinen":
+            return ReportPalette(
+                surface: hex(0xFFFDF9, alpha: 0.96),
+                surfaceBorder: hex(0x241B16, alpha: 0.09),
+                ink: hex(0x241B16),
+                secondaryText: hex(0x5E4E45),
+                mutedText: hex(0x736157),
+                ringTrack: hex(0x241B16, alpha: 0.10),
+                accent: hex(0xA84320),
+                accentText: hex(0x933818),
+                success: hex(0xA84320),
+                successSoft: hex(0xA84320, alpha: 0.11),
+                warning: hex(0x9A530E),
+                warningSoft: hex(0xFDF1DF, alpha: 0.94),
+                accentSoft: hex(0xA84320, alpha: 0.11),
+                mascotGold: hex(0xE8B64C)
             )
         case "charcoal":
             return ReportPalette(
-                surface: hex(0x2E2A26, alpha: 0.96),
-                surfaceBorder: hex(0xFFFFFF, alpha: 0.11),
-                ink: hex(0xF7F4EE),
-                secondaryText: hex(0xBEB7AC),
-                mutedText: hex(0xABA397),
-                ringTrack: hex(0xFFFFFF, alpha: 0.14),
-                accent: hex(0xEBB94D),
-                accentText: hex(0xFDE08D),
-                success: hex(0xEBB94D),
-                successSoft: hex(0xEBB94D, alpha: 0.15),
-                warning: hex(0xFCD34D),
-                warningSoft: hex(0xF59E0B, alpha: 0.18),
-                accentSoft: hex(0xEBB94D, alpha: 0.15),
-                mascotGold: hex(0xEBB94D)
+                surface: hex(0x2D2924, alpha: 0.96),
+                surfaceBorder: hex(0xF5EDE0, alpha: 0.11),
+                ink: hex(0xF6F2EA),
+                secondaryText: hex(0xB8B0A4),
+                mutedText: hex(0x9B9386),
+                ringTrack: hex(0xF5EDE0, alpha: 0.14),
+                accent: hex(0xE8B64C),
+                accentText: hex(0xF7D788),
+                success: hex(0xE8B64C),
+                successSoft: hex(0xE8B64C, alpha: 0.15),
+                warning: hex(0xF29052),
+                warningSoft: hex(0xF29052, alpha: 0.17),
+                accentSoft: hex(0xE8B64C, alpha: 0.15),
+                mascotGold: hex(0xE8B64C)
             )
         case "chalkboard":
             return ReportPalette(
-                surface: hex(0x214438, alpha: 0.96),
-                surfaceBorder: hex(0xFFFFFF, alpha: 0.12),
-                ink: hex(0xF4F7F2),
-                secondaryText: hex(0xB0CBBF),
-                mutedText: hex(0x9EBCAE),
-                ringTrack: hex(0xFFFFFF, alpha: 0.15),
-                accent: hex(0x4ADE80),
-                accentText: hex(0xBBF7D0),
-                success: hex(0x4ADE80),
-                successSoft: hex(0x4ADE80, alpha: 0.14),
-                warning: hex(0xFCD34D),
-                warningSoft: hex(0xF59E0B, alpha: 0.18),
-                accentSoft: hex(0x4ADE80, alpha: 0.14),
-                mascotGold: hex(0xEBB94D)
+                surface: hex(0x214036, alpha: 0.96),
+                surfaceBorder: hex(0xE8F0EB, alpha: 0.12),
+                ink: hex(0xF4F5EE),
+                secondaryText: hex(0xAEC7BC),
+                mutedText: hex(0x93B1A4),
+                ringTrack: hex(0xE8F0EB, alpha: 0.15),
+                accent: hex(0x6CC99E),
+                accentText: hex(0xB8EBD2),
+                success: hex(0x6CC99E),
+                successSoft: hex(0x6CC99E, alpha: 0.15),
+                warning: hex(0xF0C65E),
+                warningSoft: hex(0xF0C65E, alpha: 0.17),
+                accentSoft: hex(0x6CC99E, alpha: 0.15),
+                mascotGold: hex(0xE8B64C)
             )
-        default: // coolLight (System Light/Dark)
+        default: // coolLight & legacy dawnNavy (Warm Paper Light / Dawn Navy Dark)
             return ReportPalette(
-                surface: dynamic(light: 0xFFFFFF, lightAlpha: 0.96, dark: 0x222A38, darkAlpha: 0.96),
-                surfaceBorder: dynamic(light: 0x181C24, lightAlpha: 0.08, dark: 0xFFFFFF, darkAlpha: 0.10),
-                ink: dynamic(light: 0x181C24, dark: 0xF1F5F9),
-                secondaryText: dynamic(light: 0x525C6E, dark: 0xA3B0C4),
-                mutedText: dynamic(light: 0x525C6E, dark: 0x94A3B8),
-                ringTrack: dynamic(light: 0x181C24, lightAlpha: 0.10, dark: 0xFFFFFF, darkAlpha: 0.14),
-                accent: dynamic(light: 0x1E40AF, dark: 0x60A5FA),
-                accentText: dynamic(light: 0x1E40AF, dark: 0xBFDBFE),
-                success: dynamic(light: 0x1E40AF, dark: 0x60A5FA),
-                successSoft: dynamic(light: 0x1E40AF, lightAlpha: 0.11, dark: 0x60A5FA, darkAlpha: 0.15),
-                warning: dynamic(light: 0x9A3412, dark: 0xFCD34D),
-                warningSoft: dynamic(light: 0xFFF7ED, lightAlpha: 0.85, dark: 0xF59E0B, darkAlpha: 0.18),
-                accentSoft: dynamic(light: 0x1E40AF, lightAlpha: 0.11, dark: 0x60A5FA, darkAlpha: 0.15),
-                mascotGold: hex(0xEBB94D)
+                surface: dynamic(light: 0xFFFFFF, lightAlpha: 0.96, dark: 0x202D4B, darkAlpha: 0.96),
+                surfaceBorder: dynamic(light: 0x1B1A17, lightAlpha: 0.09, dark: 0xC7D8FF, darkAlpha: 0.12),
+                ink: dynamic(light: 0x1B1A17, dark: 0xF3F6FC),
+                secondaryText: dynamic(light: 0x524F48, dark: 0xA8B7D4),
+                mutedText: dynamic(light: 0x6A665E, dark: 0x8F9FBF),
+                ringTrack: dynamic(light: 0x1B1A17, lightAlpha: 0.10, dark: 0xC7D8FF, darkAlpha: 0.14),
+                accent: dynamic(light: 0x264488, dark: 0x7AB0FF),
+                accentText: dynamic(light: 0x203A75, dark: 0xC4DDFF),
+                success: dynamic(light: 0x264488, dark: 0x7AB0FF),
+                successSoft: dynamic(light: 0x264488, lightAlpha: 0.10, dark: 0x7AB0FF, darkAlpha: 0.15),
+                warning: dynamic(light: 0xA64B12, dark: 0xF5B951),
+                warningSoft: dynamic(light: 0xFDF2E4, lightAlpha: 0.92, dark: 0xF5B951, darkAlpha: 0.16),
+                accentSoft: dynamic(light: 0x264488, lightAlpha: 0.10, dark: 0x7AB0FF, darkAlpha: 0.15),
+                mascotGold: hex(0xE8B64C)
             )
         }
     }

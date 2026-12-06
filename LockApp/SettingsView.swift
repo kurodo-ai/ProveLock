@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var currentAlternateIconName: String? = UIApplication.shared.alternateIconName
     @State private var iconSwitchError: String?
     @State private var showingWidgetGuide = false
+    @State private var proPreviewTheme: AppThemeID?
 
     var body: some View {
         NavigationStack {
@@ -50,6 +51,14 @@ struct SettingsView: View {
             .sheet(isPresented: $showingWidgetGuide) {
                 WidgetGuideSheet()
             }
+            .sheet(item: $proPreviewTheme) { previewTheme in
+                ProThemePreviewSheet(previewTheme: previewTheme) {
+                    #if DEBUG
+                    model.developerUnlockPro = true
+                    selectedThemeID = previewTheme
+                    #endif
+                }
+            }
         }
     }
 
@@ -61,14 +70,48 @@ struct SettingsView: View {
                 ? [GridItem(.flexible())]
                 : [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
 
-            LazyVGrid(columns: columns, spacing: 10) {
-                ForEach(AppThemeID.allCases) { preset in
-                    ThemePresetCard(
-                        preset: preset,
-                        isSelected: selectedThemeID == preset
-                    ) {
-                        Haptics.selection()
-                        selectedThemeID = preset
+            VStack(alignment: .leading, spacing: 14) {
+                // Free official brand theme — full-width featured card
+                ThemePresetCard(
+                    preset: .coolLight,
+                    isSelected: selectedThemeID == .coolLight,
+                    isLocked: false,
+                    isFeatured: true
+                ) {
+                    Haptics.selection()
+                    selectedThemeID = .coolLight
+                }
+
+                // Pro themes header
+                HStack(spacing: 6) {
+                    Text("限定テーマ")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(theme.lockSecondaryText)
+                    StatusPill(
+                        title: model.isProUnlocked ? "PRO 解放済" : "PRO",
+                        foreground: theme.accentText,
+                        background: theme.accentSoft
+                    )
+                    Spacer()
+                }
+                .padding(.horizontal, 2)
+
+                LazyVGrid(columns: columns, spacing: 10) {
+                    ForEach(AppThemeID.proThemes) { preset in
+                        let locked = preset.isPro && !model.isProUnlocked
+                        ThemePresetCard(
+                            preset: preset,
+                            isSelected: selectedThemeID == preset,
+                            isLocked: locked,
+                            isFeatured: false
+                        ) {
+                            Haptics.selection()
+                            if locked {
+                                proPreviewTheme = preset
+                            } else {
+                                selectedThemeID = preset
+                            }
+                        }
                     }
                 }
             }
@@ -77,7 +120,7 @@ struct SettingsView: View {
         } header: {
             Text("テーマカラー")
         } footer: {
-            Text("今日・予定・記録・設定の見た目を切り替えられます。システムカラーは iPhone の外観モードに連動します。")
+            Text("ProveLock 標準は iPhone のライト / ダークに自動連動します。限定テーマ4種は ProveLock Pro で解放されます。")
                 .foregroundStyle(theme.lockSecondaryText)
         }
     }
@@ -95,22 +138,41 @@ struct SettingsView: View {
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(AppIconChoice.allCases) { choice in
                     let isSelected = selectedIconChoice == choice
+                    let isLocked = choice.isPro && !model.isProUnlocked
                     Button {
-                        applyAppIcon(choice)
+                        if isLocked {
+                            Haptics.selection()
+                            proPreviewTheme = choice.previewThemeID
+                        } else {
+                            applyAppIcon(choice)
+                        }
                     } label: {
                         VStack(spacing: 6) {
-                            Image(choice.previewAssetName)
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 58, height: 58)
-                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .strokeBorder(
-                                            isSelected ? theme.accent : theme.lockSurfaceBorder,
-                                            lineWidth: isSelected ? 2.5 : 1
-                                        )
-                                )
+                            ZStack(alignment: .topTrailing) {
+                                Image(choice.previewAssetName)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 58, height: 58)
+                                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                            .strokeBorder(
+                                                isSelected ? theme.accent : theme.lockSurfaceBorder,
+                                                lineWidth: isSelected ? 2.5 : 1
+                                            )
+                                    )
+                                    .opacity(isLocked ? 0.78 : 1.0)
+
+                                if isLocked {
+                                    Image(systemName: "lock.fill")
+                                        .font(.system(size: 10, weight: .bold))
+                                        .foregroundStyle(theme.primaryButtonForeground)
+                                        .padding(4)
+                                        .background(theme.primaryButtonBackground, in: Circle())
+                                        .offset(x: 4, y: -4)
+                                        .accessibilityHidden(true)
+                                }
+                            }
 
                             Text(choice.shortLabel)
                                 .font(.caption2.weight(isSelected ? .bold : .medium))
@@ -123,7 +185,7 @@ struct SettingsView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(AppTactileButtonStyle(scale: 0.95))
-                    .accessibilityLabel("\(choice.displayName)アイコン")
+                    .accessibilityLabel("\(choice.displayName)アイコン\(isLocked ? "（Pro限定）" : "")")
                     .accessibilityAddTraits(isSelected ? .isSelected : [])
                 }
             }
@@ -131,7 +193,7 @@ struct SettingsView: View {
             .listRowBackground(theme.lockSurface)
 
             let themeMatchingChoice = AppIconChoice.forTheme(selectedThemeID)
-            if selectedIconChoice != themeMatchingChoice {
+            if selectedIconChoice != themeMatchingChoice && (!themeMatchingChoice.isPro || model.isProUnlocked) {
                 Button {
                     applyAppIcon(themeMatchingChoice)
                 } label: {
@@ -150,7 +212,7 @@ struct SettingsView: View {
         } header: {
             Text("アプリアイコン")
         } footer: {
-            Text("ホーム画面に表示する ProveLock のアイコンを4テーマから選べます。")
+            Text("標準アイコンは無料、その他3種類の着せ替えアイコンは ProveLock Pro で解放されます。")
                 .foregroundStyle(theme.lockSecondaryText)
         }
     }
@@ -354,6 +416,12 @@ struct SettingsView: View {
             }
             .tint(theme.accent)
 
+            Toggle(isOn: $model.developerUnlockPro) {
+                Label("Pro テーマ・アイコンを解放", systemImage: "crown.fill")
+                    .foregroundStyle(theme.lockInk)
+            }
+            .tint(theme.accent)
+
             Button {
                 model.previewUnlockCelebration(allClear: false)
             } label: {
@@ -547,11 +615,13 @@ private struct ThemePresetCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let preset: AppThemeID
     let isSelected: Bool
+    let isLocked: Bool
+    let isFeatured: Bool
     let onSelect: () -> Void
 
     var body: some View {
         let preview = preset.theme
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
 
         Button(action: onSelect) {
             VStack(alignment: .leading, spacing: 8) {
@@ -576,13 +646,14 @@ private struct ThemePresetCard: View {
                             endPoint: .bottom
                         )
                     }
+
                     VStack(spacing: 6) {
-                        PadlockMascotView(expression: .locked, size: 28, animate: false)
+                        PadlockMascotView(expression: .locked, size: isFeatured ? 32 : 28, animate: false)
                             .environment(\.appTheme, preview)
                         HStack(spacing: 4) {
                             Capsule()
                                 .fill(preview.swatchButton)
-                                .frame(width: 34, height: 6)
+                                .frame(width: isFeatured ? 42 : 34, height: 6)
                             Circle()
                                 .fill(preview.accent)
                                 .frame(width: 6, height: 6)
@@ -592,8 +663,24 @@ private struct ThemePresetCard: View {
                         }
                     }
                 }
-                .frame(height: 62)
+                .frame(height: isFeatured ? 70 : 60)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(alignment: .topTrailing) {
+                    if isLocked {
+                        HStack(spacing: 3) {
+                            Image(systemName: "lock.fill")
+                                .font(.system(size: 9, weight: .bold))
+                            Text("PRO")
+                                .font(.system(size: 9, weight: .heavy))
+                        }
+                        .foregroundStyle(preview.primaryButtonForeground)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(preview.primaryButtonBackground.opacity(0.92), in: Capsule())
+                        .padding(6)
+                        .accessibilityHidden(true)
+                    }
+                }
                 .overlay(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .strokeBorder(activeTheme.lockSurfaceBorder, lineWidth: 1)
@@ -619,11 +706,16 @@ private struct ThemePresetCard: View {
                             .font(.subheadline)
                             .foregroundStyle(activeTheme.accentText)
                             .accessibilityHidden(true)
+                    } else if isLocked {
+                        Image(systemName: "lock.fill")
+                            .font(.caption)
+                            .foregroundStyle(activeTheme.lockMutedText)
+                            .accessibilityHidden(true)
                     }
                 }
             }
             .padding(10)
-            .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: isFeatured ? 120 : 112, alignment: .leading)
             .background(activeTheme.lockBackgroundTop.opacity(0.55), in: shape)
             .overlay(
                 shape.strokeBorder(
@@ -633,8 +725,128 @@ private struct ThemePresetCard: View {
             )
         }
         .buttonStyle(AppTactileButtonStyle(scale: 0.97))
-        .accessibilityLabel("\(preset.displayName)、\(preset.subtitle)")
+        .accessibilityLabel("\(preset.displayName)、\(preset.subtitle)\(isLocked ? "（Pro限定）" : "")")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+// MARK: - Pro Theme Preview Sheet (StoreKit 2 Ready)
+
+private struct ProThemePreviewSheet: View {
+    @Environment(\.appTheme) private var activeTheme
+    @Environment(\.dismiss) private var dismiss
+    let previewTheme: AppThemeID
+    let onDebugUnlock: () -> Void
+
+    var body: some View {
+        let sample = previewTheme.theme
+
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 20) {
+                    // Live miniature preview rendered in the actual target theme
+                    VStack(spacing: 14) {
+                        HStack {
+                            StatusPill(
+                                title: "ロック中",
+                                foreground: sample.danger,
+                                background: sample.danger.opacity(0.14)
+                            )
+                            Spacer()
+                            Text("07:00〜")
+                                .font(.caption.monospacedDigit().weight(.medium))
+                                .foregroundStyle(sample.lockSecondaryText)
+                        }
+
+                        PadlockMascotView(expression: .locked, size: 78, animate: false)
+                            .environment(\.appTheme, sample)
+
+                        VStack(spacing: 4) {
+                            Text(previewTheme.displayName)
+                                .font(.title3.weight(.bold))
+                                .foregroundStyle(sample.lockInk)
+                            Text(previewTheme.subtitle)
+                                .font(.caption)
+                                .foregroundStyle(sample.lockSecondaryText)
+                        }
+
+                        Text("証明してロックを解除")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(sample.primaryButtonForeground)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(sample.primaryButtonBackground, in: Capsule())
+                    }
+                    .padding(20)
+                    .background(
+                        LinearGradient(
+                            colors: [sample.lockBackgroundTop, sample.lockBackgroundBottom],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ),
+                        in: RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 24, style: .continuous)
+                            .strokeBorder(sample.lockSurfaceBorder, lineWidth: 1)
+                    )
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 8) {
+                            StatusPill(
+                                title: "ProveLock Pro",
+                                foreground: activeTheme.accentText,
+                                background: activeTheme.accentSoft
+                            )
+                            Text("近日リリース予定")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(activeTheme.lockSecondaryText)
+                        }
+
+                        Text("限定テーマと着せ替えアイコン")
+                            .font(.headline)
+                            .foregroundStyle(activeTheme.lockInk)
+
+                        Text("ロックや証明などの基本機能はずっと無料です。ProveLock Pro では、セージペーパー・ウォームリネン・チャコール・黒板グリーンの限定4テーマと着せ替えアイコンが解放されます。")
+                            .font(.footnote)
+                            .foregroundStyle(activeTheme.lockSecondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    VStack(spacing: 10) {
+                        #if DEBUG
+                        Button {
+                            Haptics.unlockedBounce()
+                            onDebugUnlock()
+                            dismiss()
+                        } label: {
+                            WideLabel(title: "開発用：Proを仮解放して試す", systemImage: "crown.fill")
+                        }
+                        .buttonStyle(AppPrimaryButtonStyle())
+                        #endif
+
+                        Button {
+                            dismiss()
+                        } label: {
+                            WideLabel(title: "閉じる")
+                        }
+                        .buttonStyle(AppSecondaryButtonStyle())
+                    }
+                }
+                .padding(20)
+            }
+            .background(LockAtmosphereBackground())
+            .navigationTitle("テーマプレビュー")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("閉じる") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 }
 
@@ -642,14 +854,27 @@ private struct ThemePresetCard: View {
 // MARK: - Alternate App Icon Choices
 
 private enum AppIconChoice: String, CaseIterable, Identifiable {
-    case coolLight
     case dawnNavy
+    case coolLight
     case charcoal
     case chalkboard
 
     var id: String { rawValue }
 
-    /// Nil represents the primary  (Dawn Navy).
+    var isPro: Bool {
+        self != .dawnNavy
+    }
+
+    var previewThemeID: AppThemeID {
+        switch self {
+        case .dawnNavy: return .coolLight
+        case .coolLight: return .sagePaper
+        case .charcoal: return .charcoal
+        case .chalkboard: return .chalkboard
+        }
+    }
+
+    /// Nil represents the primary brand icon (Dawn Navy & Brass).
     var alternateIconName: String? {
         switch self {
         case .dawnNavy: return nil
@@ -661,8 +886,8 @@ private enum AppIconChoice: String, CaseIterable, Identifiable {
 
     var previewAssetName: String {
         switch self {
-        case .coolLight: return "IconPreviewCoolLight"
         case .dawnNavy: return "IconPreviewDawnNavy"
+        case .coolLight: return "IconPreviewCoolLight"
         case .charcoal: return "IconPreviewCharcoal"
         case .chalkboard: return "IconPreviewChalkboard"
         }
@@ -670,8 +895,8 @@ private enum AppIconChoice: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .coolLight: return "システムカラー"
-        case .dawnNavy: return "夜明けネイビー"
+        case .dawnNavy: return "標準（ネイビー）"
+        case .coolLight: return "ライト"
         case .charcoal: return "チャコール"
         case .chalkboard: return "黒板グリーン"
         }
@@ -679,8 +904,8 @@ private enum AppIconChoice: String, CaseIterable, Identifiable {
 
     var shortLabel: String {
         switch self {
+        case .dawnNavy: return "標準"
         case .coolLight: return "ライト"
-        case .dawnNavy: return "ネイビー"
         case .charcoal: return "チャコール"
         case .chalkboard: return "黒板"
         }
@@ -688,8 +913,8 @@ private enum AppIconChoice: String, CaseIterable, Identifiable {
 
     static func forTheme(_ themeID: AppThemeID) -> AppIconChoice {
         switch themeID {
-        case .coolLight: return .coolLight
-        case .dawnNavy: return .dawnNavy
+        case .coolLight: return .dawnNavy
+        case .sagePaper, .warmLinen: return .coolLight
         case .charcoal: return .charcoal
         case .chalkboard: return .chalkboard
         }

@@ -134,9 +134,19 @@ final class AppModel {
         }
     }
     private static let devInstantEscapeKey = "lockapp.debug.instantEscape.v1"
+    var developerUnlockPro: Bool {
+        didSet {
+            UserDefaults.standard.set(developerUnlockPro, forKey: Self.devUnlockProKey)
+        }
+    }
+    private static let devUnlockProKey = "lockapp.debug.unlockPro.v1"
+    /// Single entitlement boundary for Pro themes & alternate icons (ready to wire to StoreKit 2).
+    var isProUnlocked: Bool { developerUnlockPro }
     #else
     var developerEditWhileLocked: Bool { false }
     var developerInstantEscape: Bool { false }
+    /// Single entitlement boundary for Pro themes & alternate icons (ready to wire to StoreKit 2).
+    var isProUnlocked: Bool { false }
     #endif
 
     init(coordinator: TodoCoordinator) {
@@ -185,6 +195,7 @@ final class AppModel {
             : UserDefaults.standard.bool(forKey: Self.devInstantEscapeKey)
         self.developerEditWhileLocked = allowEdit
         self.developerInstantEscape = instantEscape
+        self.developerUnlockPro = UserDefaults.standard.bool(forKey: Self.devUnlockProKey)
         coordinator.setAllowConfigEditWhileLocked(allowEdit)
         coordinator.setEscapeWaitOverride(instantEscape ? 0 : nil)
         #endif

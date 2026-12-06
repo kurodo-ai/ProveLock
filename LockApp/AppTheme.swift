@@ -1,19 +1,41 @@
 import SwiftUI
 import UIKit
 
-/// Named theme presets selectable in Settings and persisted via `@AppStorage`.
 enum AppThemeID: String, CaseIterable, Identifiable, Codable, Sendable {
+    /// Default free brand theme: Warm Paper (Light) / Dawn Navy (Dark), follows OS appearance.
     case coolLight
-    case dawnNavy
+    /// Pro light theme: soft sage washi paper & deep forest ink.
+    case sagePaper
+    /// Pro light theme: warm natural linen & terracotta ink.
+    case warmLinen
+    /// Pro dark theme: warm obsidian charcoal & brushed brass.
     case charcoal
+    /// Pro dark theme: schoolhouse slate green & chalk accents.
     case chalkboard
 
     var id: String { rawValue }
 
+    var isPro: Bool {
+        self != .coolLight
+    }
+
+    static var proThemes: [AppThemeID] {
+        allCases.filter(\.isPro)
+    }
+
+    /// Safely resolves persisted raw values, migrating legacy `"dawnNavy"` to the unified brand default.
+    static func resolve(rawValue: String) -> AppThemeID {
+        if let exact = AppThemeID(rawValue: rawValue) {
+            return exact
+        }
+        return .coolLight
+    }
+
     var displayName: String {
         switch self {
-        case .coolLight: return "システムカラー"
-        case .dawnNavy: return "夜明けネイビー"
+        case .coolLight: return "ProveLock 標準"
+        case .sagePaper: return "セージペーパー"
+        case .warmLinen: return "ウォームリネン"
         case .charcoal: return "チャコール"
         case .chalkboard: return "黒板グリーン"
         }
@@ -21,8 +43,9 @@ enum AppThemeID: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var subtitle: String {
         switch self {
-        case .coolLight: return "上質紙・グラファイト"
-        case .dawnNavy: return "群青・朝霧"
+        case .coolLight: return "上質紙 / 夜明けネイビー（自動連動）"
+        case .sagePaper: return "淡い和紙・森インク"
+        case .warmLinen: return "生成り手帳・テラコッタ"
         case .charcoal: return "墨・磨かれた真鍮"
         case .chalkboard: return "深緑・チョーク"
         }
@@ -31,7 +54,8 @@ enum AppThemeID: String, CaseIterable, Identifiable, Codable, Sendable {
     var theme: AppTheme {
         switch self {
         case .coolLight: return .coolLight
-        case .dawnNavy: return .dawnNavy
+        case .sagePaper: return .sagePaper
+        case .warmLinen: return .warmLinen
         case .charcoal: return .charcoal
         case .chalkboard: return .chalkboard
         }
@@ -43,9 +67,10 @@ enum AppThemeID: String, CaseIterable, Identifiable, Codable, Sendable {
 /// embed raw hex values.
 struct AppTheme: Equatable, Sendable {
     let id: AppThemeID
-    /// True for dark stationery themes so system bars, pickers, and forms
-    /// automatically use crisp light-on-dark chrome regardless of OS Light Mode.
-    let usesDarkChrome: Bool
+    /// Explicit color scheme for fixed light/dark Pro themes; `nil` follows the OS appearance.
+    let preferredColorScheme: ColorScheme?
+    /// True for dark stationery themes so dark-chrome styling stays consistent.
+    var usesDarkChrome: Bool { preferredColorScheme == .dark }
 
     // MARK: - Swatch Preview (Settings Theme Picker)
     let swatchTop: Color
@@ -104,100 +129,49 @@ struct AppTheme: Equatable, Sendable {
 
     // MARK: - Presets
 
+    /// Free brand default: Warm Stationery Paper (Light) + Dawn Navy (Dark).
     static let coolLight = AppTheme(
         id: .coolLight,
-        usesDarkChrome: false,
+        preferredColorScheme: nil,
         swatchTop: Primitive.hex(0xF3F0E8),
         swatchBottom: Primitive.hex(0xE9E4D8),
-        swatchDarkTop: Primitive.hex(0x17171A),
-        swatchDarkBottom: Primitive.hex(0x111114),
-        swatchButton: Primitive.hex(0x1B1A17),
-
-        lockBackgroundTop: Primitive.dynamic(light: 0xF3F0E8, dark: 0x17171A),
-        lockBackgroundBottom: Primitive.dynamic(light: 0xE9E4D8, dark: 0x111114),
-        lockSurface: Primitive.dynamic(light: 0xFFFFFF, lightAlpha: 0.94, dark: 0x232327, darkAlpha: 0.95),
-        lockSurfaceOpaque: Primitive.dynamic(light: 0xFFFFFF, dark: 0x232327),
-        lockSurfaceBorder: Primitive.dynamic(light: 0x1B1A17, lightAlpha: 0.09, dark: 0xF4F3F0, darkAlpha: 0.10),
-        lockInk: Primitive.dynamic(light: 0x1B1A17, dark: 0xF4F3F0),
-        lockSecondaryText: Primitive.dynamic(light: 0x524F48, dark: 0xACA9A2),
-        lockMutedText: Primitive.dynamic(light: 0x6A665E, dark: 0x908D87),
-        lockRingTrack: Primitive.dynamic(light: 0x1B1A17, lightAlpha: 0.10, dark: 0xF4F3F0, darkAlpha: 0.14),
-        lockRingFill: Primitive.dynamic(light: 0x1B1A17, dark: 0xF4F3F0),
-
-        accent: Primitive.dynamic(light: 0x264488, dark: 0x78ACF5),
-        accentText: Primitive.dynamic(light: 0x203A75, dark: 0xB8D4FC),
-        accentForeground: Primitive.dynamic(light: 0xFFFFFF, dark: 0x11151E),
-        accentSoft: Primitive.dynamic(light: 0x264488, lightAlpha: 0.10, dark: 0x78ACF5, darkAlpha: 0.15),
-        success: Primitive.dynamic(light: 0x264488, dark: 0x78ACF5),
-        successSoft: Primitive.dynamic(light: 0x264488, lightAlpha: 0.10, dark: 0x78ACF5, darkAlpha: 0.15),
-        warning: Primitive.dynamic(light: 0xA64B12, dark: 0xF2B84B),
-        warningSoft: Primitive.dynamic(light: 0xFDF2E4, lightAlpha: 0.92, dark: 0xF2B84B, darkAlpha: 0.16),
-        escapeReadyAccent: Primitive.dynamic(light: 0x9A4010, dark: 0xF5A862),
-        escapeReadySoft: Primitive.dynamic(light: 0xFDF2E4, lightAlpha: 0.94, dark: 0xE67E35, darkAlpha: 0.20),
-        escapeStampFill: Primitive.dynamic(light: 0xDCD7CB, dark: 0x36363C),
-        escapeStampText: Primitive.dynamic(light: 0x3D3A33, dark: 0xE6E5E0),
-        emptyStampBorder: Primitive.dynamic(light: 0xD5CFC2, dark: 0x3A3A40),
-        danger: Primitive.dynamic(light: 0xB42323, dark: 0xF27979),
-
-        mascotGold: Primitive.hex(0xE8B64C),
-        mascotGoldShadow: Primitive.hex(0xB38322),
-        mascotShackle: Primitive.dynamic(light: 0x868B94, dark: 0x9DA3AE),
-        mascotMouth: Primitive.hex(0x4D2615),
-
-        primaryButtonBackground: Primitive.dynamic(light: 0x1B1A17, dark: 0xF4F3F0),
-        primaryButtonForeground: Primitive.dynamic(light: 0xFAF8F3, dark: 0x141417),
-        primaryButtonRadius: 28,
-        primaryButtonMinHeight: 56,
-        secondaryButtonMinHeight: 50,
-        cardRadius: 24,
-        cardPadding: 20,
-        cardBorderWidth: 1,
-        stampRadius: 13,
-        minTouchTarget: 44
-    )
-
-    static let dawnNavy = AppTheme(
-        id: .dawnNavy,
-        usesDarkChrome: true,
-        swatchTop: Primitive.hex(0x0F172A),
-        swatchBottom: Primitive.hex(0x17233D),
         swatchDarkTop: Primitive.hex(0x0F172A),
         swatchDarkBottom: Primitive.hex(0x17233D),
-        swatchButton: Primitive.hex(0xF3F6FC),
+        swatchButton: Primitive.hex(0x1B1A17),
 
-        lockBackgroundTop: Primitive.hex(0x0F172A),
-        lockBackgroundBottom: Primitive.hex(0x17233D),
-        lockSurface: Primitive.hex(0x202D4B, alpha: 0.95),
-        lockSurfaceOpaque: Primitive.hex(0x202D4B),
-        lockSurfaceBorder: Primitive.hex(0xC7D8FF, alpha: 0.12),
-        lockInk: Primitive.hex(0xF3F6FC),
-        lockSecondaryText: Primitive.hex(0xA8B7D4),
-        lockMutedText: Primitive.hex(0x8F9FBF),
-        lockRingTrack: Primitive.hex(0xC7D8FF, alpha: 0.14),
-        lockRingFill: Primitive.hex(0xF3F6FC),
+        lockBackgroundTop: Primitive.dynamic(light: 0xF3F0E8, dark: 0x0F172A),
+        lockBackgroundBottom: Primitive.dynamic(light: 0xE9E4D8, dark: 0x17233D),
+        lockSurface: Primitive.dynamic(light: 0xFFFFFF, lightAlpha: 0.94, dark: 0x202D4B, darkAlpha: 0.95),
+        lockSurfaceOpaque: Primitive.dynamic(light: 0xFFFFFF, dark: 0x202D4B),
+        lockSurfaceBorder: Primitive.dynamic(light: 0x1B1A17, lightAlpha: 0.09, dark: 0xC7D8FF, darkAlpha: 0.12),
+        lockInk: Primitive.dynamic(light: 0x1B1A17, dark: 0xF3F6FC),
+        lockSecondaryText: Primitive.dynamic(light: 0x524F48, dark: 0xA8B7D4),
+        lockMutedText: Primitive.dynamic(light: 0x6A665E, dark: 0x8F9FBF),
+        lockRingTrack: Primitive.dynamic(light: 0x1B1A17, lightAlpha: 0.10, dark: 0xC7D8FF, darkAlpha: 0.14),
+        lockRingFill: Primitive.dynamic(light: 0x1B1A17, dark: 0xF3F6FC),
 
-        accent: Primitive.hex(0x7AB0FF),
-        accentText: Primitive.hex(0xC4DDFF),
-        accentForeground: Primitive.hex(0x0F172A),
-        accentSoft: Primitive.hex(0x7AB0FF, alpha: 0.15),
-        success: Primitive.hex(0x7AB0FF),
-        successSoft: Primitive.hex(0x7AB0FF, alpha: 0.15),
-        warning: Primitive.hex(0xF5B951),
-        warningSoft: Primitive.hex(0xF5B951, alpha: 0.16),
-        escapeReadyAccent: Primitive.hex(0xF7B06B),
-        escapeReadySoft: Primitive.hex(0xEA8538, alpha: 0.22),
-        escapeStampFill: Primitive.hex(0x314066),
-        escapeStampText: Primitive.hex(0xE4ECF9),
-        emptyStampBorder: Primitive.hex(0xC7D8FF, alpha: 0.18),
-        danger: Primitive.hex(0xF47B7B),
+        accent: Primitive.dynamic(light: 0x264488, dark: 0x7AB0FF),
+        accentText: Primitive.dynamic(light: 0x203A75, dark: 0xC4DDFF),
+        accentForeground: Primitive.dynamic(light: 0xFFFFFF, dark: 0x0F172A),
+        accentSoft: Primitive.dynamic(light: 0x264488, lightAlpha: 0.10, dark: 0x7AB0FF, darkAlpha: 0.15),
+        success: Primitive.dynamic(light: 0x264488, dark: 0x7AB0FF),
+        successSoft: Primitive.dynamic(light: 0x264488, lightAlpha: 0.10, dark: 0x7AB0FF, darkAlpha: 0.15),
+        warning: Primitive.dynamic(light: 0xA64B12, dark: 0xF5B951),
+        warningSoft: Primitive.dynamic(light: 0xFDF2E4, lightAlpha: 0.92, dark: 0xF5B951, darkAlpha: 0.16),
+        escapeReadyAccent: Primitive.dynamic(light: 0x9A4010, dark: 0xF7B06B),
+        escapeReadySoft: Primitive.dynamic(light: 0xFDF2E4, lightAlpha: 0.94, dark: 0xEA8538, darkAlpha: 0.22),
+        escapeStampFill: Primitive.dynamic(light: 0xDCD7CB, dark: 0x314066),
+        escapeStampText: Primitive.dynamic(light: 0x3D3A33, dark: 0xE4ECF9),
+        emptyStampBorder: Primitive.dynamic(light: 0xD5CFC2, dark: 0xC7D8FF, darkAlpha: 0.18),
+        danger: Primitive.dynamic(light: 0xB42323, dark: 0xF47B7B),
 
         mascotGold: Primitive.hex(0xE8B64C),
         mascotGoldShadow: Primitive.hex(0xB38322),
-        mascotShackle: Primitive.hex(0x9BA9C0),
+        mascotShackle: Primitive.dynamic(light: 0x868B94, dark: 0x9BA9C0),
         mascotMouth: Primitive.hex(0x4D2615),
 
-        primaryButtonBackground: Primitive.hex(0xF3F6FC),
-        primaryButtonForeground: Primitive.hex(0x0F172A),
+        primaryButtonBackground: Primitive.dynamic(light: 0x1B1A17, dark: 0xF3F6FC),
+        primaryButtonForeground: Primitive.dynamic(light: 0xFAF8F3, dark: 0x0F172A),
         primaryButtonRadius: 28,
         primaryButtonMinHeight: 56,
         secondaryButtonMinHeight: 50,
@@ -208,9 +182,116 @@ struct AppTheme: Equatable, Sendable {
         minTouchTarget: 44
     )
 
+    /// Pro Light Theme: Soft Sage Washi Paper & Forest Ink.
+    static let sagePaper = AppTheme(
+        id: .sagePaper,
+        preferredColorScheme: .light,
+        swatchTop: Primitive.hex(0xECF2EC),
+        swatchBottom: Primitive.hex(0xE0E9E0),
+        swatchDarkTop: Primitive.hex(0xECF2EC),
+        swatchDarkBottom: Primitive.hex(0xE0E9E0),
+        swatchButton: Primitive.hex(0x17241D),
+
+        lockBackgroundTop: Primitive.hex(0xECF2EC),
+        lockBackgroundBottom: Primitive.hex(0xE0E9E0),
+        lockSurface: Primitive.hex(0xFFFFFF, alpha: 0.95),
+        lockSurfaceOpaque: Primitive.hex(0xFFFFFF),
+        lockSurfaceBorder: Primitive.hex(0x17241D, alpha: 0.09),
+        lockInk: Primitive.hex(0x17241D),
+        lockSecondaryText: Primitive.hex(0x485B50),
+        lockMutedText: Primitive.hex(0x566A5E),
+        lockRingTrack: Primitive.hex(0x17241D, alpha: 0.10),
+        lockRingFill: Primitive.hex(0x1E6044),
+
+        accent: Primitive.hex(0x1E6044),
+        accentText: Primitive.hex(0x195239),
+        accentForeground: Primitive.hex(0xFFFFFF),
+        accentSoft: Primitive.hex(0x1E6044, alpha: 0.11),
+        success: Primitive.hex(0x1E6044),
+        successSoft: Primitive.hex(0x1E6044, alpha: 0.11),
+        warning: Primitive.hex(0x9F4D12),
+        warningSoft: Primitive.hex(0xFDF3E4, alpha: 0.94),
+        escapeReadyAccent: Primitive.hex(0x93420D),
+        escapeReadySoft: Primitive.hex(0xFDF3E4, alpha: 0.95),
+        escapeStampFill: Primitive.hex(0xD3DFD5),
+        escapeStampText: Primitive.hex(0x2E4036),
+        emptyStampBorder: Primitive.hex(0xC5D4C8),
+        danger: Primitive.hex(0xB32828),
+
+        mascotGold: Primitive.hex(0xE8B64C),
+        mascotGoldShadow: Primitive.hex(0xB38322),
+        mascotShackle: Primitive.hex(0x7F8D86),
+        mascotMouth: Primitive.hex(0x4D2615),
+
+        primaryButtonBackground: Primitive.hex(0x17241D),
+        primaryButtonForeground: Primitive.hex(0xF7FAF7),
+        primaryButtonRadius: 28,
+        primaryButtonMinHeight: 56,
+        secondaryButtonMinHeight: 50,
+        cardRadius: 24,
+        cardPadding: 20,
+        cardBorderWidth: 1,
+        stampRadius: 13,
+        minTouchTarget: 44
+    )
+
+    /// Pro Light Theme: Warm Natural Linen & Terracotta Ink.
+    static let warmLinen = AppTheme(
+        id: .warmLinen,
+        preferredColorScheme: .light,
+        swatchTop: Primitive.hex(0xF6EFE6),
+        swatchBottom: Primitive.hex(0xECE1D4),
+        swatchDarkTop: Primitive.hex(0xF6EFE6),
+        swatchDarkBottom: Primitive.hex(0xECE1D4),
+        swatchButton: Primitive.hex(0x241B16),
+
+        lockBackgroundTop: Primitive.hex(0xF6EFE6),
+        lockBackgroundBottom: Primitive.hex(0xECE1D4),
+        lockSurface: Primitive.hex(0xFFFDF9, alpha: 0.96),
+        lockSurfaceOpaque: Primitive.hex(0xFFFDF9),
+        lockSurfaceBorder: Primitive.hex(0x241B16, alpha: 0.09),
+        lockInk: Primitive.hex(0x241B16),
+        lockSecondaryText: Primitive.hex(0x5E4E45),
+        lockMutedText: Primitive.hex(0x736157),
+        lockRingTrack: Primitive.hex(0x241B16, alpha: 0.10),
+        lockRingFill: Primitive.hex(0xA84320),
+
+        accent: Primitive.hex(0xA84320),
+        accentText: Primitive.hex(0x933818),
+        accentForeground: Primitive.hex(0xFFFFFF),
+        accentSoft: Primitive.hex(0xA84320, alpha: 0.11),
+        success: Primitive.hex(0xA84320),
+        successSoft: Primitive.hex(0xA84320, alpha: 0.11),
+        warning: Primitive.hex(0x9A530E),
+        warningSoft: Primitive.hex(0xFDF1DF, alpha: 0.94),
+        escapeReadyAccent: Primitive.hex(0x8D490A),
+        escapeReadySoft: Primitive.hex(0xFDF1DF, alpha: 0.95),
+        escapeStampFill: Primitive.hex(0xE3D6C7),
+        escapeStampText: Primitive.hex(0x47382F),
+        emptyStampBorder: Primitive.hex(0xD8C9B8),
+        danger: Primitive.hex(0xB32626),
+
+        mascotGold: Primitive.hex(0xE8B64C),
+        mascotGoldShadow: Primitive.hex(0xB38322),
+        mascotShackle: Primitive.hex(0x8E837B),
+        mascotMouth: Primitive.hex(0x4D2615),
+
+        primaryButtonBackground: Primitive.hex(0x241B16),
+        primaryButtonForeground: Primitive.hex(0xFCF8F3),
+        primaryButtonRadius: 28,
+        primaryButtonMinHeight: 56,
+        secondaryButtonMinHeight: 50,
+        cardRadius: 24,
+        cardPadding: 20,
+        cardBorderWidth: 1,
+        stampRadius: 13,
+        minTouchTarget: 44
+    )
+
+    /// Pro Dark Theme: Warm Obsidian Charcoal & Brushed Brass.
     static let charcoal = AppTheme(
         id: .charcoal,
-        usesDarkChrome: true,
+        preferredColorScheme: .dark,
         swatchTop: Primitive.hex(0x191715),
         swatchBottom: Primitive.hex(0x221F1C),
         swatchDarkTop: Primitive.hex(0x191715),
@@ -260,9 +341,10 @@ struct AppTheme: Equatable, Sendable {
         minTouchTarget: 44
     )
 
+    /// Pro Dark Theme: Schoolhouse Slate Green & Chalk Mint.
     static let chalkboard = AppTheme(
         id: .chalkboard,
-        usesDarkChrome: true,
+        preferredColorScheme: .dark,
         swatchTop: Primitive.hex(0x12261F),
         swatchBottom: Primitive.hex(0x183229),
         swatchDarkTop: Primitive.hex(0x12261F),

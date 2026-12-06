@@ -9,7 +9,8 @@ struct MainTabView: View {
     @State private var didPlayColdLaunch = false
 
     private var themeID: AppThemeID {
-        AppThemeID(rawValue: selectedThemeRaw) ?? .coolLight
+        let resolved = AppThemeID.resolve(rawValue: selectedThemeRaw)
+        return (resolved.isPro && !model.isProUnlocked) ? .coolLight : resolved
     }
 
     private var theme: AppTheme {
@@ -18,10 +19,11 @@ struct MainTabView: View {
 
     private var themeBinding: Binding<AppThemeID> {
         Binding(
-            get: { AppThemeID(rawValue: selectedThemeRaw) ?? .coolLight },
+            get: { themeID },
             set: { newID in
-                selectedThemeRaw = newID.rawValue
-                syncThemeToAppGroup(newID, reloadExtensions: true)
+                let target: AppThemeID = (newID.isPro && !model.isProUnlocked) ? .coolLight : newID
+                selectedThemeRaw = target.rawValue
+                syncThemeToAppGroup(target, reloadExtensions: true)
             }
         )
     }
@@ -111,10 +113,16 @@ struct MainTabView: View {
             }
         }
         .environment(\.appTheme, theme)
-        .preferredColorScheme(theme.usesDarkChrome ? .dark : nil)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: selectedThemeRaw)
-        .onChange(of: selectedThemeRaw) { _, newRaw in
-            syncThemeToAppGroup(AppThemeID(rawValue: newRaw) ?? .coolLight, reloadExtensions: true)
+        .preferredColorScheme(theme.preferredColorScheme)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: themeID)
+        .onChange(of: selectedThemeRaw) { _, _ in
+            syncThemeToAppGroup(themeID, reloadExtensions: true)
+        }
+        .onChange(of: model.isProUnlocked) { _, unlocked in
+            if !unlocked && AppThemeID.resolve(rawValue: selectedThemeRaw).isPro {
+                selectedThemeRaw = AppThemeID.coolLight.rawValue
+                syncThemeToAppGroup(.coolLight, reloadExtensions: true)
+            }
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
