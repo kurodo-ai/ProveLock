@@ -50,27 +50,27 @@ struct HistoryView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 24)
                     } else {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("日ごとの記録")
-                                .font(.headline)
-                                .foregroundStyle(theme.lockInk)
-                                .padding(.horizontal, 4)
+                        VStack(alignment: .leading, spacing: 14) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text("日ごとの記録")
+                                    .font(.headline)
+                                    .foregroundStyle(theme.lockInk)
+                                Spacer()
+                                Text("\(model.records.count)日分")
+                                    .font(.caption.weight(.medium).monospacedDigit())
+                                    .foregroundStyle(theme.lockMutedText)
+                            }
+                            .padding(.horizontal, 4)
 
-                            SurfaceCard {
-                                LazyVStack(alignment: .leading, spacing: 0) {
-                                    ForEach(Array(model.records.enumerated()), id: \.element.day) { index, record in
-                                        if index > 0 {
-                                            Divider()
-                                                .overlay(theme.lockSurfaceBorder)
-                                                .padding(.vertical, 14)
-                                        }
-                                        TodoHistoryDayCard(
-                                            record: record,
-                                            todoTitles: model.todoTitleMap,
-                                            isHighlighted: selectedDayID == record.day.value
-                                        )
-                                        .id(record.day.value)
-                                    }
+                            LazyVStack(alignment: .leading, spacing: 20) {
+                                ForEach(model.records, id: \.day) { record in
+                                    TodoHistoryDayCard(
+                                        record: record,
+                                        todayDayKey: model.todayDayKey,
+                                        todoTitles: model.todoTitleMap,
+                                        isHighlighted: selectedDayID == record.day.value
+                                    )
+                                    .id(record.day.value)
                                 }
                             }
                         }
@@ -588,10 +588,15 @@ private struct TodoStreakAndStampCard: View {
 private struct TodoHistoryDayCard: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isExpanded = false
 
     let record: TodoDayRecord
     let isHighlighted: Bool
+    private let relativeBadge: String?
+    private let isTodayRecord: Bool
+    private let formattedDate: String
     private let escapes: Int
     private let achievedCount: Int
     private let ratio: Double
@@ -609,9 +614,35 @@ private struct TodoHistoryDayCard: View {
         let timestamp: Date
     }
 
-    init(record: TodoDayRecord, todoTitles: [UUID: String], isHighlighted: Bool = false) {
+    init(
+        record: TodoDayRecord,
+        todayDayKey: DayKey,
+        todoTitles: [UUID: String],
+        isHighlighted: Bool = false
+    ) {
         self.record = record
         self.isHighlighted = isHighlighted
+
+        let calendar = Calendar.autoupdatingCurrent
+        let isToday = record.day == todayDayKey
+        self.isTodayRecord = isToday
+        if isToday {
+            self.relativeBadge = "今日"
+        } else if let todayStart = todayDayKey.startOfDay(in: calendar),
+                  let yesterday = calendar.date(byAdding: .day, value: -1, to: todayStart),
+                  DayKey(yesterday, calendar: calendar) == record.day {
+            self.relativeBadge = "昨日"
+        } else {
+            self.relativeBadge = nil
+        }
+
+        // Include year automatically when the record is from a different calendar year
+        let todayYear = String(todayDayKey.value.prefix(4))
+        let recordYear = String(record.day.value.prefix(4))
+        self.formattedDate = recordYear != todayYear
+            ? "\(recordYear)年\(Fmt.day(record.day))"
+            : Fmt.day(record.day)
+
         var itemEscapes = 0
         var escapedItems = 0
         var rows: [BreakdownRow] = []
@@ -719,40 +750,44 @@ private struct TodoHistoryDayCard: View {
     var body: some View {
         let rows = breakdownRows
         let visibleRows = isExpanded ? rows : Array(rows.prefix(3))
+        let sheetShape = RoundedRectangle(cornerRadius: 18, style: .continuous)
 
-        VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .center) {
-                    Text(Fmt.day(record.day))
-                        .font(.headline)
-                        .foregroundStyle(theme.lockInk)
-                    Spacer()
-                    StatusPill(
-                        title: isAllClean ? "全クリア" : "\(achievedCount) / \(record.totalScheduledCount) 達成",
-                        foreground: isAllClean ? theme.accentText : theme.lockSecondaryText,
-                        background: isAllClean ? theme.accentSoft : theme.lockBackgroundTop.opacity(0.7)
-                    )
-                }
+        VStack(alignment: .leading, spacing: 8) {
+            // Open date section header on the atmospheric canvas so every day is unmistakable at a glance
+            dayHeader
+                .padding(.horizontal, 4)
 
-                ProgressView(value: ratio)
-                    .tint(isAllClean ? theme.accent : theme.warning)
+            // Compact inset sheet strictly for that single day's bar & items
+            VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Capsule()
+                        .fill(theme.lockRingTrack)
+                        .overlay(alignment: .leading) {
+                            Capsule()
+                                .fill(isAllClean ? theme.accent : (ratio > 0 ? theme.accent.opacity(0.8) : theme.warning))
+                                .scaleEffect(x: ratio > 0 ? max(0.03, ratio) : 0, y: 1, anchor: .leading)
+                        }
+                        .clipShape(Capsule())
+                        .frame(height: 5)
+                        .accessibilityHidden(true)
 
-                HStack(spacing: 16) {
-                    Text("達成: \(achievedCount)件")
-                    if escapes > 0 {
-                        Text("やめる: \(escapes)回")
+                    if escapes > 0 || record.dayEscapedAt != nil {
+                        HStack(spacing: 12) {
+                            if escapes > 0 {
+                                Label("やめる \(escapes)回", systemImage: "minus.circle")
+                                    .foregroundStyle(theme.warning)
+                            }
+                            if record.dayEscapedAt != nil {
+                                Text("一括解除あり")
+                                    .foregroundStyle(theme.warning)
+                            }
+                        }
+                        .font(.caption.weight(.medium).monospacedDigit())
                     }
-                    if record.dayEscapedAt != nil {
-                        Text("一括解除あり")
-                            .foregroundStyle(theme.warning)
-                    }
                 }
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(theme.lockSecondaryText)
 
                 if !rows.isEmpty {
-                    Divider().overlay(theme.lockSurfaceBorder)
-
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 9) {
                         ForEach(visibleRows) { row in
                             HStack(spacing: 8) {
                                 Image(systemName: row.icon)
@@ -764,9 +799,9 @@ private struct TodoHistoryDayCard: View {
                                     .frame(width: 14)
 
                                 Text(row.title)
-                                    .font(.footnote.weight(.medium))
+                                    .font(.subheadline.weight(.medium))
                                     .foregroundStyle(theme.lockInk)
-                                    .lineLimit(1)
+                                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
 
                                 Spacer(minLength: 6)
 
@@ -793,29 +828,91 @@ private struct TodoHistoryDayCard: View {
                                 }
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(theme.accentText)
-                                .padding(.top, 2)
                                 .frame(minHeight: theme.minTouchTarget)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                         }
                     }
+                } else {
+                    Text("達成 \(achievedCount) / \(record.totalScheduledCount)件")
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(theme.lockSecondaryText)
                 }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                sheetShape.fill(
+                    isHighlighted
+                        ? theme.surfaceFill(reduceTransparency: reduceTransparency)
+                        : theme.surfaceFill(reduceTransparency: reduceTransparency)
+                )
+            )
+            .overlay(
+                sheetShape.fill(isHighlighted ? theme.accentSoft.opacity(0.32) : .clear)
+                    .allowsHitTesting(false)
+            )
+            .overlay(
+                sheetShape.strokeBorder(
+                    isHighlighted ? theme.accent : theme.lockSurfaceBorder,
+                    lineWidth: isHighlighted ? 1.5 : 1
+                )
+            )
         }
-        .padding(isHighlighted ? 10 : 0)
-        .background(
-            isHighlighted
-                ? RoundedRectangle(cornerRadius: 14, style: .continuous).fill(theme.accentSoft.opacity(0.5))
-                : nil
-        )
         .onChange(of: isHighlighted) { _, highlighted in
             if highlighted && breakdownRows.count > 3 {
                 isExpanded = true
             }
         }
     }
-}
 
+    @ViewBuilder
+    private var dayHeader: some View {
+        let titleGroup = HStack(alignment: .center, spacing: 6) {
+            if let relativeBadge {
+                Text(relativeBadge)
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(isTodayRecord ? theme.accentForeground : theme.lockSecondaryText)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(
+                        isTodayRecord ? theme.accent : theme.lockSurfaceBorder.opacity(1.8),
+                        in: Capsule()
+                    )
+            }
+            Text(formattedDate)
+                .font(.subheadline.weight(.bold).monospacedDigit())
+                .foregroundStyle(isHighlighted ? theme.accentText : theme.lockInk)
+        }
+
+        let statusBadge = Group {
+            if isAllClean {
+                Label("全クリア", systemImage: "checkmark.seal.fill")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(theme.accentText)
+            } else {
+                Text("\(achievedCount) / \(record.totalScheduledCount) 達成")
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(theme.lockSecondaryText)
+            }
+        }
+
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+                titleGroup
+                statusBadge
+            }
+        } else {
+            HStack(alignment: .center, spacing: 8) {
+                titleGroup
+                Spacer(minLength: 8)
+                statusBadge
+            }
+        }
+    }
+}
 
 // MARK: - Editorial Achievement Share Card Sheet
 
