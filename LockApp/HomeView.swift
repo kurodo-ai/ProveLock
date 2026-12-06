@@ -128,7 +128,10 @@ struct HomeView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 28)
             }
-            .background(LockAtmosphereBackground())
+            .background(
+                LockAtmosphereBackground(mode: homeAtmosphereMode)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: homeAtmosphereMode)
+            )
             .navigationTitle("今日")
             .navigationBarTitleDisplayMode(dynamicTypeSize.isAccessibilitySize ? .inline : .large)
             .toolbar {
@@ -226,6 +229,19 @@ struct HomeView: View {
         }
     }
 
+    private var homeAtmosphereMode: AtmosphereMode {
+        switch model.snapshot.overallState {
+        case .locked, .timerRunning:
+            return .locked
+        case .escapeWaiting:
+            return .escapeWaiting
+        case .unlocked:
+            return model.dayOutcome.isAllCleanClear ? .allClear : .standard
+        case .notYetLocked, .notScheduled:
+            return .standard
+        }
+    }
+
     // MARK: - Status Hero Card
 
     @ViewBuilder
@@ -285,8 +301,8 @@ struct HomeView: View {
     private func activeLockContent(isTimer: Bool, isEscape: Bool, until: Date?) -> some View {
         let active = model.activeTodoSnapshot
         let pillTitle = isEscape ? "3分待ち中" : (isTimer ? "タイマー計測中" : "ロック中")
-        let pillFg = isEscape ? theme.warning : (isTimer ? theme.accentText : theme.danger)
-        let pillBg = isEscape ? theme.warningSoft : (isTimer ? theme.accentSoft : theme.danger.opacity(0.14))
+        let pillFg = isEscape ? theme.warningForeground : (isTimer ? theme.accentForeground : theme.dangerForeground)
+        let pillBg = isEscape ? theme.warning : (isTimer ? theme.accent : theme.danger)
         let startMeta: String? = active.map { snap in
             if case let .plain(until) = snap.item.proof {
                 return "\(Fmt.paddedTime(snap.item.startTime))〜\(Fmt.paddedTime(until))"
@@ -396,8 +412,8 @@ struct HomeView: View {
                             .accessibilityHidden(true)
 
                         Circle()
-                            .strokeBorder(theme.mascotGold.opacity(0.24), lineWidth: 1)
-                            .frame(width: 140, height: 140)
+                            .strokeBorder(theme.mascotGold.opacity(0.42), lineWidth: 1.5)
+                            .frame(width: 142, height: 142)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
 

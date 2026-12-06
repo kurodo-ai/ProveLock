@@ -446,7 +446,7 @@ struct SettingsView: View {
                         SettingsRowLabel(
                             title: "ブロックするアプリと権限",
                             systemImage: "apps.iphone",
-                            tone: model.isScreenTimeSetupIncomplete ? .warning : .accent
+                            tone: model.isScreenTimeSetupIncomplete ? .warning : .solid
                         )
                         Spacer(minLength: 8)
                         Text(model.screenTimeSettingsStatusLabel)
@@ -465,7 +465,7 @@ struct SettingsView: View {
                         SettingsRowLabel(
                             title: "アンスト・時刻変更防止",
                             systemImage: "shield.lefthalf.filled",
-                            tone: model.strictProtectionMode == .off ? .muted : .accent
+                            tone: model.strictProtectionMode == .off ? .muted : .solid
                         )
                         Spacer(minLength: 8)
                         Text(model.strictProtectionMode.title)
@@ -486,7 +486,8 @@ struct SettingsView: View {
                     HStack(spacing: 8) {
                         SettingsRowLabel(
                             title: "ウィジェットをホーム・ロック画面に追加",
-                            systemImage: "rectangle.grid.2x2.fill"
+                            systemImage: "rectangle.grid.2x2.fill",
+                            tone: .solid
                         )
                         Spacer(minLength: 8)
                         Text("手順を見る")
@@ -959,6 +960,7 @@ private struct ProThemePreviewSheet: View {
 // MARK: - Theme-Harmonized Settings Row Icon Label
 
 enum SettingsRowIconTone {
+    case solid
     case accent
     case warning
     case muted
@@ -973,16 +975,18 @@ struct SettingsRowLabel: View {
 
     private var iconForeground: Color {
         switch tone {
+        case .solid: return theme.primaryButtonForeground
         case .accent: return theme.accentText
-        case .warning: return theme.warning
+        case .warning: return theme.warningForeground
         case .muted: return theme.lockSecondaryText
         }
     }
 
     private var iconBackground: Color {
         switch tone {
+        case .solid: return theme.primaryButtonBackground
         case .accent: return theme.accentSoft
-        case .warning: return theme.warningSoft
+        case .warning: return theme.warning
         case .muted: return theme.lockRingTrack
         }
     }

@@ -3,16 +3,63 @@ import SwiftUI
 
 // MARK: - Backgrounds
 
-/// Atmospheric gradient used during active lock, pre-lock, rules, history, and settings.
+enum AtmosphereMode: Equatable {
+    case standard
+    case locked
+    case escapeWaiting
+    case allClear
+}
+
+/// Atmospheric gradient with optional state canopy so active lock vs. ALL CLEAR
+/// carry unmistakably different visual tension on the Home stage.
 struct LockAtmosphereBackground: View {
+    var mode: AtmosphereMode = .standard
     @Environment(\.appTheme) private var theme
 
     var body: some View {
-        LinearGradient(
-            colors: [theme.lockBackgroundTop, theme.lockBackgroundBottom],
-            startPoint: .top,
-            endPoint: .bottom
-        )
+        ZStack(alignment: .top) {
+            LinearGradient(
+                colors: [theme.lockBackgroundTop, theme.lockBackgroundBottom],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+
+            switch mode {
+            case .standard:
+                EmptyView()
+            case .locked:
+                // Focused top-stage tension wash: anchors the locked hero visually
+                LinearGradient(
+                    colors: [
+                        theme.danger.opacity(0.14),
+                        theme.mascotGold.opacity(0.08),
+                        .clear
+                    ],
+                    startPoint: .top,
+                    endPoint: UnitPoint(x: 0.5, y: 0.52)
+                )
+            case .escapeWaiting:
+                LinearGradient(
+                    colors: [
+                        theme.warning.opacity(0.18),
+                        theme.warning.opacity(0.05),
+                        .clear
+                    ],
+                    startPoint: .top,
+                    endPoint: UnitPoint(x: 0.5, y: 0.50)
+                )
+            case .allClear:
+                LinearGradient(
+                    colors: [
+                        theme.accent.opacity(0.16),
+                        theme.accent.opacity(0.04),
+                        .clear
+                    ],
+                    startPoint: .top,
+                    endPoint: UnitPoint(x: 0.5, y: 0.48)
+                )
+            }
+        }
         .ignoresSafeArea()
     }
 }
@@ -58,6 +105,12 @@ struct AppPrimaryButtonStyle: ButtonStyle {
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity, minHeight: theme.primaryButtonMinHeight)
             .background(theme.primaryButtonBackground, in: shape)
+            .shadow(
+                color: isEnabled ? theme.primaryButtonBackground.opacity(configuration.isPressed ? 0.10 : 0.24) : .clear,
+                radius: configuration.isPressed ? 4 : 10,
+                x: 0,
+                y: configuration.isPressed ? 2 : 5
+            )
             .scaleEffect(!reduceMotion && configuration.isPressed ? 0.985 : 1.0)
             .opacity(isEnabled ? (configuration.isPressed ? 0.86 : 1.0) : 0.42)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)

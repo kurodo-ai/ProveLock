@@ -58,11 +58,11 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
                 return ShieldPalette(
                     isDynamic: false,
                     blurStyle: .systemMaterialLight,
-                    background: uiColor(0xECF2EC, alpha: 0.95),
+                    background: uiColor(0xE6EFE7, alpha: 0.95),
                     ink: uiColor(0x17241D),
-                    secondaryInk: uiColor(0x485B50),
-                    primaryButtonBackground: uiColor(0x17241D),
-                    primaryButtonForeground: uiColor(0xF7FAF7),
+                    secondaryInk: uiColor(0x43564B),
+                    primaryButtonBackground: uiColor(0x1A5C3F),
+                    primaryButtonForeground: uiColor(0xFFFFFF),
                     emblemLight: emblem,
                     emblemDark: emblem
                 )
@@ -83,11 +83,11 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
                 return ShieldPalette(
                     isDynamic: false,
                     blurStyle: .systemMaterialLight,
-                    background: uiColor(0xF6EFE6, alpha: 0.95),
+                    background: uiColor(0xF2E8DC, alpha: 0.95),
                     ink: uiColor(0x241B16),
-                    secondaryInk: uiColor(0x5E4E45),
-                    primaryButtonBackground: uiColor(0x241B16),
-                    primaryButtonForeground: uiColor(0xFCF8F3),
+                    secondaryInk: uiColor(0x57483F),
+                    primaryButtonBackground: uiColor(0xA63D1A),
+                    primaryButtonForeground: uiColor(0xFFFFFF),
                     emblemLight: emblem,
                     emblemDark: emblem
                 )
@@ -108,10 +108,10 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
                 return ShieldPalette(
                     isDynamic: false,
                     blurStyle: .systemMaterialDark,
-                    background: uiColor(0x191715, alpha: 0.94),
+                    background: uiColor(0x141210, alpha: 0.94),
                     ink: uiColor(0xF6F2EA),
-                    secondaryInk: uiColor(0xB8B0A4),
-                    primaryButtonBackground: uiColor(0xF5EFE4),
+                    secondaryInk: uiColor(0xBDB5A8),
+                    primaryButtonBackground: uiColor(0xE8B64C),
                     primaryButtonForeground: uiColor(0x191715),
                     emblemLight: emblem,
                     emblemDark: emblem
@@ -133,11 +133,11 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
                 return ShieldPalette(
                     isDynamic: false,
                     blurStyle: .systemMaterialDark,
-                    background: uiColor(0x12261F, alpha: 0.94),
+                    background: uiColor(0x0E201A, alpha: 0.94),
                     ink: uiColor(0xF4F5EE),
-                    secondaryInk: uiColor(0xAEC7BC),
-                    primaryButtonBackground: uiColor(0xF6F1E5),
-                    primaryButtonForeground: uiColor(0x12261F),
+                    secondaryInk: uiColor(0xB2CBC0),
+                    primaryButtonBackground: uiColor(0x6CC99E),
+                    primaryButtonForeground: uiColor(0x0C1D16),
                     emblemLight: emblem,
                     emblemDark: emblem
                 )
@@ -170,11 +170,11 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
                 return ShieldPalette(
                     isDynamic: true,
                     blurStyle: .systemMaterial,
-                    background: dynamicColor(light: 0xF3F0E8, lightAlpha: 0.94, dark: 0x0F172A, darkAlpha: 0.94),
+                    background: dynamicColor(light: 0xEFECE2, lightAlpha: 0.94, dark: 0x0C1324, darkAlpha: 0.94),
                     ink: dynamicColor(light: 0x1B1A17, dark: 0xF3F6FC),
-                    secondaryInk: dynamicColor(light: 0x524F48, dark: 0xA8B7D4),
-                    primaryButtonBackground: dynamicColor(light: 0x1B1A17, dark: 0xF3F6FC),
-                    primaryButtonForeground: dynamicColor(light: 0xFAF8F3, dark: 0x0F172A),
+                    secondaryInk: dynamicColor(light: 0x4E4B44, dark: 0xAEC0DE),
+                    primaryButtonBackground: dynamicColor(light: 0x1F3B7A, dark: 0x7AB0FF),
+                    primaryButtonForeground: dynamicColor(light: 0xFFFFFF, dark: 0x0B1324),
                     emblemLight: lightEmblem,
                     emblemDark: darkEmblem
                 )

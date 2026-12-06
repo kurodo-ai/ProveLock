@@ -361,9 +361,8 @@ struct RulesView: View {
             return Fmt.paddedTime(item.startTime)
         }()
 
-        let metaLine: String = {
+        let detailMetaLine: String = {
             var parts = [
-                timeLabel,
                 Fmt.schedule(item.schedule, today: model.todayDayKey),
                 Fmt.proof(item.proof)
             ]
@@ -384,32 +383,37 @@ struct RulesView: View {
             HStack(spacing: 12) {
                 Image(systemName: proofBadgeSymbol(item.proof))
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(item.isEnabled ? theme.accentText : theme.lockMutedText)
+                    .foregroundStyle(item.isEnabled ? theme.primaryButtonForeground : theme.lockMutedText)
                     .frame(width: 36, height: 36)
                     .background(
-                        item.isEnabled ? theme.accentSoft : theme.lockBackgroundTop.opacity(0.65),
-                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        item.isEnabled ? theme.primaryButtonBackground : theme.lockRingTrack,
+                        in: RoundedRectangle(cornerRadius: 11, style: .continuous)
                     )
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         Text(item.title)
-                            .font(.body.weight(.medium))
+                            .font(.body.weight(item.isEnabled ? .semibold : .medium))
                             .foregroundStyle(item.isEnabled ? theme.lockInk : theme.lockSecondaryText)
                             .fixedSize(horizontal: false, vertical: true)
                         if !item.isEnabled {
                             StatusPill(
                                 title: "オフ",
                                 foreground: theme.lockSecondaryText,
-                                background: theme.lockBackgroundTop.opacity(0.7)
+                                background: theme.lockRingTrack
                             )
                         }
                     }
-                    Text(metaLine)
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(theme.lockSecondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(timeLabel)
+                            .font(.caption.weight(.bold).monospacedDigit())
+                            .foregroundStyle(item.isEnabled ? theme.accentText : theme.lockMutedText)
+                        Text("· \(detailMetaLine)")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(theme.lockSecondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 Spacer(minLength: 6)
                 Image(systemName: model.isConfigEditBlocked ? "lock.fill" : "chevron.right")
@@ -419,6 +423,7 @@ struct RulesView: View {
             }
             .padding(.vertical, 4)
             .frame(minHeight: theme.minTouchTarget)
+            .opacity(item.isEnabled ? 1.0 : 0.65)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

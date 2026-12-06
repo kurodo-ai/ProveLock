@@ -127,7 +127,7 @@ struct AppSelectionView: View {
                     SettingsRowLabel(
                         title: "認可ステータス",
                         systemImage: authState == .approved ? "checkmark.shield.fill" : "hourglass.circle.fill",
-                        tone: authState == .approved ? .accent : .warning
+                        tone: authState == .approved ? .solid : .warning
                     )
                     Spacer()
                     Text(authState.badgeText)
@@ -185,7 +185,7 @@ struct AppSelectionView: View {
                     SettingsRowLabel(
                         title: "選択中の対象",
                         systemImage: "apps.iphone",
-                        tone: summary.isEmpty ? .warning : .accent
+                        tone: summary.isEmpty ? .warning : .solid
                     )
                     Spacer()
                     Text(summary.shortLabel)
