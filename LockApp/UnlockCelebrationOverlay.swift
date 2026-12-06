@@ -32,7 +32,7 @@ struct DailyLockGauge: View {
 
     private var statusText: String {
         if usedDayEscape {
-            return "やめるで解除済み"
+            return "リタイアで解除済み"
         } else if isAllClean {
             return "全ロック解除済み"
         } else if remaining == 0 {
@@ -46,7 +46,7 @@ struct DailyLockGauge: View {
 
     private var counterText: String {
         if clampedEscaped > 0 {
-            return "\(clampedCompleted) / \(clampedTotal) 達成 · やめる \(clampedEscaped)"
+            return "\(clampedCompleted) / \(clampedTotal) 達成 · リタイア \(clampedEscaped)"
         }
         return "\(clampedCompleted) / \(clampedTotal) 達成"
     }
@@ -129,7 +129,7 @@ struct DailyLockGauge: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             clampedEscaped > 0
-                ? "今日の達成状況、\(clampedTotal)件中\(clampedCompleted)件達成、\(clampedEscaped)件やめる、\(statusText)"
+                ? "今日の達成状況、\(clampedTotal)件中\(clampedCompleted)件達成、\(clampedEscaped)件リタイア、\(statusText)"
                 : "今日の達成状況、\(clampedTotal)件中\(clampedCompleted)件達成、\(statusText)"
         )
     }

@@ -65,7 +65,7 @@ struct StartQuickFocusShortcutIntent: AppIntent {
         let cfg = try coordinator.config()
         if cfg.mode == .allDaily {
             if (try coordinator.todayRecord())?.dayEscapedAt != nil {
-                return .result(dialog: "今日は一括クリアを非常解除済みのため即ロックできません。")
+                return .result(dialog: "今日は一括クリアをリタイア済みのため即ロックできません。")
             }
         }
 
@@ -126,7 +126,7 @@ struct CheckProveLockStatusIntent: AppIntent {
             }
             return .result(dialog: "現在ロック中です。達成は\(achieved)/\(total)件です。")
         case .escapeWaiting:
-            return .result(dialog: "現在は3分間の解除待機中です。達成は\(achieved)/\(total)件です。")
+            return .result(dialog: "現在はリタイア解除の3分待ち中です。達成は\(achieved)/\(total)件です。")
         case .unlocked:
             if achieved == total {
                 return .result(dialog: "今日のTo-Do（\(total)件）はすべてクリア済みです。")

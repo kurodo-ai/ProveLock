@@ -192,7 +192,7 @@ struct RuleEditorView: View {
     }
 
     private var navigationTitleText: String {
-        isEditing ? "ルールを編集" : "ルールを追加"
+        isEditing ? "予定を編集" : "予定を追加"
     }
 
     private var isVaguePhotoTitle: Bool {
@@ -559,7 +559,7 @@ struct RuleEditorView: View {
 
     private var apiKeyMissingBanner: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("AI判定用のAPIキーが未設定のため、今は写真判定が使えません。", systemImage: "exclamationmark.triangle.fill")
+            Label("現在、写真AI判定は一時停止中です（タイマー解除は利用できます）。", systemImage: "exclamationmark.triangle.fill")
                 .font(.caption.weight(.medium))
                 .foregroundStyle(theme.warning)
                 .fixedSize(horizontal: false, vertical: true)
@@ -842,7 +842,7 @@ struct RuleEditorView: View {
     private func editControlsCard(existing: TodoItem) -> some View {
         VStack(spacing: 12) {
             SurfaceCard {
-                Toggle("このルールを有効にする", isOn: $isEnabled)
+                Toggle("この予定を有効にする", isOn: $isEnabled)
                     .tint(theme.accent)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(theme.lockInk)
@@ -854,7 +854,7 @@ struct RuleEditorView: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "trash")
-                    Text("このルールを削除")
+                    Text("この予定を削除")
                         .fontWeight(.semibold)
                 }
                 .font(.subheadline)
@@ -1005,7 +1005,7 @@ struct RuleEditorView: View {
             if !hintTrimmed.isEmpty {
                 return "\(dayLabel) \(startText) → 「\(hintTrimmed)」を撮影で解除"
             }
-            return "\(dayLabel) \(startText) → 写真をAIがOKで解除"
+            return "\(dayLabel) \(startText) → 写真のAI確認で解除"
         }
     }
 
@@ -1192,7 +1192,7 @@ struct RuleEditorView: View {
         var trimmed = Self.sanitizeTitleInput(title).trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
             if case let .plain(until) = proof {
-                trimmed = "時間ブロック（\(Fmt.paddedTime(until))まで）"
+                trimmed = "時間ロック（\(Fmt.paddedTime(until))まで）"
             } else {
                 validationError = "やることを入力してください。"
                 focusedField = .title

@@ -137,7 +137,7 @@ private struct SettingsProtectionSection: View {
             } label: {
                 HStack(spacing: 8) {
                     SettingsRowLabel(
-                        title: "アンスト・時刻変更防止",
+                        title: "アプリ削除・時刻変更を防止",
                         systemImage: "shield.lefthalf.filled",
                         tone: model.strictProtectionMode == .off ? .muted : .solid
                     )
@@ -396,12 +396,12 @@ private struct SettingsPrivacySection: View {
 
             HStack {
                 SettingsRowLabel(
-                    title: "初回の写真説明",
+                    title: "撮影前のプライバシー同意",
                     systemImage: "hand.raised.fill",
                     tone: .muted
                 )
                 Spacer()
-                Text(model.hasPhotoConsent ? "確認済み" : "未確認")
+                Text(model.hasPhotoConsent ? "同意済み" : "未同意")
                     .font(.subheadline)
                     .foregroundStyle(theme.lockSecondaryText)
             }
@@ -409,7 +409,7 @@ private struct SettingsPrivacySection: View {
 
             if model.hasPhotoConsent {
                 InsetRowDivider()
-                SettingsActionRow(title: "次回の写真証明で説明を再表示", systemImage: "arrow.counterclockwise") {
+                SettingsActionRow(title: "次回の撮影前に同意画面を再表示", systemImage: "arrow.counterclockwise") {
                     Haptics.selection()
                     model.hasPhotoConsent = false
                 }
@@ -439,7 +439,7 @@ private struct SettingsDeveloperSection: View {
                 InsetRowDivider()
 
                 Toggle(isOn: $model.developerInstantEscape) {
-                    SettingsRowLabel(title: "非常解除の3分待ちをスキップ", systemImage: "bolt.fill", tone: .muted)
+                    SettingsRowLabel(title: "リタイアの3分待ちをスキップ", systemImage: "bolt.fill", tone: .muted)
                 }
                 .tint(theme.accent)
                 .insetSectionRow(verticalPadding: 8)
@@ -1345,11 +1345,11 @@ private struct StrictProtectionSettingsView: View {
                             .font(.title2.weight(.semibold))
                             .foregroundStyle(theme.accentText)
                             .accessibilityHidden(true)
-                        Text("抜け道ガード")
+                        Text("アプリ削除・時刻変更を防止")
                             .font(.title2.weight(.bold))
                             .foregroundStyle(theme.lockInk)
                     }
-                    Text("オンの間、iOS の Screen Time 機能で「アプリ削除」と「日付と時刻の手動変更」を制限します。")
+                    Text("オンの間、iOS のスクリーンタイム機能で「アプリ削除」と「日付と時刻の手動変更」を制限します。")
                         .font(.subheadline)
                         .foregroundStyle(theme.lockSecondaryText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1383,7 +1383,7 @@ private struct StrictProtectionSettingsView: View {
                             .foregroundStyle(theme.warning)
                             .padding(.top, 1)
                             .accessibilityHidden(true)
-                        Text("この機能を有効にするには、先に「ブロックするアプリと権限」で Screen Time を許可してください。")
+                        Text("この機能を有効にするには、先に「ブロックするアプリと権限」でスクリーンタイムを許可してください。")
                             .font(.footnote.weight(.medium))
                             .foregroundStyle(theme.lockInk)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1453,7 +1453,7 @@ private struct StrictProtectionSettingsView: View {
             .padding(.bottom, 28)
         }
         .background(LockAtmosphereBackground())
-        .navigationTitle("アンスト・時刻変更防止")
+        .navigationTitle("アプリ削除・時刻変更を防止")
         .navigationBarTitleDisplayMode(.inline)
         .onReceive(ticker) { tick in
             if model.strictWeakenReadyAt != nil {

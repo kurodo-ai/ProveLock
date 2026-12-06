@@ -931,7 +931,7 @@ struct OnboardingView: View {
                                 Spacer()
                             }
 
-                            Text("選んだアプリやカテゴリは、ProveLock のロック中に自動でシールドされます。あとから設定画面でも変更できます。")
+                            Text("選んだアプリやカテゴリは、ProveLock のロック中に自動でブロックされます。あとから設定画面でも変更できます。")
                                 .font(.caption)
                                 .foregroundStyle(theme.lockSecondaryText)
                                 .fixedSize(horizontal: false, vertical: true)

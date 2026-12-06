@@ -493,7 +493,7 @@ struct HomeView: View {
                             let title = model.config.mode == .allDaily ? "今日のすべてのTo-Do" : active.item.title
                             escapeTarget = EscapeTarget(todoId: targetId, title: title)
                         } label: {
-                            Text(isTimer ? "タイマーを中断してやめる（3分待ち）" : "今日はやめる（3分待ち）")
+                            Text(isTimer ? "タイマーを中断してリタイア（3分待ち）" : "リタイアする（3分待ち）")
                                 .font(.footnote.weight(.medium))
                                 .foregroundStyle(mutedInk)
                                 .multilineTextAlignment(.center)
@@ -707,31 +707,31 @@ struct HomeView: View {
             pillTitle = "ALL CLEAR"
             pillFg = theme.accentText
             pillBg = theme.accentSoft
-            headline = model.onboardingUserName.map { "\($0)、今日は全クリア" } ?? "今日のTo-Doを全クリア"
+            headline = model.onboardingUserName.map { "\($0)さん、今日は全クリア" } ?? "今日のTo-Doを全クリア"
             subline = "ロック解除済み。自由にアプリを使えます。"
         } else if usedDayEscape {
-            pillTitle = "やめるで解除"
+            pillTitle = "リタイアで解除"
             pillFg = theme.warning
             pillBg = theme.warningSoft
-            headline = "3分待ちでロックを解除中"
-            subline = "\(Fmt.time(until)) まで解除中。明日からまた再挑戦しよう。"
+            headline = "リタイア（3分待ち）で解除中"
+            subline = "\(Fmt.time(until)) まで解除中です。明日からまた再挑戦しましょう。"
         } else if allFinished && escapedCount > 0 {
-            pillTitle = achievedCount == 0 ? "やめるで解除" : "今日の予定終了"
+            pillTitle = achievedCount == 0 ? "リタイアで解除" : "今日の予定終了"
             pillFg = theme.warning
             pillBg = theme.warningSoft
             headline = achievedCount == 0
-                ? "今日は見送って解除中"
-                : "達成 \(achievedCount)件 · やめる \(escapedCount)件"
+                ? "今日はリタイアで解除中"
+                : "達成 \(achievedCount)件 · リタイア \(escapedCount)件"
             subline = achievedCount == 0
-                ? "3分待ちでロックを解除済み。明日からまた積み上げよう。"
-                : "今日のロックは解除済み。次は全件クリアを目指そう。"
+                ? "リタイアでロックを解除済みです。明日からまた積み上げましょう。"
+                : "今日のロックは解除済みです。次は全件クリアを目指しましょう。"
         } else {
             pillTitle = "解除中"
             pillFg = theme.accentText
             pillBg = theme.accentSoft
             headline = "次は \(Fmt.time(until)) にロック"
             subline = hasUpcomingProvableItem
-                ? "\(Fmt.roughRemaining(until.timeIntervalSince(now))) · 下のリストから前倒し証明OK"
+                ? "\(Fmt.roughRemaining(until.timeIntervalSince(now))) · 開始前でも先にクリアOK"
                 : "\(Fmt.roughRemaining(until.timeIntervalSince(now))) · 時間になると自動でロック"
         }
 
@@ -805,7 +805,7 @@ struct HomeView: View {
     private func notYetLockedContent(startsAt: Date) -> some View {
         let rem = max(0, startsAt.timeIntervalSince(now))
         let waitSubline = hasUpcomingProvableItem
-            ? "\(Fmt.roughRemaining(rem)) · 前倒し証明OK"
+            ? "\(Fmt.roughRemaining(rem)) · 開始前でも先にクリアOK"
             : "\(Fmt.roughRemaining(rem)) · 時間になると自動でロック"
         return VStack(spacing: 14) {
             heroStageHeader(
@@ -861,7 +861,7 @@ struct HomeView: View {
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(ink)
                 Spacer(minLength: 6)
-                Text("目標なし · 即ロック")
+                Text("証明なし · 時間で自動解除")
                     .font(.caption)
                     .foregroundStyle(secondaryInk)
             }
@@ -1057,9 +1057,9 @@ struct HomeView: View {
         let peakRange = model.onboardingPeakRangeLabel
         let greetingTitle: String = {
             if let name = model.onboardingUserName {
-                return "\(name)、まずは1回試そう"
+                return "\(name)さん、まずは1回試しましょう"
             }
-            return "まずは1回集中しよう"
+            return "まずは1回集中しましょう"
         }()
 
         let firstQuickPreset = model.availableQuickLockPresets(now: now).first
@@ -1100,7 +1100,7 @@ struct HomeView: View {
                     Haptics.selection()
                     editorMode = .createPlainBlock
                 } label: {
-                    WideLabel(title: "時間ブロックだけ設定", systemImage: "clock.fill")
+                    WideLabel(title: "時間ロックだけ設定", systemImage: "clock.fill")
                 }
                 .buttonStyle(AppSecondaryButtonStyle())
             }
@@ -1135,7 +1135,7 @@ struct HomeView: View {
                         .font(.subheadline.weight(.bold).monospacedDigit())
                         .foregroundStyle(ink)
 
-                    Text("スマホを触りやすい時間帯を、目標なしで毎日自動でブロックします。")
+                    Text("スマホを触りやすい時間帯を、証明なしで毎日自動でブロックします。")
                         .font(.caption)
                         .foregroundStyle(secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1495,7 +1495,7 @@ struct HomeView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(AppTactileButtonStyle(scale: 0.985))
-                .accessibilityHint("ダブルタップしてルールを編集")
+                .accessibilityHint("ダブルタップして予定を編集")
             } else {
                 rowBody
             }
@@ -1506,7 +1506,7 @@ struct HomeView: View {
                     Haptics.selection()
                     editorMode = .edit(itemSnap.item)
                 } label: {
-                    Label("ルールを編集", systemImage: "pencil")
+                    Label("予定を編集", systemImage: "pencil")
                 }
             }
         }
@@ -1537,7 +1537,7 @@ struct HomeView: View {
         case .locked, .plainActive: return "ロック中"
         case .timerRunning: return "計測中"
         case .escapeWaiting: return "3分待ち"
-        case let .completed(_, method): return method == .escape ? "やめる" : "証明済"
+        case let .completed(_, method): return method == .escape ? "リタイア" : "証明済"
         case .plainFinished: return "完了"
         case .upcoming: return nil
         }

@@ -278,7 +278,7 @@ private struct TodoStreakAndStampCard: View {
                         HStack(spacing: 16) {
                             miniStat(value: bestStreak, unit: "日", label: "最高連続")
                             miniStat(value: completedDaysCount, unit: "日", label: "全クリア")
-                            miniStat(value: totalEscapesCount, unit: "回", label: "やめる")
+                            miniStat(value: totalEscapesCount, unit: "回", label: "リタイア")
                         }
                     }
                 } else {
@@ -288,7 +288,7 @@ private struct TodoStreakAndStampCard: View {
                         HStack(spacing: 12) {
                             miniStat(value: bestStreak, unit: "日", label: "最高連続")
                             miniStat(value: completedDaysCount, unit: "日", label: "全クリア")
-                            miniStat(value: totalEscapesCount, unit: "回", label: "やめる")
+                            miniStat(value: totalEscapesCount, unit: "回", label: "リタイア")
                         }
                     }
                 }
@@ -441,7 +441,7 @@ private struct TodoStreakAndStampCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("スタンプの凡例：チェックは全クリア、マイナスはやめるあり、色付きは進行中、枠線のみは記録なし")
+        .accessibilityLabel("スタンプの凡例：チェックは全クリア、マイナスはリタイアあり、色付きは進行中、枠線のみは記録なし")
     }
 
     @ViewBuilder
@@ -456,7 +456,7 @@ private struct TodoStreakAndStampCard: View {
                     .foregroundStyle(theme.accentForeground)
             }
         }
-        legendItem(label: "やめるあり") {
+        legendItem(label: "リタイアあり") {
             ZStack {
                 RoundedRectangle(cornerRadius: 4, style: .continuous)
                     .fill(theme.escapeStampFill)
@@ -583,7 +583,7 @@ private struct TodoStreakAndStampCard: View {
     private func stampAccessibility(_ state: StampState) -> String {
         switch state {
         case .proved: return "全クリア"
-        case .escaped: return "やめるあり"
+        case .escaped: return "リタイアあり"
         case .inProgress: return "進行中"
         case .empty: return "記録なし"
         }
@@ -687,7 +687,7 @@ private struct TodoHistoryDayCard: View {
                     rows.append(BreakdownRow(
                         id: progress.todoId,
                         title: title,
-                        statusLabel: "やめる",
+                        statusLabel: "リタイア",
                         icon: "minus.circle.fill",
                         isPositive: false,
                         isWarning: true,
@@ -710,7 +710,7 @@ private struct TodoHistoryDayCard: View {
                 rows.append(BreakdownRow(
                     id: progress.todoId,
                     title: title,
-                    statusLabel: "やめる \(progress.escapeCount)回",
+                    statusLabel: "リタイア \(progress.escapeCount)回",
                     icon: "minus.circle.fill",
                     isPositive: false,
                     isWarning: true,
@@ -779,11 +779,11 @@ private struct TodoHistoryDayCard: View {
                     if escapes > 0 || record.dayEscapedAt != nil {
                         HStack(spacing: 12) {
                             if escapes > 0 {
-                                Label("やめる \(escapes)回", systemImage: "minus.circle")
+                                Label("リタイア \(escapes)回", systemImage: "minus.circle")
                                     .foregroundStyle(theme.warning)
                             }
                             if record.dayEscapedAt != nil {
-                                Text("一括解除あり")
+                                Text("一括リタイアあり")
                                     .foregroundStyle(theme.warning)
                             }
                         }

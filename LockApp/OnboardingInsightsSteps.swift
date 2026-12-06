@@ -186,7 +186,7 @@ extension OnboardingView {
                     }
 
                     if diag.isPreviewData {
-                        Text("※プレビュー診断（Screen Time 承認後に実測値へ自動切替）")
+                        Text("※プレビュー診断（スクリーンタイム許可後に実測値へ自動切替）")
                             .font(.caption2)
                             .foregroundStyle(theme.lockMutedText)
                             .multilineTextAlignment(.center)
@@ -338,7 +338,7 @@ extension OnboardingView {
                     }
 
                     if diag.isPreviewData {
-                        Text("※プレビュー診断（Screen Time 承認後に実測値へ自動切替）")
+                        Text("※プレビュー診断（スクリーンタイム許可後に実測値へ自動切替）")
                             .font(.caption2)
                             .foregroundStyle(theme.lockMutedText)
                             .multilineTextAlignment(.center)

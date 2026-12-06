@@ -205,7 +205,7 @@ struct RulesView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     todayCountHero
                     HStack(spacing: 18) {
-                        overviewMiniStat(value: "\(enabledItemsCount)件", label: "有効ルール", emphasize: false)
+                        overviewMiniStat(value: "\(enabledItemsCount)件", label: "有効な予定", emphasize: false)
                         overviewMiniStat(value: timingValue, label: timingLabel, emphasize: true)
                     }
                 }
@@ -214,7 +214,7 @@ struct RulesView: View {
                     todayCountHero
                     Spacer(minLength: 8)
                     HStack(spacing: 16) {
-                        overviewMiniStat(value: "\(enabledItemsCount)件", label: "有効ルール", emphasize: false)
+                        overviewMiniStat(value: "\(enabledItemsCount)件", label: "有効な予定", emphasize: false)
                         overviewMiniStat(value: timingValue, label: timingLabel, emphasize: true)
                     }
                 }
@@ -375,8 +375,8 @@ struct RulesView: View {
                     }
 
                     Text(model.config.mode == .allDaily
-                         ? "指定時刻からロックし、今日の全To-Doを証明すると解除されます。"
-                         : "各To-Doの開始時刻ごとにロックし、証明すると次のTo-Doまで解除されます。")
+                         ? "指定時刻にまとめてロックし、今日の全予定をクリアすると解除されます（各予定の個別時刻は使いません）。"
+                         : "各予定の開始時刻ごとにロックし、クリアすると次の予定まで解除されます。")
                         .font(.caption)
                         .foregroundStyle(theme.lockSecondaryText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -385,7 +385,7 @@ struct RulesView: View {
             .padding(14)
         } footer: {
             if model.isConfigEditBlocked {
-                Label("ロック中は既存ルールの編集・削除とモード切替ができません（新規追加は可能です）。", systemImage: "lock.shield.fill")
+                Label("ロック中は既存の予定の編集・削除とロック方式の変更ができません（新規追加は可能です）。", systemImage: "lock.shield.fill")
                     .font(.caption)
                     .foregroundStyle(theme.warning)
             } else if model.isLockActive && model.developerEditWhileLocked {
@@ -509,7 +509,7 @@ struct RulesView: View {
                             Text("今日だけのTo-Doを追加")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(theme.lockInk)
-                            Text("単発の予定や今日の集中ブロック")
+                            Text("単発の予定や今日の時間ロック")
                                 .font(.caption)
                                 .foregroundStyle(theme.lockSecondaryText)
                         }
@@ -615,7 +615,7 @@ struct RulesView: View {
             Button {
                 Haptics.selection()
                 if model.isConfigEditBlocked {
-                    model.guardNotice = "ロック中は既存ルールを編集できません。"
+                    model.guardNotice = "ロック中は既存の予定を編集できません。"
                 } else {
                     editorMode = .edit(item)
                 }

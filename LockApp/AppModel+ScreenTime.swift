@@ -149,7 +149,7 @@ extension AppModel {
 
         if config.mode == .allDaily {
             if (try? coordinator.todayRecord())?.dayEscapedAt != nil {
-                guardNotice = "今日は一括クリアを非常解除済みのため即ロックできません。明日または時間帯別モードで利用できます。"
+                guardNotice = "今日は一括クリアをリタイア済みのため即ロックできません。明日または時間帯別モードで利用できます。"
                 return false
             }
         }
@@ -227,7 +227,7 @@ extension AppModel {
             let until = now.addingTimeInterval(seconds)
             Notifications.scheduleLocal(
                 id: "strict-weaken-ready",
-                title: "常時アンスト防止の変更が確定できます",
+                title: "保護設定の変更が確定できます",
                 at: until,
                 userInfo: [Notifications.UserInfoKey.route: Notifications.RouteValue.home]
             )

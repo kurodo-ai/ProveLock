@@ -50,7 +50,7 @@ struct EscapeView: View {
                 }
             }
             .background(LockAtmosphereBackground())
-            .navigationTitle("今日はやめる")
+            .navigationTitle("リタイア（3分待ち）")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -121,7 +121,7 @@ struct EscapeView: View {
                             .foregroundStyle(theme.lockSecondaryText)
                             .multilineTextAlignment(.center)
                     } else {
-                        Text("どうしても難しい日やAIの誤判定が起きたときは、3分間待ってから解除できます。使った回数は記録に残ります。")
+                        Text("どうしても難しい日やAIの誤判定が起きたときは、3分間待ってからリタイアで解除できます。リタイア回数は記録に残ります。")
                             .font(.subheadline)
                             .foregroundStyle(theme.lockSecondaryText)
                             .multilineTextAlignment(.center)
@@ -174,7 +174,7 @@ struct EscapeView: View {
                             now = Date()
                             _ = model.requestEscape(todoId: todoId)
                         } label: {
-                            WideLabel(title: "非常解除を開始する（DEBUG: 0秒）")
+                            WideLabel(title: "リタイアを開始する（DEBUG: 0秒）")
                         }
                         .buttonStyle(AppSecondaryButtonStyle())
                     } else {
@@ -183,7 +183,7 @@ struct EscapeView: View {
                             now = Date()
                             _ = model.requestEscape(todoId: todoId)
                         } label: {
-                            WideLabel(title: "3分待ちをはじめる")
+                            WideLabel(title: "リタイアの3分待ちを始める")
                         }
                         .buttonStyle(AppPrimaryButtonStyle())
                     }

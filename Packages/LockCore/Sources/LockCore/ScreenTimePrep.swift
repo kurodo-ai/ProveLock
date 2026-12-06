@@ -302,7 +302,7 @@ public extension TodoLockEngine {
             ? min(1.0, max(0.0, Double(snap.completedCount) / Double(snap.totalCount)))
             : nil
 
-        let openCue = "\n下のボタン後に届く通知をタップして開けます。"
+        let openCue = "\n下のボタンを押して、上に届く通知をタップすると開けます。"
 
         if case let .escapeWaiting(overallUntil) = snap.overallState {
             let escItem = snap.mode == .perTodo
@@ -324,8 +324,8 @@ public extension TodoLockEngine {
             let label = escItem?.item.title ?? (snap.mode == .allDaily ? "今日のすべてのTo-Do" : active?.item.title ?? "今日のロック")
             return ShieldPresentationModel(
                 title: "3分待ち中",
-                subtitle: "\(targetPrefix)「\(label)」非常解除まで\(remainingText)。\n証明に戻ることもできます。\(openCue)",
-                notificationBody: "「\(label)」の非常解除まで\(remainingText)です。タップして確認します。",
+                subtitle: "\(targetPrefix)「\(label)」リタイア解除まで\(remainingText)。\n証明に戻ることもできます。\(openCue)",
+                notificationBody: "「\(label)」のリタイア解除まで\(remainingText)です。タップして確認します。",
                 primaryButtonLabel: "待機状況を見る",
                 secondaryButtonLabel: "閉じる",
                 primaryAction: .openEscape(todoId: escItem?.id),
@@ -350,7 +350,7 @@ public extension TodoLockEngine {
         switch active.item.proof {
         case .photo:
             return ShieldPresentationModel(
-                title: "「\(active.item.title)」を証明しよう",
+                title: "「\(active.item.title)」を証明しましょう",
                 subtitle: "\(targetPrefix)写真で証明すると解除されます\(countSuffix)。\(openCue)",
                 notificationBody: "タップして「\(active.item.title)」の写真を撮影します。",
                 primaryButtonLabel: "写真で証明する",

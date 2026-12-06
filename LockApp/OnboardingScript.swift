@@ -210,7 +210,7 @@ enum OnboardingBlockMethod: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .photoAI: return "写真AI証明"
         case .timer: return "タイマー証明"
-        case .plainBlock: return "時間ブロック"
+        case .plainBlock: return "時間ロック"
         }
     }
 

@@ -184,7 +184,7 @@ struct PhotoProofView: View {
                     Haptics.selection()
                     model.hasPhotoConsent = true
                 } label: {
-                    WideLabel(title: model.isAPIKeyConfigured ? "同意して進む" : "APIキー未設定のため撮影不可")
+                    WideLabel(title: model.isAPIKeyConfigured ? "同意して進む" : "写真AI判定は一時停止中")
                 }
                 .buttonStyle(AppPrimaryButtonStyle())
                 .disabled(!model.isAPIKeyConfigured)
@@ -309,8 +309,8 @@ struct PhotoProofView: View {
                                     .fixedSize(horizontal: false, vertical: true)
                                 Text(
                                     model.isConfigEditBlocked
-                                        ? "取り組んだモノをわかりやすく撮ってください（解除後にルール編集で「写真に写すもの」を設定すると次回から確実です）。"
-                                        : "取り組んだモノをわかりやすく撮るか、ルール編集で「写真に写すもの」を設定すると確実です。"
+                                        ? "取り組んだモノをわかりやすく撮ってください（解除後に予定の編集で「写真に写すもの」を設定すると次回から確実です）。"
+                                        : "取り組んだモノをわかりやすく撮るか、予定の編集で「写真に写すもの」を設定すると確実です。"
                                 )
                                     .font(.caption)
                                     .foregroundStyle(theme.lockSecondaryText)
@@ -749,7 +749,7 @@ struct PhotoProofView: View {
                     showingCamera = true
                 } label: {
                     WideLabel(
-                        title: model.isAPIKeyConfigured ? "カメラを起動して撮影する" : "APIキー未設定のため撮影不可",
+                        title: model.isAPIKeyConfigured ? "カメラを起動して撮影する" : "写真AI判定は一時停止中",
                         systemImage: "camera.fill"
                     )
                 }
@@ -774,7 +774,7 @@ struct PhotoProofView: View {
                     Haptics.selection()
                     showingEscape = true
                 } label: {
-                    Text("AI判定がうまくいかない場合（3分待ちで解除）")
+                    Text("AI判定がうまくいかない場合（リタイア・3分待ち）")
                         .font(.footnote.weight(.medium))
                         .foregroundStyle(theme.lockMutedText)
                         .multilineTextAlignment(.center)
@@ -803,7 +803,7 @@ struct PhotoProofView: View {
             return
         case let .dailyLimitReached(limit):
             Haptics.warning()
-            errorMessage = "今日のAI写真判定の上限（\(limit)回）に達しました。3分待ちで解除するか、明日またお試しください。"
+            errorMessage = "今日のAI写真判定の上限（\(limit)回）に達しました。リタイア（3分待ち）で解除するか、明日またお試しください。"
             return
         }
 
@@ -912,7 +912,7 @@ struct PhotoProofView: View {
                     if remainingProofs > 0 {
                         announcement = "証明クリア。残り\(remainingProofs)件の証明が残っています"
                     } else if hasActivePlain {
-                        announcement = "証明クリア。時間ブロック終了までロック中です"
+                        announcement = "証明クリア。時間ロック終了までロック中です"
                     } else {
                         announcement = "証明クリア"
                     }
@@ -925,13 +925,13 @@ struct PhotoProofView: View {
                 Haptics.rejected()
             }
         } catch JudgeError.network {
-            errorMessage = "通信できませんでした。電波を確認して再度お試しください（弾かれ回数には加算されません）。"
+            errorMessage = "通信できませんでした。電波を確認して再度お試しください（本日の判定回数にはカウントされません）。"
         } catch JudgeError.timeout {
             errorMessage = "判定がタイムアウトしました。少し待ってから再度お試しください。"
         } catch LockError.notAllowed {
             errorMessage = "日付が変わったか、To-Doの内容が変更されたため送信を中止しました。"
         } catch {
-            errorMessage = "AI判定の応答を処理できませんでした。撮り直すか3分待ちをご利用ください。"
+            errorMessage = "AI判定の応答を処理できませんでした。撮り直すかリタイア（3分待ち）をご利用ください。"
         }
     }
 }

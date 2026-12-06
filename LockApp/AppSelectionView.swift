@@ -128,7 +128,7 @@ struct AppSelectionView: View {
                                 Text("ロック中はブロック対象を変更できません")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(theme.lockInk)
-                                Text("すべての証明を完了するか、3分待ちの非常解除が終わるまで変更できません。")
+                                Text("すべての証明を完了するか、リタイア（3分待ち）が終わるまで変更できません。")
                                     .font(.footnote)
                                     .foregroundStyle(theme.lockSecondaryText)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -139,14 +139,14 @@ struct AppSelectionView: View {
                 }
 
                 InsetSection(
-                    title: "スクリーンタイム認可",
+                    title: "スクリーンタイムの許可",
                     footer: authState == .denied
                         ? "iPhone の「設定」→「スクリーンタイム」から ProveLock へのアクセスを許可してください。"
                         : nil
                 ) {
                     HStack {
                         SettingsRowLabel(
-                            title: "認可ステータス",
+                            title: "許可の状態",
                             systemImage: authState == .approved ? "checkmark.shield.fill" : "hourglass.circle.fill",
                             tone: authState == .approved ? .solid : .warning
                         )
@@ -205,7 +205,7 @@ struct AppSelectionView: View {
                     title: "ブロック対象",
                     footer: isSelectionEditLocked
                         ? "ロック解除後にブロック対象アプリを変更できます。"
-                        : "選んだ SNS・動画アプリやカテゴリは、ProveLock のロック中に自動でシールドされます。ブロック画面から1タップで証明へ戻るには通知もオンにしてください。"
+                        : "選んだ SNS・動画アプリやカテゴリは、ProveLock のロック中に自動でブロックされます。ブロック画面から1タップで証明へ戻るには通知もオンにしてください。"
                 ) {
                     let summary = currentSummary
                     HStack {
@@ -417,7 +417,7 @@ struct AppSelectionView: View {
                 Notifications.requestAuthorizationIfNeeded()
                 try? ScreenTimeBlocker(store: selectionStore).scheduleTodos(config: model.config)
                 model.refresh()
-                statusMessage = "スクリーンタイムの認可が完了しました。続けてブロック対象アプリを選んでください。"
+                statusMessage = "スクリーンタイムが許可されました。続けてブロック対象アプリを選んでください。"
             } else if authState == .denied {
                 model.refreshScreenTimeStatus()
                 statusMessage = "スクリーンタイムが許可されませんでした。iPhone の「設定」から許可できます。"

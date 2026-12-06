@@ -95,7 +95,7 @@ enum Fmt {
         switch proof {
         case .photo: return "写真で証明"
         case let .timer(minutes): return "タイマー \(minutes)分"
-        case let .plain(until): return "普通のブロック（\(time(until))まで）"
+        case let .plain(until): return "時間ロック（\(time(until))まで）"
         }
     }
 
@@ -110,7 +110,7 @@ enum Fmt {
         switch method {
         case .timer: return "タイマー"
         case .photo: return "写真"
-        case .escape: return "今日はやめる"
+        case .escape: return "リタイア"
         }
     }
 

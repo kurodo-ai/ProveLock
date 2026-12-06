@@ -245,7 +245,7 @@ struct TimerProofView: View {
                         Button {
                             dismiss()
                         } label: {
-                            WideLabel(title: "今日に戻って待つ")
+                            WideLabel(title: "画面を閉じて待つ")
                         }
                         .buttonStyle(AppSecondaryButtonStyle())
                     }
@@ -255,7 +255,7 @@ struct TimerProofView: View {
                             Haptics.selection()
                             showingEscape = true
                         } label: {
-                            Text(timerEndsAt != nil ? "タイマーを中断してやめる（3分待ち）" : "今日はやめる（3分待ち）")
+                            Text(timerEndsAt != nil ? "タイマーを中断してリタイア（3分待ち）" : "リタイアする（3分待ち）")
                                 .font(.footnote.weight(.medium))
                                 .foregroundStyle(theme.lockMutedText)
                                 .multilineTextAlignment(.center)

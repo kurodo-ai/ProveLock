@@ -92,7 +92,7 @@ public enum PreLockReminderPlanner: Sendable {
                     addReminder(
                         at: item.startTime,
                         title: "あと\(leadMinutes)分で集中ロック開始",
-                        body: "「\(item.title)」の時間ブロックが始まります。"
+                        body: "「\(item.title)」の時間ロックが始まります。"
                     )
                 }
 
