@@ -205,7 +205,6 @@ struct RulesView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     todayCountHero
                     HStack(spacing: 18) {
-                        overviewMiniStat(value: "\(enabledItemsCount)件", label: "登録中", emphasize: false)
                         overviewMiniStat(value: timingValue, label: timingLabel, emphasize: true)
                     }
                 }
@@ -214,7 +213,6 @@ struct RulesView: View {
                     todayCountHero
                     Spacer(minLength: 8)
                     HStack(spacing: 16) {
-                        overviewMiniStat(value: "\(enabledItemsCount)件", label: "登録中", emphasize: false)
                         overviewMiniStat(value: timingValue, label: timingLabel, emphasize: true)
                     }
                 }
@@ -226,7 +224,7 @@ struct RulesView: View {
 
     private var todayCountHero: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("今日の予定")
+            Text("今日のロック")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(theme.lockSecondaryText)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -375,8 +373,8 @@ struct RulesView: View {
                     }
 
                     Text(model.config.mode == .allDaily
-                         ? "指定時刻にまとめてロックし、今日の全予定をクリアすると解除されます（各予定の個別時刻は使いません）。"
-                         : "各予定の開始時刻ごとにロックし、クリアすると次の予定まで解除されます。")
+                         ? "指定時刻にまとめてロック → 今日の全部を証明すれば解除（個別の時刻は使いません）。"
+                         : "それぞれの時刻にロック → その1件を証明すれば解除。")
                         .font(.caption)
                         .foregroundStyle(theme.lockSecondaryText)
                         .fixedSize(horizontal: false, vertical: true)

@@ -57,7 +57,7 @@ struct RuleEditorView: View {
 
         var title: String {
             switch self {
-            case .photo: return "写真"
+            case .photo: return "写真AI"
             case .timer: return "タイマー"
             case .plain: return "時間ロック"
             }
@@ -192,12 +192,9 @@ struct RuleEditorView: View {
     }
 
     private var navigationTitleText: String {
-        switch mode {
-        case .createRecurring: return "習慣を追加"
-        case .createOneOff: return "予定を追加"
-        case .createPlainBlock: return "時間ロックを追加"
-        case .edit: return "予定を編集"
-        }
+        if isEditing { return "予定を編集" }
+        if proofSelection == .plain { return "時間ロックを追加" }
+        return isRecurring ? "習慣を追加" : "今日だけの予定を追加"
     }
 
     private var isVaguePhotoTitle: Bool {
@@ -990,27 +987,34 @@ struct RuleEditorView: View {
         let sComps = cal.dateComponents([.hour, .minute], from: startDate)
         let sTime = TimeOfDay(hour: sComps.hour ?? 8, minute: sComps.minute ?? 0)
 
+        let now = Date()
+        let curTotal = cal.component(.hour, from: now) * 60 + cal.component(.minute, from: now)
+        let startTotal = sTime.hour * 60 + sTime.minute
+        let pastSuffix = (!isRecurring && oneOffDay == model.todayDayKey && model.config.mode != .allDaily && startTotal <= curTotal)
+            ? "（開始時刻を過ぎているため、追加するとすぐロックされます）"
+            : ""
+
         switch proofSelection {
         case .plain:
             let eComps = cal.dateComponents([.hour, .minute], from: plainEndDate)
             let eTime = TimeOfDay(hour: eComps.hour ?? 9, minute: eComps.minute ?? 0)
-            return "\(dayLabel) \(Fmt.paddedTime(sTime))〜\(Fmt.paddedTime(eTime)) ロック（自動で解除）"
+            return "\(dayLabel) \(Fmt.paddedTime(sTime))〜\(Fmt.paddedTime(eTime)) 自動ロック（時間になると解除）"
 
         case .timer:
             let startText = model.config.mode == .allDaily
                 ? "\(Fmt.paddedTime(model.config.dailyStartTime))から一括ロック"
-                : "\(Fmt.paddedTime(sTime))からロック"
-            return "\(dayLabel) \(startText) → \(timerMinutes)分タイマーで解除"
+                : "\(Fmt.paddedTime(sTime))から自動ロック"
+            return "\(dayLabel) \(startText) → \(timerMinutes)分タイマーで解除\(pastSuffix)"
 
         case .photo:
             let startText = model.config.mode == .allDaily
                 ? "\(Fmt.paddedTime(model.config.dailyStartTime))から一括ロック"
-                : "\(Fmt.paddedTime(sTime))からロック"
+                : "\(Fmt.paddedTime(sTime))から自動ロック"
             let hintTrimmed = photoHint.trimmingCharacters(in: .whitespacesAndNewlines)
             if !hintTrimmed.isEmpty {
-                return "\(dayLabel) \(startText) → 「\(hintTrimmed)」を撮影で解除"
+                return "\(dayLabel) \(startText) → 「\(hintTrimmed)」を撮影で解除\(pastSuffix)"
             }
-            return "\(dayLabel) \(startText) → 写真のAI確認で解除"
+            return "\(dayLabel) \(startText) → 写真AIで確認して解除\(pastSuffix)"
         }
     }
 

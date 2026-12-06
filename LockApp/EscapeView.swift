@@ -17,13 +17,31 @@ struct EscapeView: View {
     @State private var now = Date()
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
-    private var isPlainBlockTarget: Bool {
-        if let todoId,
-           let snap = model.snapshot.items.first(where: { $0.id == todoId }),
-           case .plain = snap.item.proof {
-            return true
+    private var targetProofKind: ProofKind? {
+        guard let todoId,
+              let snap = model.snapshot.items.first(where: { $0.id == todoId }) else {
+            return nil
         }
+        return snap.item.proof
+    }
+
+    private var isPlainBlockTarget: Bool {
+        if case .plain = targetProofKind { return true }
         return false
+    }
+
+    private var escapeExplanationText: String {
+        let scopeNote = todoId != nil
+            ? "「\(targetTitle)」のロックだけを解除します（ほかの予定のロックはそのままです）。"
+            : "今日のロックをまとめて解除します。"
+        switch targetProofKind {
+        case .plain:
+            return "途中で解除したいときは、3分間待ってからリタイアできます。\(scopeNote)リタイア回数は記録に残ります。"
+        case .timer:
+            return "集中が続かない日や中断したいときは、3分間待ってからリタイアできます。\(scopeNote)リタイア回数は記録に残ります。"
+        case .photo, nil:
+            return "どうしても難しい日やAIの誤判定が起きたときは、3分間待ってからリタイアできます。\(scopeNote)リタイア回数は記録に残ります。"
+        }
     }
 
     private var waitingUntil: Date? {
@@ -132,9 +150,7 @@ struct EscapeView: View {
                             .foregroundStyle(theme.lockSecondaryText)
                             .multilineTextAlignment(.center)
                     } else {
-                        Text(isPlainBlockTarget
-                             ? "途中で解除したいときは、3分間待ってからリタイアで解除できます。リタイア回数は記録に残ります。"
-                             : "どうしても難しい日やAIの誤判定が起きたときは、3分間待ってからリタイアで解除できます。リタイア回数は記録に残ります。")
+                        Text(escapeExplanationText)
                             .font(.subheadline)
                             .foregroundStyle(theme.lockSecondaryText)
                             .multilineTextAlignment(.center)
@@ -164,6 +180,9 @@ struct EscapeView: View {
                     Button {
                         if model.confirmEscape(todoId: todoId) {
                             Haptics.escapeUnlocked()
+                            if todoId != nil && model.isLockActive {
+                                model.guardNotice = "「\(targetTitle)」をリタイアしました（記録に残ります）。ほかの予定はロック中です。"
+                            }
                             dismiss()
                         }
                     } label: {
@@ -201,12 +220,7 @@ struct EscapeView: View {
                         .buttonStyle(AppPrimaryButtonStyle())
                     }
 
-                    Button {
-                        dismiss()
-                    } label: {
-                        WideLabel(title: "今日に戻る")
-                    }
-                    .buttonStyle(AppSecondaryButtonStyle())
+
                 }
             }
         }

@@ -14,6 +14,7 @@ struct HomeView: View {
     @State private var escapeTarget: EscapeTarget?
     @State private var editorMode: RuleEditorView.Mode?
     @State private var showingAppSelection = false
+    @State private var showingStarterConfirmation = false
     @State private var pendingQuickLockMinutes: Int?
     @State private var shouldStartPendingQuickLock = false
     @State private var now = Date()
@@ -204,6 +205,22 @@ struct HomeView: View {
             .sheet(item: $editorMode, onDismiss: { model.refresh() }) { mode in
                 RuleEditorView(mode: mode)
             }
+            .alert("定番3件を登録しますか？", isPresented: $showingStarterConfirmation) {
+                Button("登録して始める") {
+                    Haptics.selection()
+                    model.seedStarterTodos()
+                }
+                Button("キャンセル", role: .cancel) {}
+            } message: {
+                let cal = Calendar.autoupdatingCurrent
+                let curMinutes = cal.component(.hour, from: now) * 60 + cal.component(.minute, from: now)
+                let willLockImmediately = curMinutes >= 7 * 60
+                Text(
+                    willLockImmediately
+                        ? "「07:00 勉強（写真AI）」「18:00 筋トレ 10分（タイマー）」「22:00 読書（写真AI）」を追加します。\n開始時刻を過ぎている予定があるため、登録するとすぐロックがかかります。"
+                        : "「07:00 勉強（写真AI）」「18:00 筋トレ 10分（タイマー）」「22:00 読書（写真AI）」を追加します。開始時刻になると自動でロックがかかります。"
+                )
+            }
             .sheet(isPresented: $showingAppSelection, onDismiss: {
                 model.refresh()
                 let confirmed = shouldStartPendingQuickLock
@@ -310,7 +327,7 @@ struct HomeView: View {
                 return "\(Fmt.paddedTime(snap.item.startTime))〜\(Fmt.paddedTime(until))"
             }
             let start = model.config.mode == .allDaily ? model.config.dailyStartTime : snap.item.startTime
-            return "\(Fmt.paddedTime(start))〜"
+            return "\(Fmt.paddedTime(start))からロック中"
         }
 
         let isA11y = dynamicTypeSize.isAccessibilitySize
@@ -469,6 +486,24 @@ struct HomeView: View {
                         .lineLimit(isA11y ? 1 : nil)
                         .truncationMode(.tail)
                         .fixedSize(horizontal: false, vertical: !isA11y)
+
+                    let otherLockedCount = model.snapshot.items.filter { item in
+                        guard item.id != active.id else { return false }
+                        switch item.state {
+                        case .locked, .timerRunning, .escapeWaiting, .plainActive:
+                            return true
+                        default:
+                            return false
+                        }
+                    }.count
+                    if otherLockedCount > 0 {
+                        StatusPill(
+                            title: "ほか \(otherLockedCount)件もロック中",
+                            foreground: theme.danger,
+                            background: theme.danger.opacity(0.14)
+                        )
+                        .padding(.top, 4)
+                    }
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -1073,9 +1108,6 @@ struct HomeView: View {
 
     private var emptyOrRestContent: some View {
         let isFirstTime = model.config.items.isEmpty
-        let hasOnboarding = model.onboardingProfile != nil
-        let peak = model.onboardingPeakHour
-        let peakRange = model.onboardingPeakRangeLabel
         let greetingTitle: String = {
             if let name = model.onboardingUserName {
                 return "\(name)さん、まずは1回試しましょう"
@@ -1103,17 +1135,17 @@ struct HomeView: View {
 
                 Button {
                     Haptics.selection()
-                    model.seedStarterTodos()
+                    showingStarterConfirmation = true
                 } label: {
-                    WideLabel(title: "定番To-Doで始める（写真・タイマー）", systemImage: "checkmark.shield.fill")
+                    WideLabel(title: "定番セットで始める（3件）", systemImage: "checkmark.shield.fill")
                 }
                 .buttonStyle(AppSecondaryButtonStyle())
             } else {
                 Button {
                     Haptics.selection()
-                    model.seedStarterTodos()
+                    showingStarterConfirmation = true
                 } label: {
-                    WideLabel(title: "定番To-Doで始める（写真・タイマー）", systemImage: "checkmark.shield.fill")
+                    WideLabel(title: "定番セットで始める（3件）", systemImage: "checkmark.shield.fill")
                 }
                 .buttonStyle(AppPrimaryButtonStyle())
 
@@ -1130,7 +1162,7 @@ struct HomeView: View {
                 Haptics.selection()
                 editorMode = .createOneOff(day: model.todayDayKey)
             } label: {
-                Text("自分でTo-Doを1件目から作る")
+                Text("自分で1件目から作る")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(theme.accentText)
                     .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget)
@@ -1139,80 +1171,20 @@ struct HomeView: View {
             .buttonStyle(.plain)
         }
 
-        let detailsView = VStack(alignment: .leading, spacing: 12) {
-            if hasOnboarding {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "clock.badge.checkmark")
-                            .font(.caption.weight(.semibold))
-                        Text("おすすめの集中枠 · \(peak)時台")
-                            .font(.caption.weight(.semibold))
-                        Spacer(minLength: 4)
-                        peakHourMenu(currentPeak: peak)
-                    }
-                    .foregroundStyle(theme.accentText)
+        let detailsView = VStack(alignment: .leading, spacing: 8) {
+            Divider().overlay(border)
 
-                    Text("毎日 \(peakRange) を自動ロック")
-                        .font(.subheadline.weight(.bold).monospacedDigit())
-                        .foregroundStyle(ink)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("定番セットの内容（あとから変更OK）")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(secondaryInk)
 
-                    Text("スマホを触りやすい時間帯を、証明なしで毎日自動でブロックします。")
-                        .font(.caption)
-                        .foregroundStyle(secondaryInk)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    Button {
-                        Haptics.selection()
-                        LockSoundEngine.shared.play(.pinClick)
-                        withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84)) {
-                            _ = model.addPeakHourBlock()
-                        }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: "lock.fill")
-                                .font(.caption.weight(.bold))
-                            Text("この枠を毎日ロックに追加")
-                                .font(.caption.weight(.bold))
-                        }
-                        .foregroundStyle(theme.accentText)
-                        .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget)
-                        .background(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(theme.lockSurface.opacity(0.85))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .strokeBorder(theme.accent.opacity(0.32), lineWidth: 1)
-                                )
-                        )
-                    }
-                    .buttonStyle(AppTactileButtonStyle(scale: 0.97))
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(theme.accentSoft.opacity(0.65))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .strokeBorder(theme.accent.opacity(0.28), lineWidth: 1)
-                        )
-                )
-            } else {
-                Divider().overlay(border)
-
-                // Compact preview of lightweight Day-1 starters
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("定番3件（初日から回せる軽め設定）")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(secondaryInk)
-
-                    starterPreviewRow(time: "07:00", title: "勉強 15分", detail: "毎日 · 写真")
-                    starterPreviewRow(time: "18:00", title: "筋トレ 10分", detail: "平日 · タイマー10分")
-                    starterPreviewRow(time: "22:00", title: "読書 15分", detail: "今日だけ · 写真")
-                }
+                starterPreviewRow(time: "07:00", title: "勉強", detail: "毎日 · 写真AI")
+                starterPreviewRow(time: "18:00", title: "筋トレ 10分", detail: "平日 · タイマー10分")
+                starterPreviewRow(time: "22:00", title: "読書", detail: "今日だけ · 写真AI")
             }
 
-            Text("開始したロックは3分待ちでいつでも中断できます。")
+            Text("開始したロックはリタイア（3分待ち）でいつでもやめられます。")
                 .font(.caption2)
                 .foregroundStyle(mutedInk)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1242,13 +1214,8 @@ struct HomeView: View {
                     }
                 }
 
-                if isA11y {
-                    primaryActionsView
-                    detailsView
-                } else {
-                    detailsView
-                    primaryActionsView
-                }
+                primaryActionsView
+                detailsView
             } else {
                 VStack(spacing: 14) {
                     heroStageHeader(
@@ -1319,7 +1286,7 @@ struct HomeView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "lock.fill")
                             .font(.caption2)
-                        Text(compactModeLabel)
+                        Text("方式：\(compactModeLabel)")
                     }
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(secondaryInk)
@@ -1335,7 +1302,7 @@ struct HomeView: View {
                         model.selectedTab = .schedule
                     } label: {
                         HStack(spacing: 4) {
-                            Text(compactModeLabel)
+                            Text("方式：\(compactModeLabel)")
                             Image(systemName: "chevron.right")
                                 .font(.caption2.weight(.semibold))
                         }

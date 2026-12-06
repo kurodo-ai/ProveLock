@@ -106,7 +106,7 @@ private struct SettingsProtectionSection: View {
     var body: some View {
         InsetSection(
             title: "アプリロック設定",
-            footer: "ロック中に遮断するアプリやカテゴリを選択できます。ウィジェットを置くとロック状況や残り時間を1タップで確認できます。"
+            footer: "ロック中に制限するアプリやカテゴリを選べます。ウィジェットを置くとロック状況や残り時間を1タップで確認できます。"
         ) {
             NavigationLink {
                 AppSelectionView()
@@ -200,7 +200,7 @@ private struct SettingsNotificationSection: View {
         @Bindable var model = model
         InsetSection(
             title: "通知",
-            footer: "タイマーの終了・3分待ちの完了・ブロック画面の「証明を進める」から1タップで戻るために使います。"
+            footer: "タイマーの終了・リタイアの3分待ち完了・ロック画面の「証明を進める」から1タップで戻るために使います。"
         ) {
             Toggle(isOn: $model.preLockReminderEnabled) {
                 SettingsRowLabel(title: "ロック開始5分前に予告通知", systemImage: "clock.badge.exclamationmark.fill")
@@ -431,7 +431,7 @@ private struct SettingsDeveloperSection: View {
         ) {
             Group {
                 Toggle(isOn: $model.developerEditWhileLocked) {
-                    SettingsRowLabel(title: "ロック中でもTo-Doを編集・削除", systemImage: "hammer.fill", tone: .muted)
+                    SettingsRowLabel(title: "ロック中でも予定を編集・削除", systemImage: "hammer.fill", tone: .muted)
                 }
                 .tint(theme.accent)
                 .insetSectionRow(verticalPadding: 8)
@@ -468,7 +468,7 @@ private struct SettingsDeveloperSection: View {
 
                 InsetRowDivider()
 
-                SettingsActionRow(title: "初回インタビューを再生", systemImage: "person.wave.2.fill") {
+                SettingsActionRow(title: "スマホ時間の診断を再生", systemImage: "person.wave.2.fill") {
                     model.presentOnboardingReplay()
                 }
 
@@ -495,7 +495,7 @@ private struct SettingsAboutSection: View {
 
     var body: some View {
         InsetSection(title: "アプリ情報") {
-            SettingsActionRow(title: "初回インタビューをもう一度見る", systemImage: "bubble.left.and.text.bubble.right") {
+            SettingsActionRow(title: "スマホ時間の診断をもう一度見る", systemImage: "bubble.left.and.text.bubble.right") {
                 model.presentOnboardingReplay()
             }
 

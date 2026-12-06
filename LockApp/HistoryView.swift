@@ -145,6 +145,7 @@ private struct StreakStampSummary {
         let weekdaySymbol: String
         let state: StampState
         let isToday: Bool
+        let isFuture: Bool
     }
 
     let proofStreak: Int
@@ -198,7 +199,8 @@ private struct StreakStampSummary {
                 dayNumber: dayNum,
                 weekdaySymbol: Fmt.symbol(weekdayVal),
                 state: stampState(for: map[key.value]),
-                isToday: offset == 0
+                isToday: offset == 0,
+                isFuture: false
             )
         }
         self.recent14Days = builtDays
@@ -236,7 +238,8 @@ private struct StreakStampSummary {
                     dayNumber: dayNum,
                     weekdaySymbol: Fmt.symbol(weekdayVal),
                     state: stateByDayID[key] ?? .empty,
-                    isToday: key == todayID
+                    isToday: key == todayID,
+                    isFuture: date > todayStart
                 )
             )
         }
@@ -551,10 +554,16 @@ private struct TodoStreakAndStampCard: View {
                     .font(.caption2.weight(.semibold).monospacedDigit())
                     .foregroundStyle(theme.accentText)
             case .empty:
-                shape.strokeBorder(theme.emptyStampBorder, lineWidth: 1)
-                Text("\(day.dayNumber)")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(theme.lockMutedText)
+                if day.isFuture {
+                    Text("\(day.dayNumber)")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(theme.lockMutedText.opacity(0.38))
+                } else {
+                    shape.strokeBorder(theme.emptyStampBorder, lineWidth: 1)
+                    Text("\(day.dayNumber)")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(theme.lockMutedText)
+                }
             }
         }
         .aspectRatio(1, contentMode: .fit)
@@ -580,7 +589,7 @@ private struct TodoStreakAndStampCard: View {
             .accessibilityAddTraits(isSelected ? .isSelected : [])
         } else {
             visual
-                .accessibilityLabel("\(day.dayNumber)日、\(stampAccessibility(day.state))")
+                .accessibilityLabel(day.isFuture ? "\(day.dayNumber)日、これからの日付" : "\(day.dayNumber)日、\(stampAccessibility(day.state))")
         }
     }
 
@@ -666,7 +675,7 @@ private struct TodoHistoryDayCard: View {
             if progress.completionMethod == .escape {
                 escapedItems += 1
             }
-            let title = liveById[progress.todoId]?.item.title ?? todoTitles[progress.todoId] ?? "削除済みのTo-Do"
+            let title = liveById[progress.todoId]?.item.title ?? todoTitles[progress.todoId] ?? "削除済みの予定"
             if let completedAt = progress.completedAt {
                 switch progress.completionMethod {
                 case .photo:
@@ -1094,11 +1103,11 @@ private struct ShareProgressCardCanvas: View {
 
             HStack(spacing: 10) {
                 statPill(title: "最高連続", value: "\(summary.bestStreak)日")
-                statPill(title: "累計クリア", value: "\(summary.completedDaysCount)日")
+                statPill(title: "全クリアした日", value: "\(summary.completedDaysCount)日")
                 let rate = summary.recent14TrackedCount > 0
                     ? Int((Double(summary.recent14ClearedCount) / Double(summary.recent14TrackedCount) * 100).rounded())
                     : 0
-                statPill(title: "14日達成率", value: "\(rate)%")
+                statPill(title: "14日全クリア率", value: "\(rate)%")
             }
 
             VStack(alignment: .leading, spacing: 8) {

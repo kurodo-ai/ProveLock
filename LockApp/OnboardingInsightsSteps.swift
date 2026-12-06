@@ -51,7 +51,7 @@ extension OnboardingView {
                     SurfaceCard {
                         VStack(alignment: .leading, spacing: 20) {
                             HStack(alignment: .center) {
-                                Text("推定 vs 実際（1日あたり）")
+                                Text("キミの予想 vs 実際（1日あたり）")
                                     .font(.subheadline.weight(.bold))
                                     .foregroundStyle(theme.lockSecondaryText)
                                 Spacer()
@@ -71,7 +71,7 @@ extension OnboardingView {
                             // Row 1: Self-estimate bar
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack(alignment: .firstTextBaseline) {
-                                    Text("キミの推定")
+                                    Text("キミの予想")
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(theme.lockSecondaryText)
                                     Spacer()
@@ -203,7 +203,7 @@ extension OnboardingView {
                     SurfaceCard {
                         VStack(alignment: .leading, spacing: 20) {
                             HStack(alignment: .center) {
-                                Text("推定 vs 実際（1日あたり）")
+                                Text("キミの予想 vs 実際（1日あたり）")
                                     .font(.subheadline.weight(.bold))
                                     .foregroundStyle(theme.lockSecondaryText)
                                 Spacer()
@@ -223,7 +223,7 @@ extension OnboardingView {
                             // Row 1: Self-estimate bar
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack(alignment: .firstTextBaseline) {
-                                    Text("キミの推定")
+                                    Text("キミの予想")
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(theme.lockSecondaryText)
                                     Spacer()
@@ -528,6 +528,24 @@ extension OnboardingView {
                             .monospacedDigit()
                             .foregroundStyle(theme.lockMutedText)
                             .padding(.leading, 40)
+
+                            HStack(spacing: 12) {
+                                HStack(spacing: 4) {
+                                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                                        .fill(theme.accent)
+                                        .frame(width: 8, height: 8)
+                                    Text("ピーク")
+                                }
+                                HStack(spacing: 4) {
+                                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                                        .fill(theme.mascotGold)
+                                        .frame(width: 8, height: 8)
+                                    Text("使いすぎゾーン")
+                                }
+                            }
+                            .font(.caption2)
+                            .foregroundStyle(theme.lockMutedText)
+                            .padding(.leading, 40)
                         }
                     }
 
@@ -643,6 +661,24 @@ extension OnboardingView {
                             .monospacedDigit()
                             .foregroundStyle(theme.lockMutedText)
                             .padding(.leading, 40)
+
+                            HStack(spacing: 12) {
+                                HStack(spacing: 4) {
+                                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                                        .fill(theme.accent)
+                                        .frame(width: 8, height: 8)
+                                    Text("ピーク")
+                                }
+                                HStack(spacing: 4) {
+                                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                                        .fill(theme.mascotGold)
+                                        .frame(width: 8, height: 8)
+                                    Text("使いすぎゾーン")
+                                }
+                            }
+                            .font(.caption2)
+                            .foregroundStyle(theme.lockMutedText)
+                            .padding(.leading, 40)
                         }
                     }
 
@@ -661,7 +697,7 @@ extension OnboardingView {
                 primaryTapFeedback()
                 advance(to: .lifeProjection)
             } label: {
-                WideLabel(title: "この先の時間を見る")
+                WideLabel(title: "このままだと人生では？")
             }
             .buttonStyle(AppPrimaryButtonStyle())
             .padding(.horizontal, 24)

@@ -492,6 +492,11 @@ struct OnboardingView: View {
                                 .pickerStyle(.wheel)
                                 .frame(height: 132)
                                 .clipped()
+
+                                Text("スマホに使う“残りの人生時間”を計算するために使います")
+                                    .font(.caption2)
+                                    .foregroundStyle(theme.lockMutedText)
+                                    .frame(maxWidth: .infinity, alignment: .center)
                             }
                         }
                     }
@@ -551,19 +556,19 @@ struct OnboardingView: View {
             PadlockMascotView(expression: estimateMascotExpression, size: 124, speechFrame: mascotSpeechFrame)
                 .padding(.bottom, 10)
 
-            // Live mascot reaction positioned above slider so thumb never blocks it
+            TypewriterMascotText(text: OnboardingScript.estimateQuestion(name: currentProfile.displayName), speechFrame: $mascotSpeechFrame)
+                .padding(.horizontal, 28)
+                .padding(.bottom, 10)
+
+            // Live mascot reaction directly below the question and above the slider
             Text("「\(reaction)」")
                 .font(.title3.weight(.bold))
                 .foregroundStyle(theme.accentText)
                 .id(reaction)
                 .transition(.scale(scale: 0.85).combined(with: .opacity))
                 .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.68), value: reaction)
-                .padding(.bottom, 12)
 
-            TypewriterMascotText(text: OnboardingScript.estimateQuestion(name: currentProfile.displayName), speechFrame: $mascotSpeechFrame)
-                .padding(.horizontal, 28)
-
-            Spacer(minLength: 18)
+            Spacer(minLength: 14)
 
             VStack(spacing: 14) {
                 Text(OnboardingScript.estimateHeaderLabel)

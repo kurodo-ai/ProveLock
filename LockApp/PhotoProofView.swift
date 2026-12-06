@@ -189,12 +189,7 @@ struct PhotoProofView: View {
                 .buttonStyle(AppPrimaryButtonStyle())
                 .disabled(!model.isAPIKeyConfigured)
 
-                Button {
-                    dismiss()
-                } label: {
-                    WideLabel(title: "あとで")
-                }
-                .buttonStyle(AppSecondaryButtonStyle())
+
             }
             .padding(20)
         }
@@ -221,7 +216,7 @@ struct PhotoProofView: View {
             return "\(scheduleText) · 証明済み"
         }
         if model.config.mode == .perTodo {
-            return "\(scheduleText) · 承認されるとこのロックを解除"
+            return "\(scheduleText) · AIがOKを出すとこのロックを解除"
         }
         if outcome.unresolvedCount <= 1 {
             return "\(scheduleText) · これを通すと全解除"

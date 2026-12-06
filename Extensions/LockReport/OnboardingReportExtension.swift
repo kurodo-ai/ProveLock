@@ -440,7 +440,7 @@ private struct ReportGapView: View {
                     VStack(alignment: .leading, spacing: 16) {
                         ViewThatFits(in: .horizontal) {
                             HStack(alignment: .center, spacing: 8) {
-                                Text("推定 vs 実際（1日あたり）")
+                                Text("キミの予想 vs 実際（1日あたり）")
                                     .font(.subheadline.weight(.bold))
                                     .foregroundStyle(palette.secondaryText)
                                     .lineLimit(1)
@@ -453,7 +453,7 @@ private struct ReportGapView: View {
                             }
 
                             VStack(alignment: .leading, spacing: 6) {
-                                Text("推定 vs 実際（1日あたり）")
+                                Text("キミの予想 vs 実際（1日あたり）")
                                     .font(.subheadline.weight(.bold))
                                     .foregroundStyle(palette.secondaryText)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -468,7 +468,7 @@ private struct ReportGapView: View {
                         // Estimate bar
                         VStack(alignment: .leading, spacing: 7) {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text("キミの推定")
+                                Text("キミの予想")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(palette.secondaryText)
                                 Spacer(minLength: 6)

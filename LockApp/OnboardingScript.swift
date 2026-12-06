@@ -253,13 +253,13 @@ enum OnboardingBlockMethod: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .photoAI:
             return [
-                MethodFlowNode(id: "lock", icon: "lock.fill", label: "ロック中"),
+                MethodFlowNode(id: "lock", icon: "clock.badge.checkmark", label: "時刻でロック"),
                 MethodFlowNode(id: "cam", icon: "camera.fill", label: "その場で撮影"),
                 MethodFlowNode(id: "unlock", icon: "checkmark.seal.fill", label: "AI判定で解錠")
             ]
         case .timer:
             return [
-                MethodFlowNode(id: "lock", icon: "lock.fill", label: "ロック中"),
+                MethodFlowNode(id: "lock", icon: "clock.badge.checkmark", label: "時刻でロック"),
                 MethodFlowNode(id: "timer", icon: "timer", label: "集中タイマー"),
                 MethodFlowNode(id: "unlock", icon: "lock.open.fill", label: "完走で解錠")
             ]
@@ -288,7 +288,7 @@ enum OnboardingScript {
     static func estimateQuestion(name: String) -> String {
         "\(name)、自分で一日どのくらいスマホ見てると思ってる？"
     }
-    static let estimateHeaderLabel = "推定"
+    static let estimateHeaderLabel = "キミの予想"
 
     static func estimateReaction(hours: Double) -> String {
         if hours <= 2.0 {
@@ -381,19 +381,19 @@ enum OnboardingScript {
 
     static func benchmarkMultiplierText(targetAge: Int, multiples: Double) -> String {
         let formatted = String(format: "%.1f", multiples)
-        return "\(targetAge)歳までの推定スマホ時間 \(formatted)個分"
+        return "\(targetAge)歳までのスマホ時間 \(formatted)回分"
     }
 
     // Step 10: Core Concept ("Goal as Key" + 3 Block Methods)
     static func conceptLine(name: String) -> String {
-        "我慢するだけじゃ続かない。\nだから、\(name)の目標をやり切った証明を、\nスマホを開ける『鍵』にしよう。"
+        "我慢するだけじゃ続かない。\n目標をやり切った証明が、\nスマホを開ける『鍵』になる。"
     }
-    static let blockMethodsSectionTitle = "3つのブロック形式"
+    static let blockMethodsSectionTitle = "3つの解除方法"
     static let blockMethodsSectionSubtitle = "あとからシーンに合わせていつでも使い分けられます"
 
     // Step 11 (Now Step 10 of 10): Direct Slide Down to Lock -> Shackle Zoom In -> Home
     static let readyLine = "じゃあ、早速始めよう"
-    static let slideToLockGuide = "下にスライドしてロック"
+    static let slideToLockGuide = "下にスライドして始める"
 
     // MARK: - Number Formatting Helpers
 

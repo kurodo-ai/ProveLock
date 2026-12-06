@@ -678,7 +678,7 @@ final class AppModel {
         let today = todayDayKey
         let starters: [TodoItem] = [
             TodoItem(
-                title: "勉強 15分",
+                title: "勉強",
                 schedule: .recurring(weekdays: allDays),
                 startTime: TimeOfDay(hour: 7, minute: 0),
                 proof: .photo
@@ -690,7 +690,7 @@ final class AppModel {
                 proof: .timer(minutes: 10)
             ),
             TodoItem(
-                title: "読書 15分",
+                title: "読書",
                 schedule: .oneOff(day: today),
                 startTime: TimeOfDay(hour: 22, minute: 0),
                 proof: .photo

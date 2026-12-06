@@ -213,7 +213,7 @@ struct TimerProofView: View {
                                 .monospacedDigit()
                                 .foregroundStyle(theme.lockInk)
 
-                            Text("アプリを閉じても計測は続きます。")
+                            Text("アプリを閉じても計測は続きます。完了すると通知でお知らせします。")
                                 .font(.footnote)
                                 .foregroundStyle(theme.lockSecondaryText)
                                 .multilineTextAlignment(.center)
@@ -245,7 +245,7 @@ struct TimerProofView: View {
                         Button {
                             dismiss()
                         } label: {
-                            WideLabel(title: "ホームに戻って待つ")
+                            WideLabel(title: "今日タブに戻って待つ（計測は続きます）")
                         }
                         .buttonStyle(AppSecondaryButtonStyle())
                     }
