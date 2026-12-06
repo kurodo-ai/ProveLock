@@ -132,8 +132,7 @@ struct TimerProofView: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityValue("\(Int(round(timerProgress * 100)))パーセント完了")
 
-                SurfaceCard {
-                    VStack(spacing: 12) {
+                VStack(spacing: 12) {
                         Text(todo.title)
                             .font(.title3.weight(.bold))
                             .foregroundStyle(theme.lockInk)
@@ -219,8 +218,8 @@ struct TimerProofView: View {
                                 .foregroundStyle(theme.lockSecondaryText)
                                 .multilineTextAlignment(.center)
                         }
-                    }
                 }
+                .padding(.horizontal, 8)
 
                 if useSpacer { Spacer() }
 

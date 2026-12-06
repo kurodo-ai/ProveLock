@@ -117,17 +117,26 @@ struct PhotoProofView: View {
     private var consentView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                // Open editorial header
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "hand.raised.fill")
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(theme.accentText)
+                            .accessibilityHidden(true)
+                        Text("写真判定のルール")
+                            .font(.title2.weight(.bold))
+                            .foregroundStyle(theme.lockInk)
+                    }
+                    Text("初回のみ確認しています。撮影された写真は保存されません。")
+                        .font(.footnote)
+                        .foregroundStyle(theme.lockSecondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
                 SurfaceCard {
                     VStack(alignment: .leading, spacing: 12) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "hand.raised.fill")
-                                .foregroundStyle(theme.accentText)
-                            Text("写真判定のルール（初回のみ）")
-                                .font(.headline)
-                                .foregroundStyle(theme.lockInk)
-                        }
-
-                        VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 12) {
                             consentBullet("その場のカメラ撮影のみ（写真フォルダ不可）", icon: "camera")
                             consentBullet("AI判定のため外部サービス（\(Config.activeAIProviderDisplayName)）へ一時送信", icon: "sparkles")
                             consentBullet("端末に保存せず、判定後すぐ破棄", icon: "trash")
@@ -143,16 +152,26 @@ struct PhotoProofView: View {
                 }
 
                 if !model.isAPIKeyConfigured {
-                    SurfaceCard {
-                        HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: "key.slash")
-                                .foregroundStyle(theme.warning)
-                            Text("現在AI判定用のAPIキーが未設定のため、写真証明を実行できません。タイマー証明または3分待ちをご利用ください。")
-                                .font(.footnote)
-                                .foregroundStyle(theme.lockInk)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "key.slash")
+                            .foregroundStyle(theme.warning)
+                            .padding(.top, 1)
+                            .accessibilityHidden(true)
+                        Text("現在AI判定用のAPIキーが未設定のため、写真証明を実行できません。タイマー証明または3分待ちをご利用ください。")
+                            .font(.footnote)
+                            .foregroundStyle(theme.lockInk)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(theme.warningSoft)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(theme.warning.opacity(0.30), lineWidth: 1)
+                            )
+                    )
                 }
 
                 Button {
@@ -421,36 +440,45 @@ struct PhotoProofView: View {
     }
 
     private var apiKeyUnavailableCard: some View {
-        SurfaceCard {
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: "key.slash")
-                    .foregroundStyle(theme.warning)
-                    .accessibilityHidden(true)
-                Text("AI判定用のAPIキーが未設定のため判定を実行できません。")
-                    .font(.footnote)
-                    .foregroundStyle(theme.lockInk)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "key.slash")
+                .foregroundStyle(theme.warning)
+                .padding(.top, 1)
+                .accessibilityHidden(true)
+            Text("AI判定用のAPIキーが未設定のため判定を実行できません。")
+                .font(.footnote)
+                .foregroundStyle(theme.lockInk)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(theme.warningSoft)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(theme.warning.opacity(0.30), lineWidth: 1)
+                )
+        )
     }
 
     private func capturedPreviewView(image: UIImage) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                SurfaceCard {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(todo.title)
-                            .font(.headline)
-                            .foregroundStyle(theme.lockInk)
+            VStack(alignment: .leading, spacing: 16) {
+                // Open editorial header directly above the hero photo frame
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(todo.title)
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(theme.lockInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let hint = todo.trimmedPhotoHint {
+                        Label("写すもの：\(hint)", systemImage: "camera.viewfinder")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(theme.accentText)
                             .fixedSize(horizontal: false, vertical: true)
-                        if let hint = todo.trimmedPhotoHint {
-                            Label("写すもの：\(hint)", systemImage: "camera.viewfinder")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(theme.accentText)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
                     }
                 }
+                .padding(.horizontal, 2)
 
                 if !model.isAPIKeyConfigured {
                     apiKeyUnavailableCard
@@ -548,17 +576,26 @@ struct PhotoProofView: View {
                 }
 
                 if let errorMessage {
-                    SurfaceCard {
-                        HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(theme.danger)
-                                .accessibilityHidden(true)
-                            Text(errorMessage)
-                                .font(.footnote)
-                                .foregroundStyle(theme.lockInk)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(theme.danger)
+                            .padding(.top, 1)
+                            .accessibilityHidden(true)
+                        Text(errorMessage)
+                            .font(.footnote)
+                            .foregroundStyle(theme.lockInk)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(theme.danger.opacity(0.10))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(theme.danger.opacity(0.28), lineWidth: 1)
+                            )
+                    )
                 }
 
                 actionButtons

@@ -7,6 +7,7 @@ struct HomeView: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     @State private var photoTarget: TodoItem?
     @State private var timerTarget: TodoItem?
@@ -90,7 +91,7 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 24) {
                     if let notice = model.guardNotice {
                         noticeCard(notice, icon: "lock.fill", tint: theme.warning) {
                             model.guardNotice = nil
@@ -229,7 +230,9 @@ struct HomeView: View {
 
     @ViewBuilder
     private var statusHeroCard: some View {
-        SurfaceCard {
+        // Open borderless hero stage directly on the atmospheric backdrop so the padlock
+        // and primary action breathe without being trapped inside another card box.
+        Group {
             switch model.snapshot.overallState {
             case .locked:
                 activeLockContent(isTimer: false, isEscape: false, until: nil)
@@ -245,6 +248,8 @@ struct HomeView: View {
                 emptyOrRestContent
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 4)
     }
 
     @ViewBuilder
@@ -292,6 +297,30 @@ struct HomeView: View {
 
         let isA11y = dynamicTypeSize.isAccessibilitySize
 
+        let liveDial: (label: String, valueText: String, progress: Double, tint: Color)? = {
+            if isTimer, let endsAt = until, let active, case let .timer(minutes) = active.item.proof {
+                let total = max(1.0, Double(minutes) * 60.0)
+                let rem = min(total, max(0, endsAt.timeIntervalSince(now)))
+                return (
+                    label: "残り時間",
+                    valueText: Fmt.countdown(rem),
+                    progress: min(1, max(0, 1.0 - rem / total)),
+                    tint: theme.accent
+                )
+            }
+            if isEscape, let endsAt = until {
+                let rem = max(0, endsAt.timeIntervalSince(now))
+                let totalWait = max(1.0, model.effectiveEscapeWait)
+                return (
+                    label: "解除可能まで",
+                    valueText: rem <= 0 ? "解除できます" : Fmt.countdown(rem),
+                    progress: rem <= 0 ? 1.0 : min(1, max(0, 1.0 - rem / totalWait)),
+                    tint: theme.warning
+                )
+            }
+            return nil
+        }()
+
         return VStack(spacing: isA11y ? 10 : 16) {
             if isA11y {
                 HStack(alignment: .center, spacing: 10) {
@@ -314,20 +343,80 @@ struct HomeView: View {
                     metaText: startMeta
                 )
 
-                // Centerpiece brass padlock — interactive tap rattles when locked
-                PadlockMascotView(
-                    expression: model.mascotExpression,
-                    size: 122,
-                    isDecorative: false,
-                    interactive: true
-                )
-                .frame(width: 122, height: 122)
+                // Centerpiece brass padlock — ringed dial during active countdown, warm brass halo while locked
+                if let dial = liveDial {
+                    VStack(spacing: 10) {
+                        ZStack {
+                            Circle()
+                                .stroke(theme.lockRingTrack, lineWidth: 6)
+                            Circle()
+                                .trim(from: 0, to: dial.progress)
+                                .stroke(dial.tint, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                                .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: dial.progress)
+
+                            PadlockMascotView(
+                                expression: model.mascotExpression,
+                                size: 104,
+                                isDecorative: false,
+                                interactive: true
+                            )
+                            .frame(width: 104, height: 104)
+                        }
+                        .frame(width: 152, height: 152)
+
+                        VStack(spacing: 2) {
+                            Text(dial.valueText)
+                                .font(.title.weight(.bold).monospacedDigit())
+                                .foregroundStyle(ink)
+                                .contentTransition(.numericText(countsDown: true))
+                            Text(dial.label)
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(secondaryInk)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                } else {
+                    ZStack {
+                        Circle()
+                            .fill(
+                                RadialGradient(
+                                    colors: [
+                                        theme.mascotGold.opacity(0.22),
+                                        theme.mascotGold.opacity(0.06),
+                                        .clear
+                                    ],
+                                    center: .center,
+                                    startRadius: 12,
+                                    endRadius: 82
+                                )
+                            )
+                            .frame(width: 164, height: 164)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+
+                        Circle()
+                            .strokeBorder(theme.mascotGold.opacity(0.24), lineWidth: 1)
+                            .frame(width: 140, height: 140)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+
+                        PadlockMascotView(
+                            expression: model.mascotExpression,
+                            size: 122,
+                            isDecorative: false,
+                            interactive: true
+                        )
+                        .frame(width: 122, height: 122)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
             }
 
             if let active {
                 VStack(spacing: 4) {
                     Text(active.item.title)
-                        .font((isA11y ? Font.title3 : Font.title2).weight(.bold))
+                        .font((isA11y ? Font.title3 : Font.title).weight(.bold))
                         .foregroundStyle(ink)
                         .multilineTextAlignment(.center)
                         .lineLimit(isA11y ? 2 : nil)
@@ -362,24 +451,13 @@ struct HomeView: View {
                 )
             }
 
-            // Live ProgressView strictly when a timer or 3-min escape is running
-            if isTimer, let endsAt = until, let active, case let .timer(minutes) = active.item.proof {
-                let total = max(1.0, Double(minutes) * 60.0)
-                let rem = min(total, max(0, endsAt.timeIntervalSince(now)))
+            // Accessibility-size compact linear readout when the 152pt dial collapses
+            if isA11y, let dial = liveDial {
                 progressBlock(
-                    label: "残り時間",
-                    valueText: Fmt.countdown(rem),
-                    progress: min(1, max(0, 1.0 - rem / total)),
-                    tint: theme.accent
-                )
-            } else if isEscape, let endsAt = until {
-                let rem = max(0, endsAt.timeIntervalSince(now))
-                let totalWait = max(1.0, model.effectiveEscapeWait)
-                progressBlock(
-                    label: "解除可能まで",
-                    valueText: rem <= 0 ? "解除できます" : Fmt.countdown(rem),
-                    progress: rem <= 0 ? 1.0 : min(1, max(0, 1.0 - rem / totalWait)),
-                    tint: theme.warning
+                    label: dial.label,
+                    valueText: dial.valueText,
+                    progress: dial.progress,
+                    tint: dial.tint
                 )
             }
 
@@ -647,17 +725,39 @@ struct HomeView: View {
                 metaText: Fmt.day(now)
             )
 
-            PadlockMascotView(
-                expression: model.mascotExpression,
-                size: 122,
-                isDecorative: false,
-                interactive: true
-            )
-            .frame(width: dynamicTypeSize.isAccessibilitySize ? 88 : 122, height: dynamicTypeSize.isAccessibilitySize ? 88 : 122)
+            ZStack {
+                if isAllCleanClear && !dynamicTypeSize.isAccessibilitySize {
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    theme.accent.opacity(0.18),
+                                    theme.accent.opacity(0.04),
+                                    .clear
+                                ],
+                                center: .center,
+                                startRadius: 12,
+                                endRadius: 80
+                            )
+                        )
+                        .frame(width: 160, height: 160)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+
+                PadlockMascotView(
+                    expression: model.mascotExpression,
+                    size: 122,
+                    isDecorative: false,
+                    interactive: true
+                )
+                .frame(width: dynamicTypeSize.isAccessibilitySize ? 88 : 122, height: dynamicTypeSize.isAccessibilitySize ? 88 : 122)
+            }
+            .frame(maxWidth: .infinity)
 
             VStack(spacing: 4) {
                 Text(headline)
-                    .font(.title3.weight(.bold))
+                    .font((dynamicTypeSize.isAccessibilitySize ? Font.title3 : Font.title2).weight(.bold))
                     .foregroundStyle(ink)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -707,7 +807,7 @@ struct HomeView: View {
 
             VStack(spacing: 4) {
                 Text("\(Fmt.time(startsAt)) からロック")
-                    .font(.title3.weight(.bold))
+                    .font((dynamicTypeSize.isAccessibilitySize ? Font.title3 : Font.title2).weight(.bold).monospacedDigit())
                     .foregroundStyle(ink)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -737,41 +837,40 @@ struct HomeView: View {
     private var quickLockCard: some View {
         let presets = model.availableQuickLockPresets(now: now)
 
-        return SurfaceCard {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Label("今すぐ集中ロック", systemImage: "bolt.shield.fill")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(ink)
-                    Spacer(minLength: 6)
-                    Text("目標なし · 即ロック")
-                        .font(.caption)
-                        .foregroundStyle(secondaryInk)
-                }
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Label("今すぐ集中ロック", systemImage: "bolt.shield.fill")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(ink)
+                Spacer(minLength: 6)
+                Text("目標なし · 即ロック")
+                    .font(.caption)
+                    .foregroundStyle(secondaryInk)
+            }
+            .padding(.horizontal, 4)
 
-                HStack(spacing: 8) {
-                    ForEach(presets, id: \.minutes) { preset in
-                        Button {
-                            Haptics.selection()
-                            requestQuickLock(minutes: preset.minutes)
-                        } label: {
-                            Text(preset.label)
-                                .font(.subheadline.weight(.semibold).monospacedDigit())
-                                .foregroundStyle(theme.accentText)
-                                .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .fill(theme.accentSoft.opacity(0.75))
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                                .strokeBorder(theme.accent.opacity(0.28), lineWidth: 1)
-                                        )
-                                )
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(AppTactileButtonStyle(scale: 0.96))
-                        .accessibilityLabel("今から\(preset.label)ロックを開始")
+            HStack(spacing: 8) {
+                ForEach(presets, id: \.minutes) { preset in
+                    Button {
+                        Haptics.selection()
+                        requestQuickLock(minutes: preset.minutes)
+                    } label: {
+                        Text(preset.label)
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(theme.accentText)
+                            .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(theme.surfaceFill(reduceTransparency: reduceTransparency))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                            .strokeBorder(theme.lockSurfaceBorder, lineWidth: 1)
+                                    )
+                            )
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(AppTactileButtonStyle(scale: 0.96))
+                    .accessibilityLabel("今から\(preset.label)ロックを開始")
                 }
             }
         }
@@ -801,34 +900,43 @@ struct HomeView: View {
         let buttonTitle = isAuthMissing ? "スクリーンタイムを設定する" : "ブロック対象アプリを選ぶ"
         let icon = isAuthMissing ? "exclamationmark.shield.fill" : "apps.iphone.badge.plus"
 
-        return SurfaceCard {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: icon)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(theme.warning)
-                        .padding(.top, 1)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(title)
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(message)
-                            .font(.footnote)
-                            .foregroundStyle(secondaryInk)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: icon)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(theme.warning)
+                    .padding(.top, 1)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(message)
+                        .font(.footnote)
+                        .foregroundStyle(secondaryInk)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-
-                Button {
-                    Haptics.selection()
-                    showingAppSelection = true
-                } label: {
-                    WideLabel(title: buttonTitle, systemImage: "slider.horizontal.3")
-                }
-                .buttonStyle(AppSecondaryButtonStyle())
             }
+
+            Button {
+                Haptics.selection()
+                showingAppSelection = true
+            } label: {
+                WideLabel(title: buttonTitle, systemImage: "slider.horizontal.3")
+            }
+            .buttonStyle(AppSecondaryButtonStyle())
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(theme.warningSoft)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(theme.warning.opacity(0.30), lineWidth: 1)
+                )
+        )
     }
 
     private func peakHourMenu(currentPeak: Int) -> some View {
@@ -865,11 +973,10 @@ struct HomeView: View {
             return "よく触る \(peak)時台を守る"
         }()
 
-        return SurfaceCard {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .center, spacing: 8) {
-                    StatusPill(
-                        title: "おすすめ · \(peak)時台",
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 8) {
+                StatusPill(
+                    title: "おすすめ · \(peak)時台",
                         foreground: theme.accentText,
                         background: theme.accentSoft
                     )
@@ -902,18 +1009,27 @@ struct HomeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Button {
-                    Haptics.selection()
-                    LockSoundEngine.shared.play(.pinClick)
-                    withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84)) {
-                        _ = model.addPeakHourBlock()
-                    }
-                } label: {
-                    WideLabel(title: "\(range) を毎日ロックする", systemImage: "lock.fill")
+            Button {
+                Haptics.selection()
+                LockSoundEngine.shared.play(.pinClick)
+                withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84)) {
+                    _ = model.addPeakHourBlock()
                 }
-                .buttonStyle(AppSecondaryButtonStyle())
+            } label: {
+                WideLabel(title: "\(range) を毎日ロックする", systemImage: "lock.fill")
             }
+            .buttonStyle(AppSecondaryButtonStyle())
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(theme.accentSoft.opacity(0.55))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(theme.accent.opacity(0.24), lineWidth: 1)
+                )
+        )
     }
 
     private var emptyOrRestContent: some View {
@@ -1410,23 +1526,33 @@ struct HomeView: View {
     }
 
     private func noticeCard(_ message: String, icon: String, tint: Color, dismiss: @escaping () -> Void) -> some View {
-        SurfaceCard {
-            HStack(alignment: .center, spacing: 10) {
-                Image(systemName: icon)
-                    .foregroundStyle(tint)
-                Text(message)
-                    .font(.footnote)
-                    .foregroundStyle(ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                Button(action: dismiss) {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(secondaryInk)
-                        .frame(minWidth: theme.minTouchTarget, minHeight: theme.minTouchTarget)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("閉じる")
+        HStack(alignment: .center, spacing: 10) {
+            Image(systemName: icon)
+                .foregroundStyle(tint)
+                .accessibilityHidden(true)
+            Text(message)
+                .font(.footnote)
+                .foregroundStyle(ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Button(action: dismiss) {
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(secondaryInk)
+                    .frame(minWidth: theme.minTouchTarget, minHeight: theme.minTouchTarget)
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("閉じる")
         }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(tint.opacity(0.10))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(tint.opacity(0.25), lineWidth: 1)
+                )
+        )
     }
 }

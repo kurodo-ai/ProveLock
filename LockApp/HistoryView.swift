@@ -36,35 +36,42 @@ struct HistoryView: View {
                         )
 
                         if model.records.isEmpty {
-                        SurfaceCard {
-                            VStack(spacing: 12) {
-                                PadlockMascotView(expression: .welcome, size: 78)
-                                Text("まだ記録がありません")
-                                    .font(.headline)
-                                    .foregroundStyle(theme.lockInk)
-                                Text("To-Doを証明してクリアすると、ここに1日ずつスタンプと達成率が残ります。")
-                                    .font(.subheadline)
-                                    .foregroundStyle(theme.lockSecondaryText)
-                                    .multilineTextAlignment(.center)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 8)
+                        VStack(spacing: 12) {
+                            PadlockMascotView(expression: .welcome, size: 78)
+                            Text("まだ記録がありません")
+                                .font(.headline)
+                                .foregroundStyle(theme.lockInk)
+                            Text("To-Doを証明してクリアすると、ここに1日ずつスタンプと達成率が残ります。")
+                                .font(.subheadline)
+                                .foregroundStyle(theme.lockSecondaryText)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 24)
                     } else {
-                        LazyVStack(alignment: .leading, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 10) {
                             Text("日ごとの記録")
                                 .font(.headline)
                                 .foregroundStyle(theme.lockInk)
                                 .padding(.horizontal, 4)
 
-                            ForEach(model.records, id: \.day) { record in
-                                TodoHistoryDayCard(
-                                    record: record,
-                                    todoTitles: model.todoTitleMap,
-                                    isHighlighted: selectedDayID == record.day.value
-                                )
-                                .id(record.day.value)
+                            SurfaceCard {
+                                LazyVStack(alignment: .leading, spacing: 0) {
+                                    ForEach(Array(model.records.enumerated()), id: \.element.day) { index, record in
+                                        if index > 0 {
+                                            Divider()
+                                                .overlay(theme.lockSurfaceBorder)
+                                                .padding(.vertical, 14)
+                                        }
+                                        TodoHistoryDayCard(
+                                            record: record,
+                                            todoTitles: model.todoTitleMap,
+                                            isHighlighted: selectedDayID == record.day.value
+                                        )
+                                        .id(record.day.value)
+                                    }
+                                }
                             }
                         }
                     }
@@ -261,8 +268,9 @@ private struct TodoStreakAndStampCard: View {
     private var recent14Days: [StampDay] { summary.recent14Days }
 
     var body: some View {
-        SurfaceCard {
-            VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 20) {
+            // Borderless open editorial streak header directly on the atmospheric canvas
+            VStack(alignment: .leading, spacing: 16) {
                 if dynamicTypeSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: 12) {
                         streakHeader
@@ -312,8 +320,11 @@ private struct TodoStreakAndStampCard: View {
                     .accessibilityLabel("直近14日間の全クリア率 \(pct)パーセント、\(recent14TrackedCount)日中\(recent14ClearedCount)日")
                 }
 
-                Divider().overlay(theme.lockSurfaceBorder)
+            }
+            .padding(.horizontal, 4)
+            .padding(.top, 4)
 
+            SurfaceCard {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 8) {
                         Text(viewMode == .recent14 ? "直近14日間のスタンプ" : "月間カレンダー")
@@ -709,8 +720,7 @@ private struct TodoHistoryDayCard: View {
         let rows = breakdownRows
         let visibleRows = isExpanded ? rows : Array(rows.prefix(3))
 
-        SurfaceCard {
-            VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .center) {
                     Text(Fmt.day(record.day))
                         .font(.headline)
@@ -791,14 +801,13 @@ private struct TodoHistoryDayCard: View {
                         }
                     }
                 }
-            }
         }
-        .overlay {
-            if isHighlighted {
-                RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
-                    .strokeBorder(theme.accent, lineWidth: 1.5)
-            }
-        }
+        .padding(isHighlighted ? 10 : 0)
+        .background(
+            isHighlighted
+                ? RoundedRectangle(cornerRadius: 14, style: .continuous).fill(theme.accentSoft.opacity(0.5))
+                : nil
+        )
         .onChange(of: isHighlighted) { _, highlighted in
             if highlighted && breakdownRows.count > 3 {
                 isExpanded = true

@@ -95,8 +95,7 @@ struct EscapeView: View {
                     : "3分待機前"
             )
 
-            SurfaceCard {
-                VStack(spacing: 12) {
+            VStack(spacing: 12) {
                     Text(targetTitle)
                         .font(.title3.weight(.bold))
                         .foregroundStyle(theme.lockInk)
@@ -127,8 +126,8 @@ struct EscapeView: View {
                             .foregroundStyle(theme.lockSecondaryText)
                             .multilineTextAlignment(.center)
                     }
-                }
             }
+            .padding(.horizontal, 8)
 
             if useSpacer { Spacer() }
 

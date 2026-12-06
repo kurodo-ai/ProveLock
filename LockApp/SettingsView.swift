@@ -443,56 +443,69 @@ private struct WidgetGuideSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    SurfaceCard {
-                        VStack(alignment: .leading, spacing: 14) {
-                            Label("ホーム画面ウィジェット（小・中）", systemImage: "apps.iphone")
-                                .font(.headline)
+                VStack(alignment: .leading, spacing: 18) {
+                    // Sleek lead banner — Live Activity requires zero setup
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: "timer")
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(theme.accentText)
+                            .padding(.top, 1)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("ライブアクティビティは自動で表示")
+                                .font(.subheadline.weight(.bold))
                                 .foregroundStyle(theme.lockInk)
-
-                            guideStep(number: 1, text: "iPhone のホーム画面の何もない場所を長押しします。")
-                            guideStep(number: 2, text: "左上の「編集」→「ウィジェットを追加」をタップします。")
-                            guideStep(number: 3, text: "「ProveLock」を検索して、小または中サイズを追加します。")
+                            Text("タイマー証明・集中ロック・3分待ち中は、設定不要でロック画面や Dynamic Island に残り時間が自動で表示されます。")
+                                .font(.footnote)
+                                .foregroundStyle(theme.lockSecondaryText)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(theme.accentSoft.opacity(0.65))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .strokeBorder(theme.accent.opacity(0.24), lineWidth: 1)
+                            )
+                    )
 
+                    // Single unified grouped guide sheet
                     SurfaceCard {
-                        VStack(alignment: .leading, spacing: 14) {
-                            Label("ロック画面ウィジェット（円形・長方形）", systemImage: "lock.rectangle.on.rectangle")
-                                .font(.headline)
-                                .foregroundStyle(theme.lockInk)
-
-                            guideStep(number: 1, text: "ロック画面を長押しして「カスタマイズ」→「ロック画面」を選びます。")
-                            guideStep(number: 2, text: "時計の下のウィジェット枠をタップし、「ProveLock」を追加します。")
-                        }
-                    }
-
-                    SurfaceCard {
-                        HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: "timer")
-                                .font(.title3.weight(.semibold))
-                                .foregroundStyle(theme.accentText)
-                                .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("ライブアクティビティは自動で表示")
-                                    .font(.subheadline.weight(.bold))
+                        VStack(alignment: .leading, spacing: 18) {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Label("ホーム画面ウィジェット（小・中）", systemImage: "apps.iphone")
+                                    .font(.headline)
                                     .foregroundStyle(theme.lockInk)
-                                Text("タイマー証明・集中ロック・3分待ち中は、設定不要でロック画面や Dynamic Island に残り時間が自動で表示されます。")
-                                    .font(.caption)
-                                    .foregroundStyle(theme.lockSecondaryText)
-                                    .fixedSize(horizontal: false, vertical: true)
+
+                                guideStep(number: 1, text: "iPhone のホーム画面の何もない場所を長押しします。")
+                                guideStep(number: 2, text: "左上の「編集」→「ウィジェットを追加」をタップします。")
+                                guideStep(number: 3, text: "「ProveLock」を検索して、小または中サイズを追加します。")
                             }
-                        }
-                    }
 
-                    SurfaceCard {
-                        VStack(alignment: .leading, spacing: 14) {
-                            Label("コントロールセンター・ショートカット", systemImage: "switch.2")
-                                .font(.headline)
-                                .foregroundStyle(theme.lockInk)
+                            Divider().overlay(theme.lockSurfaceBorder)
 
-                            guideStep(number: 1, text: "コントロールセンター左上の「＋」→「コントロールを追加」から「ProveLock」を選ぶと、1タップで30分集中ロックを起動できます。")
-                            guideStep(number: 2, text: "Appleの「ショートカット」アプリでは「集中ロックを開始」「ロック状態を確認」をオートメーションへ組み込めます。")
+                            VStack(alignment: .leading, spacing: 12) {
+                                Label("ロック画面ウィジェット（円形・長方形）", systemImage: "lock.rectangle.on.rectangle")
+                                    .font(.headline)
+                                    .foregroundStyle(theme.lockInk)
+
+                                guideStep(number: 1, text: "ロック画面を長押しして「カスタマイズ」→「ロック画面」を選びます。")
+                                guideStep(number: 2, text: "時計の下のウィジェット枠をタップし、「ProveLock」を追加します。")
+                            }
+
+                            Divider().overlay(theme.lockSurfaceBorder)
+
+                            VStack(alignment: .leading, spacing: 12) {
+                                Label("コントロールセンター・ショートカット", systemImage: "switch.2")
+                                    .font(.headline)
+                                    .foregroundStyle(theme.lockInk)
+
+                                guideStep(number: 1, text: "コントロールセンター左上の「＋」→「コントロールを追加」から「ProveLock」を選ぶと、1タップで30分集中ロックを起動できます。")
+                                guideStep(number: 2, text: "Appleの「ショートカット」アプリでは「集中ロックを開始」「ロック状態を確認」をオートメーションへ組み込めます。")
+                            }
                         }
                     }
                 }
@@ -708,74 +721,113 @@ private struct StrictProtectionSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                SurfaceCard {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack(spacing: 10) {
-                            Image(systemName: "shield.lefthalf.filled")
-                                .font(.title3.weight(.semibold))
-                                .foregroundStyle(theme.accentText)
-                                .accessibilityHidden(true)
-                            Text("抜け道ガード（アンスト・時刻変更防止）")
-                                .font(.headline)
-                                .foregroundStyle(theme.lockInk)
-                        }
-                        Text("オンの間、iOS の Screen Time 機能で「アプリ削除」と「日付と時刻の手動変更」を制限します。")
-                            .font(.subheadline)
+                // Open editorial header directly on the atmospheric canvas
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "shield.lefthalf.filled")
+                            .font(.title2.weight(.semibold))
+                            .foregroundStyle(theme.accentText)
+                            .accessibilityHidden(true)
+                        Text("抜け道ガード")
+                            .font(.title2.weight(.bold))
+                            .foregroundStyle(theme.lockInk)
+                    }
+                    Text("オンの間、iOS の Screen Time 機能で「アプリ削除」と「日付と時刻の手動変更」を制限します。")
+                        .font(.subheadline)
+                        .foregroundStyle(theme.lockSecondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "info.circle.fill")
+                            .font(.caption)
+                            .foregroundStyle(theme.warning)
+                            .padding(.top, 2)
+                            .accessibilityHidden(true)
+                        Text("iOS の仕様上、制限が有効な間は ProveLock だけでなく他のアプリも一時的に削除できなくなります。ロック解除または設定オフで元に戻ります。")
+                            .font(.caption)
                             .foregroundStyle(theme.lockSecondaryText)
                             .fixedSize(horizontal: false, vertical: true)
-
-                        HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: "info.circle.fill")
-                                .font(.caption)
-                                .foregroundStyle(theme.warning)
-                                .padding(.top, 2)
-                                .accessibilityHidden(true)
-                            Text("iOS の仕様上、制限が有効な間は ProveLock だけでなく他のアプリも一時的に削除できなくなります。ロック解除または設定オフで元に戻ります。")
-                                .font(.caption)
-                                .foregroundStyle(theme.lockSecondaryText)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .padding(10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(theme.warning.opacity(0.09), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(theme.warningSoft)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(theme.warning.opacity(0.24), lineWidth: 1)
+                            )
+                    )
                 }
 
                 if model.screenTimeAuthState != .approved {
-                    SurfaceCard {
-                        HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(theme.warning)
-                                .accessibilityHidden(true)
-                            Text("この機能を有効にするには、先に「ブロックするアプリと権限」で Screen Time を許可してください。")
-                                .font(.subheadline)
-                                .foregroundStyle(theme.lockInk)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(theme.warning)
+                            .padding(.top, 1)
+                            .accessibilityHidden(true)
+                        Text("この機能を有効にするには、先に「ブロックするアプリと権限」で Screen Time を許可してください。")
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(theme.lockInk)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(theme.warningSoft)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(theme.warning.opacity(0.30), lineWidth: 1)
+                            )
+                    )
                 }
 
                 if let feedbackMessage {
-                    SurfaceCard {
-                        HStack(spacing: 10) {
-                            Image(systemName: "lock.fill")
-                                .foregroundStyle(theme.warning)
-                                .accessibilityHidden(true)
-                            Text(feedbackMessage)
-                                .font(.subheadline.weight(.medium))
-                                .foregroundStyle(theme.lockInk)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                    HStack(spacing: 10) {
+                        Image(systemName: "lock.fill")
+                            .foregroundStyle(theme.accentText)
+                            .accessibilityHidden(true)
+                        Text(feedbackMessage)
+                            .font(.footnote.weight(.medium))
+                            .foregroundStyle(theme.lockInk)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(theme.accentSoft.opacity(0.65))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(theme.accent.opacity(0.26), lineWidth: 1)
+                            )
+                    )
                 }
 
                 if let readyAt = model.strictWeakenReadyAt, let target = model.strictWeakenTargetMode {
                     weakenCountdownCard(readyAt: readyAt, target: target)
                 }
 
-                VStack(spacing: 10) {
-                    ForEach(StrictProtectionMode.allCases) { mode in
-                        modeOptionCard(mode)
+                // Single unified radio sheet with hairline dividers
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("保護レベル")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(theme.lockSecondaryText)
+                        .padding(.horizontal, 4)
+
+                    SurfaceCard {
+                        VStack(spacing: 0) {
+                            let modes = StrictProtectionMode.allCases
+                            ForEach(Array(modes.enumerated()), id: \.element.id) { index, mode in
+                                modeOptionRow(mode)
+                                if index < modes.count - 1 {
+                                    Divider()
+                                        .overlay(theme.lockSurfaceBorder)
+                                        .padding(.leading, 34)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -793,58 +845,59 @@ private struct StrictProtectionSettingsView: View {
         }
     }
 
-    private func modeOptionCard(_ mode: StrictProtectionMode) -> some View {
+    private func modeOptionRow(_ mode: StrictProtectionMode) -> some View {
         let isSelected = model.strictProtectionMode == mode
         let isWeakeningLocked = model.isLockActive
             && !model.developerEditWhileLocked
             && StrictProtectionPolicy.isWeakening(from: model.strictProtectionMode, to: mode)
 
         return Button {
-            selectMode(mode)
-        } label: {
-            SurfaceCard {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : (isWeakeningLocked ? "lock.fill" : "circle"))
-                        .font(.title3)
-                        .foregroundStyle(isSelected ? theme.accent : (isWeakeningLocked ? theme.warning : theme.lockMutedText))
-                        .padding(.top, 2)
-                        .accessibilityHidden(true)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 8) {
-                            Text(mode.title)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(theme.lockInk)
-                            if mode == .whileLocked {
-                                Text("おすすめ")
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(theme.accentText)
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 2)
-                                    .background(theme.accentSoft, in: Capsule())
-                            }
-                            if isWeakeningLocked {
-                                Text("ロック中変更不可")
-                                    .font(.caption2.weight(.semibold))
-                                    .foregroundStyle(theme.warning)
-                            }
-                        }
-                        Text(mode.shortDescription)
-                            .font(.footnote)
-                            .foregroundStyle(theme.lockSecondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 0)
-                }
+            withAnimation(reduceMotion ? nil : .spring(response: 0.24, dampingFraction: 0.85)) {
+                selectMode(mode)
             }
-            .overlay(
-                RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
-                    .strokeBorder(isSelected ? theme.accent : .clear, lineWidth: 1.5)
-            )
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: isSelected ? "checkmark.circle.fill" : (isWeakeningLocked ? "lock.fill" : "circle"))
+                    .font(.title3)
+                    .foregroundStyle(isSelected ? theme.accent : (isWeakeningLocked ? theme.warning : theme.lockMutedText))
+                    .padding(.top, 2)
+                    .contentTransition(.symbolEffect(.replace))
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        Text(mode.title)
+                            .font(.body.weight(isSelected ? .bold : .semibold))
+                            .foregroundStyle(isSelected ? theme.accentText : theme.lockInk)
+                        if mode == .whileLocked {
+                            Text("おすすめ")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(theme.accentText)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
+                                .background(theme.accentSoft, in: Capsule())
+                        }
+                        if isWeakeningLocked {
+                            Text("ロック中変更不可")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(theme.warning)
+                        }
+                    }
+                    Text(mode.shortDescription)
+                        .font(.footnote)
+                        .foregroundStyle(theme.lockSecondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(AppTactileButtonStyle())
+        .buttonStyle(.plain)
         .disabled(model.screenTimeAuthState != .approved && mode != .off)
         .opacity(model.screenTimeAuthState != .approved && mode != .off ? 0.55 : 1)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func weakenCountdownCard(readyAt: Date, target: StrictProtectionMode) -> some View {
