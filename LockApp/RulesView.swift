@@ -11,6 +11,7 @@ struct RulesView: View {
     @State private var pendingDeleteItem: TodoItem?
     @State private var isModeExpanded = false
     @State private var dailyStartDate: Date = RulesView.makeDate(from: TimeOfDay(hour: 7, minute: 0))
+    @Namespace private var lockModeNamespace
 
     private static let mondayFirstWeekdays: [Weekday] = [
         .monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday
@@ -295,7 +296,7 @@ struct RulesView: View {
                     if model.isConfigEditBlocked {
                         model.guardNotice = "ロック中はロック方式を変更できません。"
                     } else {
-                        withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86)) {
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.88)) {
                             isModeExpanded.toggle()
                         }
                     }
@@ -311,7 +312,7 @@ struct RulesView: View {
                             )
                             .accessibilityHidden(true)
 
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: 1) {
                             Text("ロック方式")
                                 .font(.caption2.weight(.semibold))
                                 .foregroundStyle(theme.lockSecondaryText)
@@ -338,12 +339,9 @@ struct RulesView: View {
                                     .font(.caption2.weight(.bold))
                             }
                             .foregroundStyle(theme.accentText)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(theme.accentSoft, in: Capsule())
                         }
                     }
-                    .frame(minHeight: theme.minTouchTarget)
+                    .frame(minHeight: 36)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -355,23 +353,34 @@ struct RulesView: View {
                         .fill(theme.lockSurfaceBorder)
                         .frame(height: 1)
 
-                    VStack(spacing: 10) {
-                        lockModeOptionCard(
-                            mode: .allDaily,
-                            title: "一括クリア",
-                            description: "指定時刻からロックし、その日の全To-Doを証明すると解除されます。"
-                        )
-                        lockModeOptionCard(
-                            mode: .perTodo,
-                            title: "時間帯別ロック",
-                            description: "各To-Doの開始時刻ごとにロックし、証明すると次のTo-Doまで解除されます。"
-                        )
+                    lockModeSegmentedControl
+
+                    if model.config.mode == .allDaily {
+                        HStack(spacing: 8) {
+                            Image(systemName: "clock")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(theme.lockSecondaryText)
+                                .accessibilityHidden(true)
+                            Text("開始時刻")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(theme.lockInk)
+                            Spacer(minLength: 8)
+                            DatePicker("1日のロック開始時刻", selection: $dailyStartDate, displayedComponents: .hourAndMinute)
+                                .labelsHidden()
+                                .tint(theme.accent)
+                        }
+                        .frame(minHeight: 36)
                     }
-                    .padding(.top, 2)
+
+                    Text(model.config.mode == .allDaily
+                         ? "指定時刻からロックし、今日の全To-Doを証明すると解除されます。"
+                         : "各To-Doの開始時刻ごとにロックし、証明すると次のTo-Doまで解除されます。")
+                        .font(.caption)
+                        .foregroundStyle(theme.lockSecondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(14)
         } footer: {
             if model.isConfigEditBlocked {
                 Label("ロック中は既存ルールの編集・削除とモード切替ができません（新規追加は可能です）。", systemImage: "lock.shield.fill")
@@ -385,124 +394,48 @@ struct RulesView: View {
         }
     }
 
-    private func lockModeOptionCard(
-        mode: LockMode,
-        title: String,
-        description: String
-    ) -> some View {
-        let isSelected = model.config.mode == mode
-        let cardShape = RoundedRectangle(cornerRadius: 16, style: .continuous)
-
-        return VStack(alignment: .leading, spacing: 10) {
-            Button {
-                guard model.config.mode != mode else { return }
-                Haptics.selection()
-                withAnimation(reduceMotion ? nil : .spring(response: 0.24, dampingFraction: 0.86)) {
-                    _ = model.setLockMode(mode)
-                }
-            } label: {
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .font(.title3)
-                        .foregroundStyle(isSelected ? theme.accentText : theme.lockMutedText)
-                        .contentTransition(.symbolEffect(.replace))
-                        .padding(.top, 1)
-                        .accessibilityHidden(true)
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(title)
-                            .font(.subheadline.weight(isSelected ? .bold : .semibold))
-                            .foregroundStyle(theme.lockInk)
-                        Text(description)
-                            .font(.caption)
-                            .foregroundStyle(theme.lockSecondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    Spacer(minLength: 4)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(title)、\(description)")
-            .accessibilityAddTraits(isSelected ? .isSelected : [])
-
-            if mode == .allDaily && isSelected {
-                Rectangle()
-                    .fill(theme.accent.opacity(0.20))
-                    .frame(height: 1)
-
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "clock.fill")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(theme.accentText)
-                            .accessibilityHidden(true)
-                        Text("1日のロック開始時刻")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(theme.lockInk)
-                        Spacer(minLength: 8)
-                        DatePicker("1日のロック開始時刻", selection: $dailyStartDate, displayedComponents: .hourAndMinute)
-                            .labelsHidden()
-                            .tint(theme.accent)
-                    }
-                    .frame(minHeight: 36)
-
-                    HStack(spacing: 6) {
-                        dailyStartPresetChip(hour: 6, minute: 0)
-                        dailyStartPresetChip(hour: 7, minute: 0)
-                        dailyStartPresetChip(hour: 8, minute: 0)
-                        dailyStartPresetChip(hour: 9, minute: 0)
-                    }
-                }
-            }
+    private var lockModeSegmentedControl: some View {
+        HStack(spacing: 3) {
+            lockModeSegmentButton(title: "一括クリア", mode: .allDaily)
+            lockModeSegmentButton(title: "時間帯別", mode: .perTodo)
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            isSelected ? theme.accentSoft : theme.lockBackgroundTop.opacity(0.55),
-            in: cardShape
-        )
+        .padding(3)
+        .background(theme.lockRingTrack, in: Capsule())
         .overlay(
-            cardShape.strokeBorder(
-                isSelected ? theme.accent : theme.lockSurfaceBorder,
-                lineWidth: isSelected ? 1.5 : 1
-            )
+            Capsule()
+                .strokeBorder(theme.lockSurfaceBorder, lineWidth: 0.5)
         )
     }
 
-    private func dailyStartPresetChip(hour: Int, minute: Int) -> some View {
-        let preset = TimeOfDay(hour: hour, minute: minute)
-        let isActive = model.config.dailyStartTime == preset
-        let label = Fmt.paddedTime(preset)
-
+    private func lockModeSegmentButton(title: String, mode: LockMode) -> some View {
+        let isSelected = model.config.mode == mode
         return Button {
-            guard !model.isConfigEditBlocked, model.config.dailyStartTime != preset else { return }
+            guard model.config.mode != mode else { return }
             Haptics.selection()
-            dailyStartDate = Self.makeDate(from: preset)
-            _ = model.updateDailySchedule(startTime: preset, unlock: model.config.dailyUnlock)
+            withAnimation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.88)) {
+                _ = model.setLockMode(mode)
+            }
         } label: {
-            Text(label)
-                .font(.caption.weight(isActive ? .bold : .semibold).monospacedDigit())
-                .foregroundStyle(isActive ? theme.primaryButtonForeground : theme.lockSecondaryText)
-                .frame(maxWidth: .infinity, minHeight: 32)
-                .background(
-                    isActive ? theme.primaryButtonBackground : theme.surfaceFill(reduceTransparency: true),
-                    in: RoundedRectangle(cornerRadius: 9, style: .continuous)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .strokeBorder(
-                            isActive ? Color.clear : theme.lockSurfaceBorder,
-                            lineWidth: 1
-                        )
-                )
-                .contentShape(Rectangle())
+            Text(title)
+                .font(.footnote.weight(isSelected ? .bold : .medium))
+                .foregroundStyle(isSelected ? theme.lockInk : theme.lockSecondaryText)
+                .frame(maxWidth: .infinity, minHeight: 30)
+                .background {
+                    if isSelected {
+                        Capsule()
+                            .fill(theme.lockSurfaceOpaque)
+                            .overlay(
+                                Capsule()
+                                    .strokeBorder(theme.lockSurfaceBorder, lineWidth: 0.5)
+                            )
+                            .shadow(color: .black.opacity(0.06), radius: 2, x: 0, y: 1)
+                            .matchedGeometryEffect(id: "lockModeThumb", in: lockModeNamespace)
+                    }
+                }
+                .contentShape(Capsule())
         }
-        .buttonStyle(AppTactileButtonStyle(scale: 0.96))
-        .accessibilityLabel("開始時刻を\(label)に設定")
-        .accessibilityAddTraits(isActive ? .isSelected : [])
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     // MARK: - Recurring Habits Section
