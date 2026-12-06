@@ -1,0 +1,1432 @@
+import Combine
+import LockCore
+import SwiftUI
+
+struct HomeView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.appTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var photoTarget: TodoItem?
+    @State private var timerTarget: TodoItem?
+    @State private var escapeTarget: EscapeTarget?
+    @State private var editorMode: RuleEditorView.Mode?
+    @State private var showingAppSelection = false
+    @State private var pendingQuickLockMinutes: Int?
+    @State private var shouldStartPendingQuickLock = false
+    @State private var now = Date()
+
+    private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+
+    struct EscapeTarget: Identifiable {
+        let id = UUID()
+        let todoId: UUID?
+        let title: String
+    }
+
+    private var ink: Color { theme.lockInk }
+    private var secondaryInk: Color { theme.lockSecondaryText }
+    private var mutedInk: Color { theme.lockMutedText }
+    private var border: Color { theme.lockSurfaceBorder }
+
+    private var compactModeLabel: String {
+        switch model.config.mode {
+        case .allDaily:
+            return "一括 \(Fmt.paddedTime(model.config.dailyStartTime))〜"
+        case .perTodo:
+            return "時間帯別"
+        }
+    }
+
+    private func consumePendingRouteIfNeeded() {
+        guard let route = model.pendingRoute else { return }
+        model.pendingRoute = nil
+        model.refresh()
+
+        switch route {
+        case .openHome:
+            break
+        case let .openProof(todoId):
+            let target: TodoItemSnapshot?
+            if let todoId {
+                target = model.snapshot.items.first(where: { $0.id == todoId && $0.progress.completedAt == nil })
+                    ?? model.activeTodoSnapshot
+            } else {
+                target = model.activeTodoSnapshot
+            }
+            guard let target, target.progress.completedAt == nil else { return }
+            switch target.item.proof {
+            case .photo:
+                photoTarget = target.item
+            case .timer:
+                timerTarget = target.item
+            case .plain:
+                break
+            }
+        case let .openEscape(todoId):
+            if model.config.mode == .allDaily, case .escapeWaiting = model.snapshot.overallState {
+                escapeTarget = EscapeTarget(todoId: nil, title: "今日のすべてのTo-Do")
+            } else if let todoId,
+                      let item = model.snapshot.items.first(where: {
+                          if $0.id == todoId, case .escapeWaiting = $0.state { return true }
+                          return false
+                      }) {
+                escapeTarget = EscapeTarget(todoId: item.id, title: item.item.title)
+            } else if let escItem = model.snapshot.items.first(where: {
+                if case .escapeWaiting = $0.state { return true }
+                return false
+            }) {
+                escapeTarget = EscapeTarget(todoId: escItem.id, title: escItem.item.title)
+            } else if case .escapeWaiting = model.snapshot.overallState {
+                escapeTarget = EscapeTarget(todoId: nil, title: "今日のすべてのTo-Do")
+            }
+        case let .startQuickLock(minutes):
+            guard !model.isLockActive else { return }
+            requestQuickLock(minutes: minutes)
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    if let notice = model.guardNotice {
+                        noticeCard(notice, icon: "lock.fill", tint: theme.warning) {
+                            model.guardNotice = nil
+                        }
+                    }
+                    if let error = model.lastError {
+                        noticeCard(error, icon: "exclamationmark.triangle.fill", tint: theme.danger) {
+                            model.lastError = nil
+                        }
+                    }
+
+                    if model.isScreenTimeSetupIncomplete {
+                        screenTimeSetupBanner
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
+
+                    statusHeroCard
+
+                    if !model.isLockActive && !model.config.items.isEmpty && !model.availableQuickLockPresets(now: now).isEmpty {
+                        quickLockCard
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
+
+                    if model.shouldShowPeakSuggestionCard {
+                        peakHourSuggestionCard
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
+
+                    if !model.snapshot.items.isEmpty {
+                        todayTodoListCard
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 28)
+            }
+            .background(LockAtmosphereBackground())
+            .navigationTitle("今日")
+            .navigationBarTitleDisplayMode(dynamicTypeSize.isAccessibilitySize ? .inline : .large)
+            .toolbar {
+                if model.proofStreak > 0 {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            Haptics.selection()
+                            model.selectedTab = .history
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "flame.fill")
+                                    .accessibilityHidden(true)
+                                Text("\(model.proofStreak)日連続")
+                                    .monospacedDigit()
+                            }
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(theme.accentText)
+                        }
+                        .accessibilityLabel("\(model.proofStreak)日連続達成。記録タブを開く")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        Haptics.selection()
+                        editorMode = .createRecurring
+                    } label: {
+                        Label("ルールを追加", systemImage: "plus")
+                    }
+                }
+            }
+            .onReceive(ticker) { tick in
+                guard model.activeLaunchAnimation == nil,
+                      model.selectedTab == .today,
+                      photoTarget == nil,
+                      timerTarget == nil,
+                      escapeTarget == nil,
+                      editorMode == nil,
+                      !showingAppSelection else { return }
+                model.refreshIfNeeded(at: tick)
+                if model.needsPerSecondCountdown(at: tick)
+                    || Int(tick.timeIntervalSinceReferenceDate / 60) != Int(now.timeIntervalSinceReferenceDate / 60) {
+                    now = tick
+                }
+            }
+            .onChange(of: model.isLockActive) { wasLocked, isNowLocked in
+                if !wasLocked && isNowLocked {
+                    Haptics.lockSlammed()
+                }
+            }
+            .onAppear {
+                now = Date()
+                model.refreshIfNeeded(at: now)
+                model.refreshScreenTimeStatus()
+                consumePendingRouteIfNeeded()
+            }
+            .onChange(of: model.pendingRoute) { _, _ in
+                consumePendingRouteIfNeeded()
+            }
+            .sheet(item: $photoTarget, onDismiss: { model.refresh() }) { item in
+                PhotoProofView(todo: item)
+            }
+            .sheet(item: $timerTarget, onDismiss: { model.refresh() }) { item in
+                TimerProofView(todo: item)
+            }
+            .sheet(item: $escapeTarget, onDismiss: { model.refresh() }) { target in
+                EscapeView(todoId: target.todoId, targetTitle: target.title)
+            }
+            .sheet(item: $editorMode, onDismiss: { model.refresh() }) { mode in
+                RuleEditorView(mode: mode)
+            }
+            .sheet(isPresented: $showingAppSelection, onDismiss: {
+                model.refresh()
+                let confirmed = shouldStartPendingQuickLock
+                shouldStartPendingQuickLock = false
+                if let minutes = pendingQuickLockMinutes {
+                    pendingQuickLockMinutes = nil
+                    if confirmed && !model.isScreenTimeSetupIncomplete && !model.isLockActive {
+                        LockSoundEngine.shared.play(.pinClick)
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84)) {
+                            _ = model.startQuickBlock(minutes: minutes)
+                        }
+                    }
+                }
+            }) {
+                NavigationStack {
+                    AppSelectionView(
+                        showsCloseButton: true,
+                        pendingLockMinutes: pendingQuickLockMinutes,
+                        onConfirmPendingLock: {
+                            shouldStartPendingQuickLock = true
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    // MARK: - Status Hero Card
+
+    @ViewBuilder
+    private var statusHeroCard: some View {
+        SurfaceCard {
+            switch model.snapshot.overallState {
+            case .locked:
+                activeLockContent(isTimer: false, isEscape: false, until: nil)
+            case let .timerRunning(endsAt):
+                activeLockContent(isTimer: true, isEscape: false, until: endsAt)
+            case let .escapeWaiting(until):
+                activeLockContent(isTimer: false, isEscape: true, until: until)
+            case let .unlocked(until):
+                unlockedContent(until: until)
+            case let .notYetLocked(startsAt):
+                notYetLockedContent(startsAt: startsAt)
+            case .notScheduled:
+                emptyOrRestContent
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func heroStageHeader(
+        pillTitle: String,
+        pillForeground: Color,
+        pillBackground: Color,
+        metaText: String?
+    ) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+                StatusPill(title: pillTitle, foreground: pillForeground, background: pillBackground)
+                if let metaText {
+                    Text(metaText)
+                        .font(.caption.monospacedDigit().weight(.medium))
+                        .foregroundStyle(secondaryInk)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(alignment: .center, spacing: 8) {
+                StatusPill(title: pillTitle, foreground: pillForeground, background: pillBackground)
+                Spacer(minLength: 8)
+                if let metaText {
+                    Text(metaText)
+                        .font(.caption.monospacedDigit().weight(.medium))
+                        .foregroundStyle(secondaryInk)
+                }
+            }
+        }
+    }
+
+    private func activeLockContent(isTimer: Bool, isEscape: Bool, until: Date?) -> some View {
+        let active = model.activeTodoSnapshot
+        let pillTitle = isEscape ? "3分待ち中" : (isTimer ? "タイマー計測中" : "ロック中")
+        let pillFg = isEscape ? theme.warning : (isTimer ? theme.accentText : theme.danger)
+        let pillBg = isEscape ? theme.warningSoft : (isTimer ? theme.accentSoft : theme.danger.opacity(0.14))
+        let startMeta: String? = active.map { snap in
+            if case let .plain(until) = snap.item.proof {
+                return "\(Fmt.paddedTime(snap.item.startTime))〜\(Fmt.paddedTime(until))"
+            }
+            let start = model.config.mode == .allDaily ? model.config.dailyStartTime : snap.item.startTime
+            return "\(Fmt.paddedTime(start))〜"
+        }
+
+        let isA11y = dynamicTypeSize.isAccessibilitySize
+
+        return VStack(spacing: isA11y ? 10 : 16) {
+            if isA11y {
+                HStack(alignment: .center, spacing: 10) {
+                    PadlockMascotView(
+                        expression: model.mascotExpression,
+                        size: 40,
+                        isDecorative: false,
+                        interactive: true
+                    )
+                    .frame(width: 40, height: 40)
+
+                    StatusPill(title: pillTitle, foreground: pillFg, background: pillBg)
+                    Spacer(minLength: 4)
+                }
+            } else {
+                heroStageHeader(
+                    pillTitle: pillTitle,
+                    pillForeground: pillFg,
+                    pillBackground: pillBg,
+                    metaText: startMeta
+                )
+
+                // Centerpiece brass padlock — interactive tap rattles when locked
+                PadlockMascotView(
+                    expression: model.mascotExpression,
+                    size: 122,
+                    isDecorative: false,
+                    interactive: true
+                )
+                .frame(width: 122, height: 122)
+            }
+
+            if let active {
+                VStack(spacing: 4) {
+                    Text(active.item.title)
+                        .font((isA11y ? Font.title3 : Font.title2).weight(.bold))
+                        .foregroundStyle(ink)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(isA11y ? 2 : nil)
+                        .truncationMode(.tail)
+                        .fixedSize(horizontal: false, vertical: !isA11y)
+                        .accessibilityLabel(active.item.title)
+
+                    let sub = model.config.mode == .allDaily
+                        ? "残り \(max(0, model.snapshot.totalCount - model.snapshot.completedCount))件 · \(Fmt.proof(active.item.proof))"
+                        : "\(Fmt.schedule(active.item.schedule, today: model.todayDayKey)) · \(Fmt.proof(active.item.proof))"
+                    Text(sub)
+                        .font(.footnote)
+                        .foregroundStyle(secondaryInk)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(isA11y ? 1 : nil)
+                        .truncationMode(.tail)
+                        .fixedSize(horizontal: false, vertical: !isA11y)
+                }
+                .frame(maxWidth: .infinity)
+            }
+
+            if isA11y, let active {
+                primaryHeroActionButton(for: active, isTimer: isTimer, isEscape: isEscape, until: until)
+            }
+
+            if model.dayOutcome.totalCount > 0 {
+                DailyLockGauge(
+                    completedCount: model.dayOutcome.achievedCount,
+                    totalCount: model.dayOutcome.totalCount,
+                    escapedCount: model.dayOutcome.escapedItemCount,
+                    usedDayEscape: model.dayOutcome.usedDayEscape
+                )
+            }
+
+            // Live ProgressView strictly when a timer or 3-min escape is running
+            if isTimer, let endsAt = until, let active, case let .timer(minutes) = active.item.proof {
+                let total = max(1.0, Double(minutes) * 60.0)
+                let rem = min(total, max(0, endsAt.timeIntervalSince(now)))
+                progressBlock(
+                    label: "残り時間",
+                    valueText: Fmt.countdown(rem),
+                    progress: min(1, max(0, 1.0 - rem / total)),
+                    tint: theme.accent
+                )
+            } else if isEscape, let endsAt = until {
+                let rem = max(0, endsAt.timeIntervalSince(now))
+                let totalWait = max(1.0, model.effectiveEscapeWait)
+                progressBlock(
+                    label: "解除可能まで",
+                    valueText: rem <= 0 ? "解除できます" : Fmt.countdown(rem),
+                    progress: rem <= 0 ? 1.0 : min(1, max(0, 1.0 - rem / totalWait)),
+                    tint: theme.warning
+                )
+            }
+
+            if let active {
+                VStack(spacing: 6) {
+                    if !isA11y {
+                        primaryHeroActionButton(for: active, isTimer: isTimer, isEscape: isEscape, until: until)
+                    }
+
+                    // Always keep honest 3-minute escape hatch reachable — even while a timer is running
+                    if !isEscape {
+                        Button {
+                            Haptics.escapeStarted()
+                            let targetId = model.config.mode == .allDaily ? nil : active.id
+                            let title = model.config.mode == .allDaily ? "今日のすべてのTo-Do" : active.item.title
+                            escapeTarget = EscapeTarget(todoId: targetId, title: title)
+                        } label: {
+                            Text(isTimer ? "タイマーを中断してやめる（3分待ち）" : "今日はやめる（3分待ち）")
+                                .font(.footnote.weight(.medium))
+                                .foregroundStyle(mutedInk)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func progressBlock(label: String, valueText: String, progress: Double, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label)
+                        .font(.caption)
+                        .foregroundStyle(secondaryInk)
+                    Text(valueText)
+                        .font(.headline.monospacedDigit())
+                        .foregroundStyle(ink)
+                }
+            } else {
+                HStack {
+                    Text(label)
+                        .font(.caption)
+                        .foregroundStyle(secondaryInk)
+                    Spacer()
+                    Text(valueText)
+                        .font(.headline.monospacedDigit())
+                        .foregroundStyle(ink)
+                }
+            }
+            ProgressView(value: progress)
+                .tint(tint)
+        }
+    }
+
+    @ViewBuilder
+    private func primaryHeroActionButton(
+        for active: TodoItemSnapshot,
+        isTimer: Bool,
+        isEscape: Bool,
+        until: Date?
+    ) -> some View {
+        if isEscape, let endsAt = until {
+            let ready = endsAt <= now
+            Button {
+                Haptics.selection()
+                let targetId = model.config.mode == .allDaily ? nil : active.id
+                let title = model.config.mode == .allDaily ? "今日のすべてのTo-Do" : active.item.title
+                escapeTarget = EscapeTarget(todoId: targetId, title: title)
+            } label: {
+                WideLabel(
+                    title: ready ? "解除を確定する" : "3分待ち画面を開く",
+                    systemImage: "clock.badge.checkmark"
+                )
+            }
+            .buttonStyle(AppPrimaryButtonStyle())
+        } else {
+            primaryProofButton(for: active, isTimerRunning: isTimer)
+        }
+    }
+
+    @ViewBuilder
+    private func primaryProofButton(for snap: TodoItemSnapshot, isTimerRunning: Bool) -> some View {
+        switch snap.item.proof {
+        case .photo:
+            Button {
+                Haptics.selection()
+                photoTarget = snap.item
+            } label: {
+                WideLabel(title: "写真で証明する", systemImage: "camera.fill")
+            }
+            .buttonStyle(AppPrimaryButtonStyle())
+
+        case .timer:
+            Button {
+                Haptics.selection()
+                timerTarget = snap.item
+            } label: {
+                WideLabel(title: isTimerRunning ? "タイマー画面を開く" : "タイマーで証明する", systemImage: "timer")
+            }
+            .buttonStyle(AppPrimaryButtonStyle())
+
+        case let .plain(until):
+            HStack(spacing: 8) {
+                Image(systemName: "clock")
+                Text("\(Fmt.time(until)) になると自動で解除されます")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.subheadline)
+            .foregroundStyle(secondaryInk)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 4)
+        }
+    }
+
+    private var hasUpcomingProvableItem: Bool {
+        model.snapshot.items.contains { snap in
+            guard snap.progress.completedAt == nil else { return false }
+            switch snap.item.proof {
+            case .photo, .timer: return true
+            case .plain: return false
+            }
+        }
+    }
+
+    private var runningEarlyTimerSnapshot: TodoItemSnapshot? {
+        model.snapshot.items.first { snap in
+            if case .timerRunning = snap.state { return true }
+            return false
+        }
+    }
+
+    @ViewBuilder
+    private func earlyTimerBanner(_ timerSnap: TodoItemSnapshot) -> some View {
+        if case let .timerRunning(endsAt) = timerSnap.state {
+            let maxDuration: TimeInterval = {
+                if case let .timer(minutes) = timerSnap.item.proof {
+                    return Double(minutes) * 60.0
+                }
+                return 3600
+            }()
+            let rem = min(maxDuration, max(0, endsAt.timeIntervalSince(now)))
+            Button {
+                Haptics.selection()
+                timerTarget = timerSnap.item
+            } label: {
+                Group {
+                    if dynamicTypeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 6) {
+                                Image(systemName: "timer")
+                                    .foregroundStyle(theme.accentText)
+                                Text("計測に戻る")
+                                    .font(.footnote.weight(.bold))
+                                    .foregroundStyle(ink)
+                                    .lineLimit(1)
+                                Spacer(minLength: 4)
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(mutedInk)
+                            }
+                            Text(timerSnap.item.title)
+                                .font(.footnote)
+                                .foregroundStyle(secondaryInk)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                            Text("残り \(Fmt.countdown(rem))")
+                                .font(.headline.weight(.bold).monospacedDigit())
+                                .foregroundStyle(theme.accentText)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        HStack(spacing: 8) {
+                            Image(systemName: "timer")
+                                .foregroundStyle(theme.accentText)
+                            Text("前倒し計測中 · \(timerSnap.item.title)")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(ink)
+                                .lineLimit(1)
+                            Spacer(minLength: 4)
+                            Text(Fmt.countdown(rem))
+                                .font(.footnote.weight(.bold).monospacedDigit())
+                                .foregroundStyle(theme.accentText)
+                                .lineLimit(1)
+                            Image(systemName: "chevron.right")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(mutedInk)
+                        }
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(theme.accentSoft.opacity(0.65))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(theme.accent.opacity(0.28), lineWidth: 1)
+                        )
+                )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func unlockedContent(until: Date) -> some View {
+        let outcome = model.dayOutcome
+        let usedDayEscape = outcome.usedDayEscape
+        let escapedCount = outcome.escapedItemCount
+        let achievedCount = outcome.achievedCount
+        let allFinished = outcome.allResolved
+        let isAllCleanClear = outcome.isAllCleanClear
+
+        let pillTitle: String
+        let pillFg: Color
+        let pillBg: Color
+        let headline: String
+        let subline: String
+
+        if isAllCleanClear {
+            pillTitle = "ALL CLEAR"
+            pillFg = theme.accentText
+            pillBg = theme.accentSoft
+            headline = model.onboardingUserName.map { "\($0)、今日は全クリア" } ?? "今日のTo-Doを全クリア"
+            subline = "ロック解除済み。自由にアプリを使えます。"
+        } else if usedDayEscape {
+            pillTitle = "やめるで解除"
+            pillFg = theme.warning
+            pillBg = theme.warningSoft
+            headline = "3分待ちでロックを解除中"
+            subline = "\(Fmt.time(until)) まで解除中。明日からまた再挑戦しよう。"
+        } else if allFinished && escapedCount > 0 {
+            pillTitle = achievedCount == 0 ? "やめるで解除" : "今日の予定終了"
+            pillFg = theme.warning
+            pillBg = theme.warningSoft
+            headline = achievedCount == 0
+                ? "今日は見送って解除中"
+                : "達成 \(achievedCount)件 · やめる \(escapedCount)件"
+            subline = achievedCount == 0
+                ? "3分待ちでロックを解除済み。明日からまた積み上げよう。"
+                : "今日のロックは解除済み。次は全件クリアを目指そう。"
+        } else {
+            pillTitle = "解除中"
+            pillFg = theme.accentText
+            pillBg = theme.accentSoft
+            headline = "次は \(Fmt.time(until)) にロック"
+            subline = hasUpcomingProvableItem
+                ? "\(Fmt.roughRemaining(until.timeIntervalSince(now))) · 下のリストから前倒し証明OK"
+                : "\(Fmt.roughRemaining(until.timeIntervalSince(now))) · 時間になると自動でロック"
+        }
+
+        return VStack(spacing: 14) {
+            heroStageHeader(
+                pillTitle: pillTitle,
+                pillForeground: pillFg,
+                pillBackground: pillBg,
+                metaText: Fmt.day(now)
+            )
+
+            PadlockMascotView(
+                expression: model.mascotExpression,
+                size: 122,
+                isDecorative: false,
+                interactive: true
+            )
+            .frame(width: dynamicTypeSize.isAccessibilitySize ? 88 : 122, height: dynamicTypeSize.isAccessibilitySize ? 88 : 122)
+
+            VStack(spacing: 5) {
+                Text(headline)
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(ink)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(subline)
+                    .font(.footnote)
+                    .foregroundStyle(secondaryInk)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity)
+
+            if !allFinished && !usedDayEscape, let earlyTimer = runningEarlyTimerSnapshot {
+                earlyTimerBanner(earlyTimer)
+            }
+
+            if outcome.totalCount > 0 {
+                DailyLockGauge(
+                    completedCount: outcome.achievedCount,
+                    totalCount: outcome.totalCount,
+                    escapedCount: outcome.escapedItemCount,
+                    usedDayEscape: outcome.usedDayEscape
+                )
+            }
+        }
+    }
+
+    private func notYetLockedContent(startsAt: Date) -> some View {
+        let rem = max(0, startsAt.timeIntervalSince(now))
+        let waitSubline = hasUpcomingProvableItem
+            ? "\(Fmt.roughRemaining(rem)) · 前倒し証明OK"
+            : "\(Fmt.roughRemaining(rem)) · 時間になると自動でロック"
+        return VStack(spacing: 14) {
+            heroStageHeader(
+                pillTitle: "待機中",
+                pillForeground: theme.accentText,
+                pillBackground: theme.accentSoft,
+                metaText: Fmt.day(now)
+            )
+
+            PadlockMascotView(
+                expression: model.mascotExpression,
+                size: 108,
+                isDecorative: false,
+                interactive: true
+            )
+            .frame(width: dynamicTypeSize.isAccessibilitySize ? 84 : 108, height: dynamicTypeSize.isAccessibilitySize ? 84 : 108)
+
+            VStack(spacing: 5) {
+                Text("\(Fmt.time(startsAt)) からロック")
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(ink)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(waitSubline)
+                    .font(.footnote)
+                    .foregroundStyle(secondaryInk)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity)
+
+            if let earlyTimer = runningEarlyTimerSnapshot {
+                earlyTimerBanner(earlyTimer)
+            }
+
+            if model.dayOutcome.totalCount > 0 {
+                DailyLockGauge(
+                    completedCount: model.dayOutcome.achievedCount,
+                    totalCount: model.dayOutcome.totalCount,
+                    escapedCount: model.dayOutcome.escapedItemCount,
+                    usedDayEscape: model.dayOutcome.usedDayEscape
+                )
+            }
+        }
+    }
+
+    private var quickLockCard: some View {
+        let presets = model.availableQuickLockPresets(now: now)
+
+        return SurfaceCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Label("今すぐ集中ロック", systemImage: "bolt.shield.fill")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(ink)
+                    Spacer(minLength: 6)
+                    Text("目標なし · 即ロック")
+                        .font(.caption)
+                        .foregroundStyle(secondaryInk)
+                }
+
+                HStack(spacing: 8) {
+                    ForEach(presets, id: \.minutes) { preset in
+                        Button {
+                            Haptics.selection()
+                            requestQuickLock(minutes: preset.minutes)
+                        } label: {
+                            Text(preset.label)
+                                .font(.subheadline.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(theme.accentText)
+                                .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                        .fill(theme.accentSoft.opacity(0.75))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                                .strokeBorder(theme.accent.opacity(0.28), lineWidth: 1)
+                                        )
+                                )
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(AppTactileButtonStyle(scale: 0.96))
+                        .accessibilityLabel("今から\(preset.label)ロックを開始")
+                    }
+                }
+            }
+        }
+    }
+
+    private func requestQuickLock(minutes: Int) {
+        model.refreshScreenTimeStatus()
+        if model.isScreenTimeSetupIncomplete {
+            shouldStartPendingQuickLock = false
+            pendingQuickLockMinutes = minutes
+            showingAppSelection = true
+        } else {
+            withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84)) {
+                _ = model.startQuickBlock(minutes: minutes)
+            }
+        }
+    }
+
+    private var screenTimeSetupBanner: some View {
+        let isAuthMissing = model.screenTimeAuthState != .approved
+        let title = isAuthMissing
+            ? (model.screenTimeAuthState == .denied ? "スクリーンタイムが拒否されています" : "スクリーンタイムが未許可です")
+            : "ブロックするアプリが未選択です"
+        let message = isAuthMissing
+            ? "他アプリを止めるには、スクリーンタイムの許可が必要です。"
+            : "このままロックを始めても他のアプリは止まりません。SNSや動画アプリを選びましょう。"
+        let buttonTitle = isAuthMissing ? "スクリーンタイムを設定する" : "ブロック対象アプリを選ぶ"
+        let icon = isAuthMissing ? "exclamationmark.shield.fill" : "apps.iphone.badge.plus"
+
+        return SurfaceCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: icon)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(theme.warning)
+                        .padding(.top, 1)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(title)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(message)
+                            .font(.footnote)
+                            .foregroundStyle(secondaryInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
+                Button {
+                    Haptics.selection()
+                    showingAppSelection = true
+                } label: {
+                    WideLabel(title: buttonTitle, systemImage: "slider.horizontal.3")
+                }
+                .buttonStyle(AppSecondaryButtonStyle())
+            }
+        }
+    }
+
+    private func peakHourMenu(currentPeak: Int) -> some View {
+        Menu {
+            ForEach(0..<24, id: \.self) { hour in
+                Button {
+                    Haptics.selection()
+                    model.updateOnboardingPeakHour(hour)
+                } label: {
+                    if hour == currentPeak {
+                        Label("\(hour)時台（選択中）", systemImage: "checkmark")
+                    } else {
+                        Text("\(hour)時台")
+                    }
+                }
+            }
+        } label: {
+            Label("時間帯を変更", systemImage: "clock.arrow.2.circlepath")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(theme.accentText)
+                .frame(minHeight: theme.minTouchTarget)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("ロック提案の時間帯を変更。現在は\(currentPeak)時台")
+    }
+
+    private var peakHourSuggestionCard: some View {
+        let peak = model.onboardingPeakHour
+        let range = model.onboardingPeakRangeLabel
+        let headline: String = {
+            if let name = model.onboardingUserName {
+                return "\(name)の触りやすい時間帯（\(peak)時台）を守る"
+            }
+            return "よく触る \(peak)時台を守る"
+        }()
+
+        return SurfaceCard {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .center, spacing: 8) {
+                    StatusPill(
+                        title: "おすすめ · \(peak)時台",
+                        foreground: theme.accentText,
+                        background: theme.accentSoft
+                    )
+                    peakHourMenu(currentPeak: peak)
+                    Spacer(minLength: 4)
+                    Button {
+                        Haptics.selection()
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.86)) {
+                            model.dismissPeakSuggestion()
+                        }
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(mutedInk)
+                            .frame(minWidth: theme.minTouchTarget, minHeight: theme.minTouchTarget)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("時間帯ブロックの提案を閉じる")
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(headline)
+                        .font(.headline)
+                        .foregroundStyle(ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("よく触る時間帯を1タップで毎日 \(range) ロックできます。時間帯はいつでも変更できます。")
+                        .font(.footnote)
+                        .foregroundStyle(secondaryInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Button {
+                    Haptics.selection()
+                    LockSoundEngine.shared.play(.pinClick)
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84)) {
+                        _ = model.addPeakHourBlock()
+                    }
+                } label: {
+                    WideLabel(title: "\(range) を毎日ロックする", systemImage: "lock.fill")
+                }
+                .buttonStyle(AppSecondaryButtonStyle())
+            }
+        }
+    }
+
+    private var emptyOrRestContent: some View {
+        let isFirstTime = model.config.items.isEmpty
+        let hasOnboarding = model.onboardingProfile != nil
+        let peak = model.onboardingPeakHour
+        let peakRange = model.onboardingPeakRangeLabel
+        let greetingTitle: String = {
+            if let name = model.onboardingUserName {
+                return "\(name)、まずは1回試そう"
+            }
+            return "まずは1回集中しよう"
+        }()
+
+        let firstQuickPreset = model.availableQuickLockPresets(now: now).first
+        let quickFocusTitle: String = {
+            guard let preset = firstQuickPreset else { return "今すぐ30分集中する" }
+            return preset.label == "23:59まで" ? "23:59まで今すぐ集中する" : "今すぐ\(preset.label)集中する"
+        }()
+        let isA11y = dynamicTypeSize.isAccessibilitySize
+
+        let primaryActionsView = VStack(spacing: 10) {
+            if let firstQuickPreset {
+                Button {
+                    Haptics.selection()
+                    LockSoundEngine.shared.play(.pinClick)
+                    requestQuickLock(minutes: firstQuickPreset.minutes)
+                } label: {
+                    WideLabel(title: quickFocusTitle, systemImage: "bolt.shield.fill")
+                }
+                .buttonStyle(AppPrimaryButtonStyle())
+
+                Button {
+                    Haptics.selection()
+                    model.seedStarterTodos()
+                } label: {
+                    WideLabel(title: "定番To-Doで始める（写真・タイマー）", systemImage: "checkmark.shield.fill")
+                }
+                .buttonStyle(AppSecondaryButtonStyle())
+            } else {
+                Button {
+                    Haptics.selection()
+                    model.seedStarterTodos()
+                } label: {
+                    WideLabel(title: "定番To-Doで始める（写真・タイマー）", systemImage: "checkmark.shield.fill")
+                }
+                .buttonStyle(AppPrimaryButtonStyle())
+
+                Button {
+                    Haptics.selection()
+                    editorMode = .createPlainBlock
+                } label: {
+                    WideLabel(title: "時間ブロックだけ設定", systemImage: "clock.fill")
+                }
+                .buttonStyle(AppSecondaryButtonStyle())
+            }
+
+            Button {
+                Haptics.selection()
+                editorMode = .createOneOff(day: model.todayDayKey)
+            } label: {
+                Text("自分でTo-Doを1件目から作る")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(theme.accentText)
+                    .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+
+        let detailsView = VStack(alignment: .leading, spacing: 12) {
+            if hasOnboarding {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "clock.badge.checkmark")
+                            .font(.caption.weight(.semibold))
+                        Text("おすすめの集中枠 · \(peak)時台")
+                            .font(.caption.weight(.semibold))
+                        Spacer(minLength: 4)
+                        peakHourMenu(currentPeak: peak)
+                    }
+                    .foregroundStyle(theme.accentText)
+
+                    Text("毎日 \(peakRange) を自動ロック")
+                        .font(.subheadline.weight(.bold).monospacedDigit())
+                        .foregroundStyle(ink)
+
+                    Text("スマホを触りやすい時間帯を、目標なしで毎日自動でブロックします。")
+                        .font(.caption)
+                        .foregroundStyle(secondaryInk)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    Button {
+                        Haptics.selection()
+                        LockSoundEngine.shared.play(.pinClick)
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.84)) {
+                            _ = model.addPeakHourBlock()
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "lock.fill")
+                                .font(.caption.weight(.bold))
+                            Text("この枠を毎日ロックに追加")
+                                .font(.caption.weight(.bold))
+                        }
+                        .foregroundStyle(theme.accentText)
+                        .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(theme.lockSurface.opacity(0.85))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .strokeBorder(theme.accent.opacity(0.32), lineWidth: 1)
+                                )
+                        )
+                    }
+                    .buttonStyle(AppTactileButtonStyle(scale: 0.97))
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(theme.accentSoft.opacity(0.65))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(theme.accent.opacity(0.28), lineWidth: 1)
+                        )
+                )
+            } else {
+                Divider().overlay(border)
+
+                // Compact preview of lightweight Day-1 starters
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("定番3件（初日から回せる軽め設定）")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(secondaryInk)
+
+                    starterPreviewRow(time: "07:00", title: "勉強 15分", detail: "毎日 · 写真")
+                    starterPreviewRow(time: "18:00", title: "筋トレ 10分", detail: "平日 · タイマー10分")
+                    starterPreviewRow(time: "22:00", title: "読書 15分", detail: "今日だけ · 写真")
+                }
+            }
+
+            Text("開始したロックは3分待ちでいつでも中断できます。")
+                .font(.caption2)
+                .foregroundStyle(mutedInk)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+
+        return VStack(alignment: .leading, spacing: isA11y ? 14 : 18) {
+            if isFirstTime {
+                HStack(alignment: .center, spacing: 12) {
+                    PadlockMascotView(
+                        expression: model.mascotExpression,
+                        size: isA11y ? 44 : 68,
+                        isDecorative: false,
+                        interactive: true
+                    )
+                    .frame(width: isA11y ? 44 : 60, height: isA11y ? 44 : 60)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(greetingTitle)
+                            .font(.headline)
+                            .foregroundStyle(ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if !isA11y {
+                            Text("1タップですぐ集中ロックを試すか、毎日の予定をセットできます。")
+                                .font(.footnote)
+                                .foregroundStyle(secondaryInk)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+
+                if isA11y {
+                    primaryActionsView
+                    detailsView
+                } else {
+                    detailsView
+                    primaryActionsView
+                }
+            } else {
+                VStack(spacing: 14) {
+                    heroStageHeader(
+                        pillTitle: "オフの日",
+                        pillForeground: theme.accentText,
+                        pillBackground: theme.accentSoft,
+                        metaText: Fmt.day(now)
+                    )
+
+                    PadlockMascotView(
+                        expression: model.mascotExpression,
+                        size: 112,
+                        isDecorative: false,
+                        interactive: true
+                    )
+                    .frame(width: dynamicTypeSize.isAccessibilitySize ? 84 : 112, height: dynamicTypeSize.isAccessibilitySize ? 84 : 112)
+
+                    VStack(spacing: 5) {
+                        Text("今日のTo-Doはありません")
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(ink)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                        let restBody: String = {
+                            if let name = model.onboardingUserName {
+                                return "\(name)のロック予定は今日はありません。右上の＋から今日だけ追加できます。"
+                            }
+                            return "今日はロック予定のない日です。右上の＋から今日だけ追加できます。"
+                        }()
+                        Text(restBody)
+                            .font(.footnote)
+                            .foregroundStyle(secondaryInk)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+        }
+    }
+
+    private func starterPreviewRow(time: String, title: String, detail: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(time)
+                .font(.caption.monospacedDigit().weight(.semibold))
+                .foregroundStyle(theme.accentText)
+            Text(title)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(ink)
+            Spacer(minLength: 4)
+            Text(detail)
+                .font(.caption2)
+                .foregroundStyle(secondaryInk)
+                .lineLimit(1)
+        }
+    }
+
+    // MARK: - Today's To-Do List Card
+
+    private var todayTodoListCard: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .center, spacing: 8) {
+                Text("今日のTo-Do")
+                    .font(.headline)
+                    .foregroundStyle(ink)
+
+                if model.isConfigEditBlocked {
+                    HStack(spacing: 4) {
+                        Image(systemName: "lock.fill")
+                            .font(.caption2)
+                        Text(compactModeLabel)
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(secondaryInk)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(theme.lockSurface, in: Capsule())
+                    .overlay(Capsule().strokeBorder(border, lineWidth: theme.cardBorderWidth))
+                    .accessibilityLabel("ロック方式は\(compactModeLabel)。ロック中は変更できません")
+                } else {
+                    Button {
+                        Haptics.selection()
+                        model.expandLockModeOnRulesAppear = true
+                        model.selectedTab = .schedule
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(compactModeLabel)
+                            Image(systemName: "chevron.right")
+                                .font(.caption2.weight(.semibold))
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(theme.accentText)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(theme.accentSoft, in: Capsule())
+                        .frame(minHeight: theme.minTouchTarget)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("ロック方式は\(compactModeLabel)。予定・習慣タブで変更")
+                }
+
+                Spacer()
+
+                Text(model.dayOutcome.compactCounterText)
+                    .font(.footnote.weight(.medium).monospacedDigit())
+                    .foregroundStyle(secondaryInk)
+            }
+            .padding(.horizontal, 4)
+
+            SurfaceCard {
+                VStack(spacing: 0) {
+                    ForEach(Array(model.snapshot.items.enumerated()), id: \.element.id) { index, itemSnap in
+                        todoRow(itemSnap)
+                        if index < model.snapshot.items.count - 1 {
+                            Divider()
+                                .overlay(border)
+                                .padding(.vertical, 10)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func todoRow(_ itemSnap: TodoItemSnapshot) -> some View {
+        let isDone = itemSnap.progress.completedAt != nil || itemSnap.state == .plainFinished
+        let canProveNow: Bool = {
+            guard !isDone else { return false }
+            switch itemSnap.item.proof {
+            case .photo, .timer: return true
+            case .plain: return false
+            }
+        }()
+
+        let effectiveStartTime: TimeOfDay = {
+            if case .plain = itemSnap.item.proof {
+                return itemSnap.item.startTime
+            }
+            return model.config.mode == .allDaily ? model.config.dailyStartTime : itemSnap.item.startTime
+        }()
+
+        let subtitleText: String = {
+            var parts = [
+                Fmt.schedule(itemSnap.item.schedule, today: model.todayDayKey),
+                Fmt.proof(itemSnap.item.proof)
+            ]
+            if let hint = itemSnap.item.trimmedPhotoHint {
+                parts.append("写すもの：\(hint)")
+            }
+            return parts.joined(separator: " · ")
+        }()
+
+        let rowBody = Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .center, spacing: 10) {
+                        TodoStatusGlyph(state: itemSnap.state)
+                        Text(itemSnap.item.title)
+                            .font(.body.weight(.medium))
+                            .strikethrough(isDone)
+                            .foregroundStyle(isDone ? secondaryInk : ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Text(subtitleText)
+                        .font(.caption)
+                        .foregroundStyle(secondaryInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 8) {
+                        Text(Fmt.paddedTime(effectiveStartTime))
+                            .font(.subheadline.monospacedDigit().weight(.medium))
+                            .foregroundStyle(rowTimeColor(itemSnap.state))
+                        if let tag = compactStateLabel(itemSnap.state) {
+                            Text(tag)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(stateTagColor(itemSnap.state))
+                        }
+                        if canProveNow {
+                            Image(systemName: "chevron.right")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(mutedInk)
+                                .accessibilityHidden(true)
+                        } else if !model.isConfigEditBlocked {
+                            Image(systemName: "pencil")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(mutedInk)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget, alignment: .leading)
+            } else {
+                HStack(alignment: .center, spacing: 12) {
+                    TodoStatusGlyph(state: itemSnap.state)
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(itemSnap.item.title)
+                            .font(.body.weight(.medium))
+                            .strikethrough(isDone)
+                            .foregroundStyle(isDone ? secondaryInk : ink)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Text(subtitleText)
+                            .font(.caption)
+                            .foregroundStyle(secondaryInk)
+                            .lineLimit(2)
+                    }
+
+                    Spacer(minLength: 8)
+
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(Fmt.paddedTime(effectiveStartTime))
+                            .font(.subheadline.monospacedDigit().weight(.medium))
+                            .foregroundStyle(rowTimeColor(itemSnap.state))
+
+                        if let tag = compactStateLabel(itemSnap.state) {
+                            Text(tag)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(stateTagColor(itemSnap.state))
+                        }
+                    }
+
+                    if canProveNow {
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(mutedInk)
+                            .accessibilityHidden(true)
+                    } else if !model.isConfigEditBlocked {
+                        Image(systemName: "pencil")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(mutedInk)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .frame(minHeight: theme.minTouchTarget)
+            }
+        }
+
+        Group {
+            if canProveNow {
+                Button {
+                    Haptics.selection()
+                    switch itemSnap.item.proof {
+                    case .photo:
+                        photoTarget = itemSnap.item
+                    case .timer:
+                        // Open TimerProofView without silently starting the timer on tap
+                        timerTarget = itemSnap.item
+                    case .plain:
+                        break
+                    }
+                } label: {
+                    rowBody
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(AppTactileButtonStyle(scale: 0.985))
+                .accessibilityHint("ダブルタップして証明画面を開く")
+            } else if !model.isConfigEditBlocked {
+                Button {
+                    Haptics.selection()
+                    editorMode = .edit(itemSnap.item)
+                } label: {
+                    rowBody
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(AppTactileButtonStyle(scale: 0.985))
+                .accessibilityHint("ダブルタップしてルールを編集")
+            } else {
+                rowBody
+            }
+        }
+        .contextMenu {
+            if !model.isConfigEditBlocked {
+                Button {
+                    Haptics.selection()
+                    editorMode = .edit(itemSnap.item)
+                } label: {
+                    Label("ルールを編集", systemImage: "pencil")
+                }
+            }
+        }
+    }
+
+    private func rowTimeColor(_ state: TodoItemState) -> Color {
+        switch state {
+        case .locked, .plainActive: return theme.danger
+        case .timerRunning: return theme.accentText
+        case .escapeWaiting: return theme.warning
+        case .completed, .plainFinished, .upcoming: return secondaryInk
+        }
+    }
+
+    private func stateTagColor(_ state: TodoItemState) -> Color {
+        switch state {
+        case .locked, .plainActive: return theme.danger
+        case .timerRunning: return theme.accentText
+        case .escapeWaiting: return theme.warning
+        case let .completed(_, method): return method == .escape ? theme.warning : theme.accentText
+        case .plainFinished: return theme.accentText
+        case .upcoming: return secondaryInk
+        }
+    }
+
+    private func compactStateLabel(_ state: TodoItemState) -> String? {
+        switch state {
+        case .locked, .plainActive: return "ロック中"
+        case .timerRunning: return "計測中"
+        case .escapeWaiting: return "3分待ち"
+        case let .completed(_, method): return method == .escape ? "やめる" : "証明済"
+        case .plainFinished: return "完了"
+        case .upcoming: return nil
+        }
+    }
+
+    private func noticeCard(_ message: String, icon: String, tint: Color, dismiss: @escaping () -> Void) -> some View {
+        SurfaceCard {
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: icon)
+                    .foregroundStyle(tint)
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Button(action: dismiss) {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(secondaryInk)
+                        .frame(minWidth: theme.minTouchTarget, minHeight: theme.minTouchTarget)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("閉じる")
+            }
+        }
+    }
+}

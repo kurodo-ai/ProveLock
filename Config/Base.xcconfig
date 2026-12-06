@@ -1,0 +1,5 @@
+// Optional local secrets (ignored by git). Copy Secrets.xcconfig.example -> Secrets.xcconfig.
+GEMINI_API_KEY =
+ANTHROPIC_API_KEY =
+DEVELOPMENT_TEAM =
+#include? "../Secrets.xcconfig"

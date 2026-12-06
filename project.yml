@@ -1,0 +1,238 @@
+name: LockApp
+options:
+  bundleIdPrefix: com.pork
+  deploymentTarget:
+    iOS: "27.0"
+  xcodeVersion: "16.0"
+
+packages:
+  LockCore:
+    path: Packages/LockCore
+
+targets:
+  LockApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "27.0"
+    sources:
+      - path: LockApp
+    dependencies:
+      - package: LockCore
+      - target: LockMonitor
+        embed: true
+      - target: LockShieldConfig
+        embed: true
+      - target: LockShieldAction
+        embed: true
+      - target: LockReport
+        embed: true
+      - target: LockWidget
+        embed: true
+    configFiles:
+      Debug: Config/Base.xcconfig
+      Release: Config/Base.xcconfig
+    entitlements:
+      path: Extensions/Entitlements/LockApp.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.com.pork.lockapp
+    info:
+      path: LockApp/Info.plist
+      properties:
+        CFBundleDisplayName: ProveLock
+        NSSupportsLiveActivities: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSCameraUsageDescription: To-Doの証明写真をその場で撮影するためにカメラを使用します。
+        GeminiAPIKey: $(GEMINI_API_KEY)
+        AnthropicAPIKey: $(ANTHROPIC_API_KEY)
+        CFBundleURLTypes:
+          - CFBundleURLName: com.pork.lockapp.deeplink
+            CFBundleURLSchemes:
+              - lockapp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pork.lockapp
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.10"
+        CODE_SIGN_STYLE: Automatic
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
+
+  LockMonitor:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "27.0"
+    sources:
+      - path: Extensions/LockMonitor
+    dependencies:
+      - package: LockCore
+    configFiles:
+      Debug: Config/Base.xcconfig
+      Release: Config/Base.xcconfig
+    entitlements:
+      path: Extensions/Entitlements/LockMonitor.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.com.pork.lockapp
+    info:
+      path: Extensions/LockMonitor/Info.plist
+      properties:
+        CFBundleDisplayName: ProveLock Monitor
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).LockMonitorExtension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pork.lockapp.monitor
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.10"
+        CODE_SIGN_STYLE: Automatic
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+
+  LockShieldConfig:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "27.0"
+    sources:
+      - path: Extensions/LockShieldConfig
+    dependencies:
+      - package: LockCore
+    configFiles:
+      Debug: Config/Base.xcconfig
+      Release: Config/Base.xcconfig
+    entitlements:
+      path: Extensions/Entitlements/LockShieldConfig.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.com.pork.lockapp
+    info:
+      path: Extensions/LockShieldConfig/Info.plist
+      properties:
+        CFBundleDisplayName: ProveLock Shield
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettingsUI.shield-configuration-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldConfigurationExtension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pork.lockapp.shield-config
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.10"
+        CODE_SIGN_STYLE: Automatic
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+
+  LockShieldAction:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "27.0"
+    sources:
+      - path: Extensions/LockShieldAction
+    dependencies:
+      - package: LockCore
+    configFiles:
+      Debug: Config/Base.xcconfig
+      Release: Config/Base.xcconfig
+    entitlements:
+      path: Extensions/Entitlements/LockShieldAction.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.com.pork.lockapp
+    info:
+      path: Extensions/LockShieldAction/Info.plist
+      properties:
+        CFBundleDisplayName: ProveLock Shield Action
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.ManagedSettings.shield-action-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShieldActionExtension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pork.lockapp.shield-action
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.10"
+        CODE_SIGN_STYLE: Automatic
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+
+  LockReport:
+    type: extensionkit-extension
+    platform: iOS
+    deploymentTarget: "27.0"
+    sources:
+      - path: Extensions/LockReport
+      - path: LockApp/OnboardingScript.swift
+    configFiles:
+      Debug: Config/Base.xcconfig
+      Release: Config/Base.xcconfig
+    entitlements:
+      path: Extensions/Entitlements/LockReport.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.security.application-groups:
+          - group.com.pork.lockapp
+    info:
+      path: Extensions/LockReport/Info.plist
+      properties:
+        CFBundleDisplayName: ProveLock Report
+        EXAppExtensionAttributes:
+          EXExtensionPointIdentifier: com.apple.deviceactivityui.report-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pork.lockapp.report
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.10"
+        CODE_SIGN_STYLE: Automatic
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+
+  LockWidget:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "27.0"
+    sources:
+      - path: Extensions/LockWidget
+      - path: LockApp/LiveActivityAttributes.swift
+    dependencies:
+      - package: LockCore
+    configFiles:
+      Debug: Config/Base.xcconfig
+      Release: Config/Base.xcconfig
+    entitlements:
+      path: Extensions/Entitlements/LockWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.pork.lockapp
+    info:
+      path: Extensions/LockWidget/Info.plist
+      properties:
+        CFBundleDisplayName: ProveLock Widget
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pork.lockapp.widget
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.10"
+        CODE_SIGN_STYLE: Automatic
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES

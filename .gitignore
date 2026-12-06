@@ -1,0 +1,22 @@
+# Local secrets & signing credentials (NEVER commit)
+Secrets.xcconfig
+*.xcconfig.local
+.env
+.env.*
+*.p12
+*.cer
+*.mobileprovision
+*.provisioningprofile
+
+# Generated Xcode projects & user state
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+
+# SwiftPM / Build artifacts
+.build/
+.swiftpm/
+DerivedData/
+
+# OS
+.DS_Store
