@@ -37,15 +37,25 @@ public final class TodoCoordinator: @unchecked Sendable {
     // MARK: - Queries
 
     public func config() throws -> TodoConfig {
-        try withSynchronizedStore {
-            try loadPrunedConfig(at: now(), persistIfChanged: true)
+        var prunedToSchedule: TodoConfig?
+        let cfg = try withSynchronizedStore {
+            try loadPrunedConfig(at: now(), persistIfChanged: true, prunedToSchedule: &prunedToSchedule)
         }
+        if let prunedToSchedule {
+            try? blocker.scheduleTodos(config: prunedToSchedule)
+        }
+        return cfg
     }
 
     public func snapshot() throws -> TodoDaySnapshot {
-        try withSynchronizedStore {
-            try evaluateAndSync { _, _, _ in }
+        var prunedToSchedule: TodoConfig?
+        let snap = try withSynchronizedStore {
+            try evaluateAndSync(prunedToSchedule: &prunedToSchedule) { _, _, _ in }
         }
+        if let prunedToSchedule {
+            try? blocker.scheduleTodos(config: prunedToSchedule)
+        }
+        return snap
     }
 
     public func history() throws -> [TodoDayRecord] {
@@ -128,44 +138,48 @@ public final class TodoCoordinator: @unchecked Sendable {
     // MARK: - Config Mutations
 
     public func setLockMode(_ mode: LockMode) throws {
-        try withSynchronizedStore {
+        let updatedConfig: TodoConfig = try withSynchronizedStore {
             let now = self.now()
             try ensureUnlockedForConfigEdit(at: now)
             var cfg = try loadPrunedConfig(at: now, persistIfChanged: false)
             cfg.mode = mode
             try store.saveTodoConfig(cfg)
-            try blocker.scheduleTodos(config: cfg)
             _ = try evaluateAndSync(at: now) { _, _, _ in }
+            return cfg
         }
+        // Schedule DeviceActivity AFTER releasing `flock` so LockMonitor can never deadlock on store lock.
+        try blocker.scheduleTodos(config: updatedConfig)
     }
 
     public func updateDailySchedule(startTime: TimeOfDay, unlock: UnlockDuration) throws {
-        try withSynchronizedStore {
+        let updatedConfig: TodoConfig = try withSynchronizedStore {
             let now = self.now()
             try ensureUnlockedForConfigEdit(at: now)
             var cfg = try loadPrunedConfig(at: now, persistIfChanged: false)
             cfg.dailyStartTime = startTime
             cfg.dailyUnlock = unlock
             try store.saveTodoConfig(cfg)
-            try blocker.scheduleTodos(config: cfg)
             _ = try evaluateAndSync(at: now) { _, _, _ in }
+            return cfg
         }
+        try blocker.scheduleTodos(config: updatedConfig)
     }
 
     /// Adding a new To-Do is always permitted, even while locked (it cannot weaken an active lock).
     public func addTodo(_ item: TodoItem) throws {
-        try withSynchronizedStore {
+        let updatedConfig: TodoConfig = try withSynchronizedStore {
             let now = self.now()
             var cfg = try loadPrunedConfig(at: now, persistIfChanged: false)
             cfg.items.append(item)
             try store.saveTodoConfig(cfg)
-            try blocker.scheduleTodos(config: cfg)
             _ = try evaluateAndSync(at: now) { _, _, _ in }
+            return cfg
         }
+        try blocker.scheduleTodos(config: updatedConfig)
     }
 
     public func updateTodo(_ item: TodoItem) throws {
-        try withSynchronizedStore {
+        let updatedConfig: TodoConfig = try withSynchronizedStore {
             let now = self.now()
             try ensureUnlockedForConfigEdit(at: now)
             var cfg = try loadPrunedConfig(at: now, persistIfChanged: false)
@@ -174,13 +188,14 @@ public final class TodoCoordinator: @unchecked Sendable {
             }
             cfg.items[idx] = item
             try store.saveTodoConfig(cfg)
-            try blocker.scheduleTodos(config: cfg)
             _ = try evaluateAndSync(at: now) { _, _, _ in }
+            return cfg
         }
+        try blocker.scheduleTodos(config: updatedConfig)
     }
 
     public func deleteTodo(id: UUID) throws {
-        try withSynchronizedStore {
+        let updatedConfig: TodoConfig = try withSynchronizedStore {
             let now = self.now()
             try ensureUnlockedForConfigEdit(at: now)
             var cfg = try loadPrunedConfig(at: now, persistIfChanged: false)
@@ -189,9 +204,10 @@ public final class TodoCoordinator: @unchecked Sendable {
             }
             cfg.items.remove(at: idx)
             try store.saveTodoConfig(cfg)
-            try blocker.scheduleTodos(config: cfg)
             _ = try evaluateAndSync(at: now) { _, _, _ in }
+            return cfg
         }
+        try blocker.scheduleTodos(config: updatedConfig)
     }
 
     // MARK: - Proof & Escape Actions
@@ -283,20 +299,30 @@ public final class TodoCoordinator: @unchecked Sendable {
 
     // MARK: - Private Core Cycle (call with `withSynchronizedStore` held)
 
-    private func loadPrunedConfig(at now: Date, persistIfChanged: Bool) throws -> TodoConfig {
+    private func loadPrunedConfig(
+        at now: Date,
+        persistIfChanged: Bool,
+        prunedToSchedule: inout TodoConfig?
+    ) throws -> TodoConfig {
         let raw = try store.loadTodoConfig() ?? TodoConfig()
         let today = DayKey(now, calendar: calendar)
         let pruned = raw.pruningExpiredOneOffs(before: today)
         if persistIfChanged && pruned != raw {
             try store.saveTodoConfig(pruned)
-            try? blocker.scheduleTodos(config: pruned)
+            prunedToSchedule = pruned
         }
         return pruned
     }
 
+    private func loadPrunedConfig(at now: Date, persistIfChanged: Bool) throws -> TodoConfig {
+        var ignored: TodoConfig?
+        return try loadPrunedConfig(at: now, persistIfChanged: persistIfChanged, prunedToSchedule: &ignored)
+    }
+
     private func ensureUnlockedForConfigEdit(at now: Date) throws {
         if allowConfigEditWhileLocked { return }
-        let snap = try evaluateAndSync(at: now) { _, _, _ in }
+        var ignored: TodoConfig?
+        let snap = try evaluateAndSync(at: now, prunedToSchedule: &ignored) { _, _, _ in }
         switch snap.overallState {
         case .locked, .timerRunning, .escapeWaiting:
             throw LockError.notAllowed
@@ -309,8 +335,17 @@ public final class TodoCoordinator: @unchecked Sendable {
         at time: Date? = nil,
         _ change: (TodoLockEngine, inout TodoDayRecord, Date) throws -> Void
     ) throws -> TodoDaySnapshot {
+        var ignored: TodoConfig?
+        return try evaluateAndSync(at: time, prunedToSchedule: &ignored, change)
+    }
+
+    private func evaluateAndSync(
+        at time: Date? = nil,
+        prunedToSchedule: inout TodoConfig?,
+        _ change: (TodoLockEngine, inout TodoDayRecord, Date) throws -> Void
+    ) throws -> TodoDaySnapshot {
         let now = time ?? self.now()
-        let cfg = try loadPrunedConfig(at: now, persistIfChanged: true)
+        let cfg = try loadPrunedConfig(at: now, persistIfChanged: true, prunedToSchedule: &prunedToSchedule)
         let engine = TodoLockEngine(config: cfg, calendar: calendar, escapeWaitDuration: escapeWaitOverride ?? TodoLockEngine.escapeWait)
         let today = DayKey(now, calendar: calendar)
 

@@ -219,4 +219,67 @@ final class AuditRegressionTests: XCTestCase {
         let tooLate = QuickFocusBuilder.make(minutes: 15, now: date(day: 25, hour: 23, minute: 55), calendar: calendar)
         XCTAssertNil(tooLate)
     }
+
+    // Regression: switching lock mode must release store process lock BEFORE calling blocker.scheduleTodos,
+    // so LockMonitor waking up during DeviceActivityCenter.startMonitoring can never deadlock on flock.
+    func testScheduleTodosRunsOutsideProcessLockSoLockMonitorCannotDeadlock() throws {
+        final class ReentrantProbeBlocker: Blocker, @unchecked Sendable {
+            let store: FileRecordStore
+            var scheduleCalls = 0
+            var crossThreadLockSucceeded = false
+
+            init(store: FileRecordStore) {
+                self.store = store
+            }
+
+            func applyShield() throws {}
+            func clearShield() {}
+
+            func scheduleTodos(config: TodoConfig) throws {
+                scheduleCalls += 1
+                let sem = DispatchSemaphore(value: 0)
+                let storeRef = store
+                DispatchQueue.global().async {
+                    let ok = (try? storeRef.withProcessLock { true }) ?? false
+                    self.crossThreadLockSucceeded = ok
+                    sem.signal()
+                }
+                let waited = sem.wait(timeout: .now() + 2.0)
+                if waited == .timedOut {
+                    crossThreadLockSucceeded = false
+                }
+            }
+        }
+
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("provelock-lockmode-deadlock-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+
+        let store = FileRecordStore(directory: dir)
+        let blocker = ReentrantProbeBlocker(store: store)
+        let coordinator = TodoCoordinator(
+            store: store,
+            blocker: blocker,
+            calendar: calendar,
+            now: { self.date(day: 25, hour: 6, minute: 0) }
+        )
+
+        let todo = TodoItem(
+            title: "朝の勉強",
+            schedule: .recurring(weekdays: Set(Weekday.allCases)),
+            startTime: TimeOfDay(hour: 8, minute: 0),
+            proof: .photo
+        )
+        try coordinator.addTodo(todo)
+        XCTAssertTrue(blocker.crossThreadLockSucceeded, "addTodo must release process lock before scheduleTodos")
+
+        blocker.crossThreadLockSucceeded = false
+        try coordinator.setLockMode(.allDaily)
+        XCTAssertTrue(blocker.crossThreadLockSucceeded, "setLockMode(.allDaily) must release process lock before scheduleTodos")
+
+        blocker.crossThreadLockSucceeded = false
+        try coordinator.setLockMode(.perTodo)
+        XCTAssertTrue(blocker.crossThreadLockSucceeded, "setLockMode(.perTodo) must release process lock before scheduleTodos")
+        XCTAssertEqual(blocker.scheduleCalls, 3)
+    }
 }

@@ -8,6 +8,7 @@ struct RulesView: View {
     @State private var editorMode: RuleEditorView.Mode?
     @State private var pendingDeleteItem: TodoItem?
     @State private var isModeExpanded = false
+    @State private var dailyStartDate: Date = RulesView.makeDate(from: TimeOfDay(hour: 7, minute: 0))
 
     private var compactModeSummary: String {
         switch model.config.mode {
@@ -21,32 +22,25 @@ struct RulesView: View {
     private var recurringItems: [TodoItem] { model.recurringItems }
     private var oneOffItems: [TodoItem] { model.oneOffItems }
 
-    private var modeBinding: Binding<LockMode> {
-        Binding(
-            get: { model.config.mode },
-            set: { newMode in
-                Haptics.selection()
-                _ = model.setLockMode(newMode)
-            }
-        )
+    private static func makeDate(from time: TimeOfDay) -> Date {
+        let cal = Calendar.autoupdatingCurrent
+        var comps = cal.dateComponents([.year, .month, .day], from: Date())
+        comps.hour = time.hour
+        comps.minute = time.minute
+        comps.second = 0
+        return cal.date(from: comps) ?? Date()
     }
 
-    private var dailyStartBinding: Binding<Date> {
-        Binding(
-            get: {
-                let cal = Calendar.autoupdatingCurrent
-                var comps = cal.dateComponents([.year, .month, .day], from: Date())
-                comps.hour = model.config.dailyStartTime.hour
-                comps.minute = model.config.dailyStartTime.minute
-                return cal.date(from: comps) ?? Date()
-            },
-            set: { date in
-                let cal = Calendar.autoupdatingCurrent
-                let comps = cal.dateComponents([.hour, .minute], from: date)
-                let tod = TimeOfDay(hour: comps.hour ?? 7, minute: comps.minute ?? 0)
-                _ = model.updateDailySchedule(startTime: tod, unlock: model.config.dailyUnlock)
-            }
-        )
+    private static func timeOfDay(from date: Date) -> TimeOfDay {
+        let comps = Calendar.autoupdatingCurrent.dateComponents([.hour, .minute], from: date)
+        return TimeOfDay(hour: comps.hour ?? 7, minute: comps.minute ?? 0)
+    }
+
+    private func syncDailyStartDateFromModel() {
+        let current = Self.timeOfDay(from: dailyStartDate)
+        if current != model.config.dailyStartTime {
+            dailyStartDate = Self.makeDate(from: model.config.dailyStartTime)
+        }
     }
 
     var body: some View {
@@ -148,15 +142,19 @@ struct RulesView: View {
                                     .fill(theme.lockSurfaceBorder)
                                     .frame(height: 1)
 
-                                Picker("ロック方式", selection: modeBinding) {
-                                    Text("一括クリア").tag(LockMode.allDaily)
-                                    Text("時間帯別").tag(LockMode.perTodo)
-                                }
-                                .pickerStyle(.segmented)
+                                lockModeSegmentedControl
 
                                 if model.config.mode == .allDaily {
-                                    DatePicker("1日のロック開始時刻", selection: dailyStartBinding, displayedComponents: .hourAndMinute)
-                                        .foregroundStyle(theme.lockInk)
+                                    HStack(spacing: 12) {
+                                        Text("1日のロック開始時刻")
+                                            .font(.subheadline.weight(.medium))
+                                            .foregroundStyle(theme.lockInk)
+                                        Spacer(minLength: 8)
+                                        DatePicker("1日のロック開始時刻", selection: $dailyStartDate, displayedComponents: .hourAndMinute)
+                                            .labelsHidden()
+                                            .tint(theme.accent)
+                                    }
+                                    .frame(minHeight: theme.minTouchTarget)
                                 }
 
                                 Text(model.config.mode == .allDaily
@@ -221,7 +219,17 @@ struct RulesView: View {
                 }
             }
             .onAppear {
+                syncDailyStartDateFromModel()
                 consumePendingModeExpansionIfNeeded()
+            }
+            .onChange(of: model.config.dailyStartTime) { _, _ in
+                syncDailyStartDateFromModel()
+            }
+            .onChange(of: dailyStartDate) { _, newDate in
+                guard !model.isConfigEditBlocked else { return }
+                let tod = Self.timeOfDay(from: newDate)
+                guard tod != model.config.dailyStartTime else { return }
+                _ = model.updateDailySchedule(startTime: tod, unlock: model.config.dailyUnlock)
             }
             .onChange(of: model.expandLockModeOnRulesAppear) { _, _ in
                 consumePendingModeExpansionIfNeeded()
@@ -307,6 +315,36 @@ struct RulesView: View {
                     .foregroundStyle(theme.lockSecondaryText)
             }
         }
+    }
+
+    private var lockModeSegmentedControl: some View {
+        HStack(spacing: 4) {
+            lockModeSegmentButton(title: "一括クリア", mode: .allDaily)
+            lockModeSegmentButton(title: "時間帯別", mode: .perTodo)
+        }
+        .padding(4)
+        .background(theme.lockRingTrack, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private func lockModeSegmentButton(title: String, mode: LockMode) -> some View {
+        let isSelected = model.config.mode == mode
+        return Button {
+            guard model.config.mode != mode else { return }
+            Haptics.selection()
+            _ = model.setLockMode(mode)
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(isSelected ? .bold : .medium))
+                .foregroundStyle(isSelected ? theme.primaryButtonForeground : theme.lockSecondaryText)
+                .frame(maxWidth: .infinity, minHeight: 36)
+                .background(
+                    isSelected ? theme.primaryButtonBackground : Color.clear,
+                    in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func consumePendingModeExpansionIfNeeded() {

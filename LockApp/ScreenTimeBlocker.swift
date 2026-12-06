@@ -66,19 +66,52 @@ final class ScreenTimeBlocker: Blocker, @unchecked Sendable {
         SharedShieldApplier.clear()
     }
 
+    /// Dedicated serial background queue for synchronous `DeviceActivityCenter` XPC calls
+    /// so switching lock modes or editing rules can never stall or deadlock the main thread.
+    private static let monitoringQueue = DispatchQueue(
+        label: "com.provelock.device-activity-sync",
+        qos: .userInitiated
+    )
+    private static let pendingSlotsLock = NSLock()
+    private static var pendingSlots: [DeviceActivitySlot]?
+    private static var isMonitoringSyncScheduled = false
+
     func scheduleTodos(config: TodoConfig) throws {
         #if canImport(FamilyControls) && canImport(ManagedSettings) && canImport(DeviceActivity) && !targetEnvironment(simulator)
         let slots = DeviceActivityPlanner.plan(for: config)
-        if slots.isEmpty {
-            clearScheduledMonitoring()
-        } else {
-            try syncMonitoring(slots: slots)
+        let shouldDispatch: Bool = Self.pendingSlotsLock.withLock {
+            Self.pendingSlots = slots
+            if Self.isMonitoringSyncScheduled {
+                return false
+            }
+            Self.isMonitoringSyncScheduled = true
+            return true
+        }
+        guard shouldDispatch else { return }
+
+        Self.monitoringQueue.async {
+            while true {
+                let nextSlots: [DeviceActivitySlot]? = Self.pendingSlotsLock.withLock {
+                    let batch = Self.pendingSlots
+                    Self.pendingSlots = nil
+                    if batch == nil {
+                        Self.isMonitoringSyncScheduled = false
+                    }
+                    return batch
+                }
+                guard let nextSlots else { break }
+                if nextSlots.isEmpty {
+                    Self.clearScheduledMonitoring()
+                } else {
+                    Self.syncMonitoring(slots: nextSlots)
+                }
+            }
         }
         #endif
     }
 
     #if canImport(FamilyControls) && canImport(ManagedSettings) && canImport(DeviceActivity) && !targetEnvironment(simulator)
-    private func clearScheduledMonitoring() {
+    private static func clearScheduledMonitoring() {
         let center = DeviceActivityCenter()
         let ours = center.activities.filter { $0.rawValue.hasPrefix("lock.") }
         if !ours.isEmpty {
@@ -86,7 +119,7 @@ final class ScreenTimeBlocker: Blocker, @unchecked Sendable {
         }
     }
 
-    private func syncMonitoring(slots: [DeviceActivitySlot]) throws {
+    private static func syncMonitoring(slots: [DeviceActivitySlot]) {
         let center = DeviceActivityCenter()
         let desiredNames = Set(slots.map { DeviceActivityName($0.id) })
         let obsolete = center.activities.filter {
