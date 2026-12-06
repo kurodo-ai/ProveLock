@@ -19,15 +19,22 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    part2Section
-                    notificationSection
-                    appearanceSection
-                    soundSection
-                    privacySection
+                    SettingsProtectionSection(showingWidgetGuide: $showingWidgetGuide)
+                    SettingsNotificationSection(
+                        notificationStatus: notificationStatus,
+                        onRefreshStatus: { await refreshNotificationStatus() }
+                    )
+                    SettingsAppearanceSection(
+                        selectedThemeID: $selectedThemeID,
+                        currentAlternateIconName: $currentAlternateIconName,
+                        proPreviewTheme: $proPreviewTheme
+                    )
+                    SettingsSoundSection()
+                    SettingsPrivacySection()
                     #if DEBUG
-                    developerSection
+                    SettingsDeveloperSection()
                     #endif
-                    aboutSection
+                    SettingsAboutSection()
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
@@ -64,13 +71,191 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Sections
+    private func refreshNotificationStatus() async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        notificationStatus = settings.authorizationStatus
+    }
+}
+
+// MARK: - Nominal Section Structs (Keep SwiftUI Type Graph Shallow)
+
+private struct SettingsActionRow: View {
+    let title: String
+    let systemImage: String
+    var tone: SettingsRowIconTone = .accent
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                SettingsRowLabel(title: title, systemImage: systemImage, tone: tone)
+                Spacer(minLength: 8)
+                InsetDisclosureChevron()
+            }
+            .insetSectionRow()
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private struct SettingsProtectionSection: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.appTheme) private var theme
+    @Binding var showingWidgetGuide: Bool
+
+    var body: some View {
+        InsetSection(
+            title: "アプリロック設定",
+            footer: "ロック中に遮断するアプリやカテゴリを選択できます。ウィジェットを置くとロック状況や残り時間を1タップで確認できます。"
+        ) {
+            NavigationLink {
+                AppSelectionView()
+            } label: {
+                HStack(spacing: 8) {
+                    SettingsRowLabel(
+                        title: "ブロックするアプリと権限",
+                        systemImage: "apps.iphone",
+                        tone: model.isScreenTimeSetupIncomplete ? .warning : .solid
+                    )
+                    Spacer(minLength: 8)
+                    Text(model.screenTimeSettingsStatusLabel)
+                        .font(.footnote.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(
+                            model.isScreenTimeSetupIncomplete ? theme.warning : theme.accentText
+                        )
+                        .lineLimit(1)
+                    InsetDisclosureChevron()
+                }
+                .insetSectionRow()
+            }
+            .buttonStyle(.plain)
+
+            InsetRowDivider()
+
+            NavigationLink {
+                StrictProtectionSettingsView()
+            } label: {
+                HStack(spacing: 8) {
+                    SettingsRowLabel(
+                        title: "アンスト・時刻変更防止",
+                        systemImage: "shield.lefthalf.filled",
+                        tone: model.strictProtectionMode == .off ? .muted : .solid
+                    )
+                    Spacer(minLength: 8)
+                    Text(model.strictProtectionMode.title)
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(
+                            model.strictProtectionMode == .off
+                                ? theme.lockSecondaryText
+                                : theme.accentText
+                        )
+                        .lineLimit(1)
+                    InsetDisclosureChevron()
+                }
+                .insetSectionRow()
+            }
+            .buttonStyle(.plain)
+
+            InsetRowDivider()
+
+            Button {
+                Haptics.selection()
+                showingWidgetGuide = true
+            } label: {
+                HStack(spacing: 8) {
+                    SettingsRowLabel(
+                        title: "ウィジェットをホーム・ロック画面に追加",
+                        systemImage: "rectangle.grid.2x2.fill",
+                        tone: .solid
+                    )
+                    Spacer(minLength: 8)
+                    Text("手順を見る")
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(theme.lockSecondaryText)
+                    InsetDisclosureChevron()
+                }
+                .insetSectionRow()
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+private struct SettingsNotificationSection: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.appTheme) private var theme
+    let notificationStatus: UNAuthorizationStatus
+    let onRefreshStatus: () async -> Void
+
+    private var notificationStatusLabel: String {
+        switch notificationStatus {
+        case .authorized, .provisional, .ephemeral: return "許可済み"
+        case .denied: return "オフ"
+        case .notDetermined: return "未設定"
+        @unknown default: return "確認中"
+        }
+    }
+
+    var body: some View {
+        @Bindable var model = model
+        InsetSection(
+            title: "通知",
+            footer: "タイマーの終了・3分待ちの完了・ブロック画面の「証明を進める」から1タップで戻るために使います。"
+        ) {
+            Toggle(isOn: $model.preLockReminderEnabled) {
+                SettingsRowLabel(title: "ロック開始5分前に予告通知", systemImage: "clock.badge.exclamationmark.fill")
+            }
+            .tint(theme.accent)
+            .insetSectionRow(verticalPadding: 8)
+
+            InsetRowDivider()
+
+            HStack {
+                SettingsRowLabel(
+                    title: "通知の状態",
+                    systemImage: notificationStatus == .denied ? "bell.slash.fill" : "bell.fill",
+                    tone: notificationStatus == .denied ? .warning : .accent
+                )
+                Spacer()
+                Text(notificationStatusLabel)
+                    .font(.subheadline.weight(notificationStatus == .denied ? .semibold : .regular))
+                    .foregroundStyle(notificationStatus == .denied ? theme.warning : theme.lockSecondaryText)
+            }
+            .insetSectionRow()
+
+            InsetRowDivider()
+
+            if notificationStatus == .notDetermined {
+                SettingsActionRow(title: "通知をオンにする", systemImage: "bell.badge.fill") {
+                    Haptics.selection()
+                    Task {
+                        _ = try? await UNUserNotificationCenter.current()
+                            .requestAuthorization(options: [.alert, .sound])
+                        await onRefreshStatus()
+                    }
+                }
+            } else {
+                SettingsActionRow(title: "iPhone の設定で通知を変更", systemImage: "arrow.up.forward.app") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct SettingsAppearanceSection: View {
+    @Environment(\.appTheme) private var theme
+    @Binding var selectedThemeID: AppThemeID
+    @Binding var currentAlternateIconName: String?
+    @Binding var proPreviewTheme: AppThemeID?
 
     private var selectedIconChoice: AppIconChoice {
         AppIconChoice.matching(alternateIconName: currentAlternateIconName)
     }
 
-    private var appearanceSection: some View {
+    var body: some View {
         InsetSection(title: "外観とアイコン") {
             NavigationLink {
                 ThemePickerView(
@@ -159,10 +344,15 @@ struct SettingsView: View {
         .overlay(shape.strokeBorder(theme.lockSurfaceBorder, lineWidth: 1))
         .accessibilityHidden(true)
     }
+}
 
-    private var soundSection: some View {
+private struct SettingsSoundSection: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.appTheme) private var theme
+
+    var body: some View {
         @Bindable var model = model
-        return InsetSection(
+        InsetSection(
             title: "サウンド",
             footer: "鍵の開閉やタップ時の短い機械音を鳴らします。iPhoneの消音モード時は鳴りません。"
         ) {
@@ -178,68 +368,13 @@ struct SettingsView: View {
             }
         }
     }
+}
 
-    private var notificationSection: some View {
-        @Bindable var model = model
-        return InsetSection(
-            title: "通知",
-            footer: "タイマーの終了・3分待ちの完了・ブロック画面の「証明を進める」から1タップで戻るために使います。"
-        ) {
-            Toggle(isOn: $model.preLockReminderEnabled) {
-                SettingsRowLabel(title: "ロック開始5分前に予告通知", systemImage: "clock.badge.exclamationmark.fill")
-            }
-            .tint(theme.accent)
-            .insetSectionRow(verticalPadding: 8)
+private struct SettingsPrivacySection: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.appTheme) private var theme
 
-            InsetRowDivider()
-
-            HStack {
-                SettingsRowLabel(
-                    title: "通知の状態",
-                    systemImage: notificationStatus == .denied ? "bell.slash.fill" : "bell.fill",
-                    tone: notificationStatus == .denied ? .warning : .accent
-                )
-                Spacer()
-                Text(notificationStatusLabel)
-                    .font(.subheadline.weight(notificationStatus == .denied ? .semibold : .regular))
-                    .foregroundStyle(notificationStatus == .denied ? theme.warning : theme.lockSecondaryText)
-            }
-            .insetSectionRow()
-
-            InsetRowDivider()
-
-            if notificationStatus == .notDetermined {
-                Button {
-                    Haptics.selection()
-                    Task {
-                        _ = try? await UNUserNotificationCenter.current()
-                            .requestAuthorization(options: [.alert, .sound])
-                        await refreshNotificationStatus()
-                    }
-                } label: {
-                    Label("通知をオンにする", systemImage: "bell.badge.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(theme.accentText)
-                        .insetSectionRow()
-                }
-                .buttonStyle(.plain)
-            } else {
-                Button {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        UIApplication.shared.open(url)
-                    }
-                } label: {
-                    Label("iPhone の設定で通知を変更", systemImage: "arrow.up.forward.app")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(theme.accentText)
-                        .insetSectionRow()
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    private var privacySection: some View {
+    var body: some View {
         InsetSection(
             title: "写真証明とプライバシー",
             footer: "撮った写真は AI（\(Config.activeAIProviderDisplayName)）での確認にのみ使い、この iPhone には保存せずすぐ破棄されます。カメラロールからの選択はできません。"
@@ -274,208 +409,95 @@ struct SettingsView: View {
 
             if model.hasPhotoConsent {
                 InsetRowDivider()
-                Button {
+                SettingsActionRow(title: "次回の写真証明で説明を再表示", systemImage: "arrow.counterclockwise") {
                     Haptics.selection()
                     model.hasPhotoConsent = false
-                } label: {
-                    HStack(spacing: 8) {
-                        SettingsRowLabel(
-                            title: "次回の写真証明で説明を再表示",
-                            systemImage: "arrow.counterclockwise",
-                            tone: .accent
-                        )
-                        Spacer(minLength: 8)
-                        InsetDisclosureChevron()
-                    }
-                    .insetSectionRow()
                 }
-                .buttonStyle(.plain)
             }
         }
     }
+}
 
-    private var part2Section: some View {
-        InsetSection(
-            title: "アプリロック設定",
-            footer: "ロック中に遮断するアプリやカテゴリを選択できます。ウィジェットを置くとロック状況や残り時間を1タップで確認できます。"
-        ) {
-            NavigationLink {
-                AppSelectionView()
-            } label: {
-                HStack(spacing: 8) {
-                    SettingsRowLabel(
-                        title: "ブロックするアプリと権限",
-                        systemImage: "apps.iphone",
-                        tone: model.isScreenTimeSetupIncomplete ? .warning : .solid
-                    )
-                    Spacer(minLength: 8)
-                    Text(model.screenTimeSettingsStatusLabel)
-                        .font(.footnote.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(
-                            model.isScreenTimeSetupIncomplete ? theme.warning : theme.accentText
-                        )
-                        .lineLimit(1)
-                    InsetDisclosureChevron()
-                }
-                .insetSectionRow()
-            }
-            .buttonStyle(.plain)
+#if DEBUG
+private struct SettingsDeveloperSection: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.appTheme) private var theme
 
-            InsetRowDivider()
-
-            NavigationLink {
-                StrictProtectionSettingsView()
-            } label: {
-                HStack(spacing: 8) {
-                    SettingsRowLabel(
-                        title: "アンスト・時刻変更防止",
-                        systemImage: "shield.lefthalf.filled",
-                        tone: model.strictProtectionMode == .off ? .muted : .solid
-                    )
-                    Spacer(minLength: 8)
-                    Text(model.strictProtectionMode.title)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(
-                            model.strictProtectionMode == .off
-                                ? theme.lockSecondaryText
-                                : theme.accentText
-                        )
-                        .lineLimit(1)
-                    InsetDisclosureChevron()
-                }
-                .insetSectionRow()
-            }
-            .buttonStyle(.plain)
-
-            InsetRowDivider()
-
-            Button {
-                Haptics.selection()
-                showingWidgetGuide = true
-            } label: {
-                HStack(spacing: 8) {
-                    SettingsRowLabel(
-                        title: "ウィジェットをホーム・ロック画面に追加",
-                        systemImage: "rectangle.grid.2x2.fill",
-                        tone: .solid
-                    )
-                    Spacer(minLength: 8)
-                    Text("手順を見る")
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(theme.lockSecondaryText)
-                    InsetDisclosureChevron()
-                }
-                .insetSectionRow()
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    #if DEBUG
-    private var developerSection: some View {
+    var body: some View {
         @Bindable var model = model
-        return InsetSection(
+        InsetSection(
             title: "開発者モード（DEBUG）",
             footer: "テスト用の一時設定です。編集ロック解除・3分待ちスキップ・解錠＆起動モーション確認ができます（本番ビルドには含まれません）。"
         ) {
-            Toggle(isOn: $model.developerEditWhileLocked) {
-                SettingsRowLabel(title: "ロック中でもTo-Doを編集・削除", systemImage: "hammer.fill", tone: .muted)
-            }
-            .tint(theme.accent)
-            .insetSectionRow(verticalPadding: 8)
-
-            InsetRowDivider()
-
-            Toggle(isOn: $model.developerInstantEscape) {
-                SettingsRowLabel(title: "非常解除の3分待ちをスキップ", systemImage: "bolt.fill", tone: .muted)
-            }
-            .tint(theme.accent)
-            .insetSectionRow(verticalPadding: 8)
-
-            InsetRowDivider()
-
-            Toggle(isOn: $model.developerUnlockPro) {
-                SettingsRowLabel(title: "Pro テーマ・アイコンを解放", systemImage: "crown.fill", tone: .accent)
-            }
-            .tint(theme.accent)
-            .insetSectionRow(verticalPadding: 8)
-
-            InsetRowDivider()
-
-            Button {
-                model.previewUnlockCelebration(allClear: false)
-            } label: {
-                HStack(spacing: 8) {
-                    SettingsRowLabel(title: "解錠アニメを再生（1件クリア）", systemImage: "lock.open.fill", tone: .accent)
-                    Spacer(minLength: 8)
-                    InsetDisclosureChevron()
+            Group {
+                Toggle(isOn: $model.developerEditWhileLocked) {
+                    SettingsRowLabel(title: "ロック中でもTo-Doを編集・削除", systemImage: "hammer.fill", tone: .muted)
                 }
-                .insetSectionRow()
+                .tint(theme.accent)
+                .insetSectionRow(verticalPadding: 8)
+
+                InsetRowDivider()
+
+                Toggle(isOn: $model.developerInstantEscape) {
+                    SettingsRowLabel(title: "非常解除の3分待ちをスキップ", systemImage: "bolt.fill", tone: .muted)
+                }
+                .tint(theme.accent)
+                .insetSectionRow(verticalPadding: 8)
+
+                InsetRowDivider()
+
+                Toggle(isOn: $model.developerUnlockPro) {
+                    SettingsRowLabel(title: "Pro テーマ・アイコンを解放", systemImage: "crown.fill", tone: .accent)
+                }
+                .tint(theme.accent)
+                .insetSectionRow(verticalPadding: 8)
             }
-            .buttonStyle(.plain)
 
             InsetRowDivider()
 
-            Button {
-                model.previewUnlockCelebration(allClear: true)
-            } label: {
-                HStack(spacing: 8) {
-                    SettingsRowLabel(title: "解錠アニメを再生（ALL CLEAR）", systemImage: "sparkles", tone: .accent)
-                    Spacer(minLength: 8)
-                    InsetDisclosureChevron()
+            Group {
+                SettingsActionRow(title: "解錠アニメを再生（1件クリア）", systemImage: "lock.open.fill") {
+                    model.previewUnlockCelebration(allClear: false)
                 }
-                .insetSectionRow()
-            }
-            .buttonStyle(.plain)
 
-            InsetRowDivider()
+                InsetRowDivider()
 
-            Button {
-                model.presentOnboardingReplay()
-            } label: {
-                HStack(spacing: 8) {
-                    SettingsRowLabel(title: "初回インタビューを再生", systemImage: "person.wave.2.fill", tone: .accent)
-                    Spacer(minLength: 8)
-                    InsetDisclosureChevron()
+                SettingsActionRow(title: "解錠アニメを再生（ALL CLEAR）", systemImage: "sparkles") {
+                    model.previewUnlockCelebration(allClear: true)
                 }
-                .insetSectionRow()
-            }
-            .buttonStyle(.plain)
 
-            InsetRowDivider()
+                InsetRowDivider()
 
-            Button {
-                model.previewLaunchAnimation()
-            } label: {
-                HStack(spacing: 8) {
-                    SettingsRowLabel(title: "起動アニメーションを再生", systemImage: "play.circle.fill", tone: .accent)
-                    Spacer(minLength: 8)
-                    InsetDisclosureChevron()
+                SettingsActionRow(title: "初回インタビューを再生", systemImage: "person.wave.2.fill") {
+                    model.presentOnboardingReplay()
                 }
-                .insetSectionRow()
+
+                InsetRowDivider()
+
+                SettingsActionRow(title: "起動アニメーションを再生", systemImage: "play.circle.fill") {
+                    model.previewLaunchAnimation()
+                }
             }
-            .buttonStyle(.plain)
         }
     }
-    #endif
+}
+#endif
 
-    private var aboutSection: some View {
+private struct SettingsAboutSection: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.appTheme) private var theme
+
+    private var appVersionText: String {
+        let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+        return "\(short) (\(build))"
+    }
+
+    var body: some View {
         InsetSection(title: "アプリ情報") {
-            Button {
+            SettingsActionRow(title: "初回インタビューをもう一度見る", systemImage: "bubble.left.and.text.bubble.right") {
                 model.presentOnboardingReplay()
-            } label: {
-                HStack(spacing: 8) {
-                    SettingsRowLabel(
-                        title: "初回インタビューをもう一度見る",
-                        systemImage: "bubble.left.and.text.bubble.right",
-                        tone: .accent
-                    )
-                    Spacer(minLength: 8)
-                    InsetDisclosureChevron()
-                }
-                .insetSectionRow()
             }
-            .buttonStyle(.plain)
 
             InsetRowDivider()
 
@@ -489,26 +511,6 @@ struct SettingsView: View {
             }
             .insetSectionRow()
         }
-    }
-
-    private var notificationStatusLabel: String {
-        switch notificationStatus {
-        case .authorized, .provisional, .ephemeral: return "許可済み"
-        case .denied: return "オフ"
-        case .notDetermined: return "未設定"
-        @unknown default: return "確認中"
-        }
-    }
-
-    private var appVersionText: String {
-        let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
-        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
-        return "\(short) (\(build))"
-    }
-
-    private func refreshNotificationStatus() async {
-        let settings = await UNUserNotificationCenter.current().notificationSettings()
-        notificationStatus = settings.authorizationStatus
     }
 }
 

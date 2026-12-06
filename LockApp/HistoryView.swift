@@ -553,7 +553,7 @@ private struct TodoStreakAndStampCard: View {
                     .foregroundStyle(theme.lockMutedText)
             }
         }
-        .frame(minHeight: theme.minTouchTarget)
+        .aspectRatio(1, contentMode: .fit)
         .overlay {
             if isSelected {
                 shape.strokeBorder(theme.accentText, lineWidth: 2.5)
