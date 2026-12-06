@@ -139,6 +139,7 @@ struct InsetSection<Header: View, Footer: View, Content: View>: View {
                     .padding(.horizontal, 4)
             }
         }
+        .geometryGroup()
     }
 }
 

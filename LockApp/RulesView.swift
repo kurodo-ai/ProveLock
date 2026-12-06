@@ -68,10 +68,9 @@ struct RulesView: View {
             if lhs.isEnabled != rhs.isEnabled {
                 return lhs.isEnabled
             }
-            let lt = effectiveStartTime(for: lhs)
-            let rt = effectiveStartTime(for: rhs)
-            if lt != rt {
-                return lt < rt
+            // Keep schedule order stable across lock mode switches using each item's own startTime.
+            if lhs.startTime != rhs.startTime {
+                return lhs.startTime < rhs.startTime
             }
             return lhs.title < rhs.title
         }
@@ -624,6 +623,7 @@ struct RulesView: View {
                             Text(Fmt.paddedTime(startTime))
                                 .font(.subheadline.weight(.bold).monospacedDigit())
                                 .foregroundStyle(item.isEnabled ? theme.lockInk : theme.lockMutedText)
+                                .contentTransition(.numericText())
                             proofMicroPill(item.proof, enabled: item.isEnabled)
                             if usesDailyStart {
                                 Text("一括")
@@ -645,9 +645,11 @@ struct RulesView: View {
                             Text(Fmt.paddedTime(startTime))
                                 .font(.subheadline.weight(.bold).monospacedDigit())
                                 .foregroundStyle(item.isEnabled ? theme.lockInk : theme.lockMutedText)
+                                .contentTransition(.numericText())
                             proofMicroPill(item.proof, enabled: item.isEnabled)
                         }
                         .frame(width: 68, alignment: .leading)
+                        .geometryGroup()
 
                         // Crisp 36pt architectural timeline hairline
                         Rectangle()
@@ -707,6 +709,7 @@ struct RulesView: View {
                 .accessibilityLabel("\(item.title)の操作メニュー")
             }
         }
+        .geometryGroup()
         .opacity(item.isEnabled ? 1.0 : 0.58)
         .contextMenu {
             if !model.isConfigEditBlocked {
