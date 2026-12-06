@@ -87,6 +87,166 @@ struct SurfaceCard<Content: View>: View {
     }
 }
 
+/// Unified inset-grouped section card sharing SurfaceCard's exact corner radius,
+/// surface fill, and 1pt hairline border across all 4 tabs (Today / Rules / History / Settings).
+struct InsetSection<Header: View, Footer: View, Content: View>: View {
+    @Environment(\.appTheme) private var theme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    let fill: Color?
+    let borderColor: Color?
+    let header: Header?
+    let footer: Footer?
+    let content: Content
+
+    init(
+        fill: Color? = nil,
+        borderColor: Color? = nil,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder header: () -> Header,
+        @ViewBuilder footer: () -> Footer
+    ) {
+        self.fill = fill
+        self.borderColor = borderColor
+        self.content = content()
+        self.header = header()
+        self.footer = footer()
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
+        VStack(alignment: .leading, spacing: 8) {
+            if let header {
+                header
+                    .padding(.horizontal, 4)
+            }
+
+            VStack(alignment: .leading, spacing: 0) {
+                content
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(fill ?? theme.surfaceFill(reduceTransparency: reduceTransparency), in: shape)
+            .clipShape(shape)
+            .overlay(
+                shape.strokeBorder(
+                    borderColor ?? theme.lockSurfaceBorder,
+                    lineWidth: theme.cardBorderWidth
+                )
+            )
+
+            if let footer {
+                footer
+                    .padding(.horizontal, 4)
+            }
+        }
+    }
+}
+
+extension InsetSection where Header == InsetSectionHeaderText, Footer == InsetSectionFooterText {
+    init(
+        title: String? = nil,
+        footer footerText: String? = nil,
+        fill: Color? = nil,
+        borderColor: Color? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.fill = fill
+        self.borderColor = borderColor
+        self.content = content()
+        self.header = title.map { InsetSectionHeaderText(title: $0) }
+        self.footer = footerText.map { InsetSectionFooterText(text: $0) }
+    }
+}
+
+extension InsetSection where Header == EmptyView {
+    init(
+        fill: Color? = nil,
+        borderColor: Color? = nil,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder footer: () -> Footer
+    ) {
+        self.fill = fill
+        self.borderColor = borderColor
+        self.content = content()
+        self.header = nil
+        self.footer = footer()
+    }
+}
+
+extension InsetSection where Footer == EmptyView {
+    init(
+        fill: Color? = nil,
+        borderColor: Color? = nil,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder header: () -> Header
+    ) {
+        self.fill = fill
+        self.borderColor = borderColor
+        self.content = content()
+        self.header = header()
+        self.footer = nil
+    }
+}
+
+struct InsetSectionHeaderText: View {
+    let title: String
+    @Environment(\.appTheme) private var theme
+
+    var body: some View {
+        Text(title)
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(theme.lockSecondaryText)
+    }
+}
+
+struct InsetSectionFooterText: View {
+    let text: String
+    @Environment(\.appTheme) private var theme
+
+    var body: some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(theme.lockSecondaryText)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Crisp 1pt hairline divider separating rows inside an `InsetSection`.
+struct InsetRowDivider: View {
+    @Environment(\.appTheme) private var theme
+    var horizontalInset: CGFloat = 16
+
+    var body: some View {
+        Rectangle()
+            .fill(theme.lockSurfaceBorder)
+            .frame(height: 1)
+            .padding(.horizontal, horizontalInset)
+    }
+}
+
+/// Trailing disclosure chevron for NavigationLink and drill-down rows inside `InsetSection`.
+struct InsetDisclosureChevron: View {
+    @Environment(\.appTheme) private var theme
+
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(theme.lockMutedText)
+            .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// Standard row padding and 44pt+ tap target for rows inside `InsetSection`.
+    func insetSectionRow(verticalPadding: CGFloat = 10) -> some View {
+        self
+            .padding(.horizontal, 16)
+            .padding(.vertical, verticalPadding)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+    }
+}
+
 // MARK: - Button Styles
 
 /// Primary action button: solid theme ink background, sleek 28pt pill-squircle, 56pt height.

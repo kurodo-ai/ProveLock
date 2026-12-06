@@ -48,225 +48,257 @@ struct AppSelectionView: View {
     }
 
     var body: some View {
-        Form {
-            if let pendingLockMinutes {
-                Section {
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "bolt.shield.fill")
-                            .foregroundStyle(theme.accentText)
-                            .padding(.top, 2)
-                            .accessibilityHidden(true)
-                        Text(
-                            isReadyForPendingLock
-                                ? "準備ができました。下のボタンから \(pendingLockMinutes) 分間の集中ロックを開始できます。"
-                                : "スクリーンタイムを許可してブロック対象アプリを選ぶと、\(pendingLockMinutes) 分間の集中ロックを開始できます。"
-                        )
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                if let pendingLockMinutes {
+                    InsetSection(
+                        fill: theme.accentSoft,
+                        borderColor: theme.accent.opacity(0.32)
+                    ) {
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "bolt.shield.fill")
+                                .foregroundStyle(theme.accentText)
+                                .padding(.top, 2)
+                                .accessibilityHidden(true)
+                            Text(
+                                isReadyForPendingLock
+                                    ? "準備ができました。下のボタンから \(pendingLockMinutes) 分間の集中ロックを開始できます。"
+                                    : "スクリーンタイムを許可してブロック対象アプリを選ぶと、\(pendingLockMinutes) 分間の集中ロックを開始できます。"
+                            )
                             .font(.footnote)
                             .foregroundStyle(theme.lockInk)
                             .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(16)
                     }
                 }
-                .listRowBackground(theme.accentSoft)
-            }
 
-            if notificationStatus == .denied {
-                Section {
-                    VStack(alignment: .leading, spacing: 8) {
+                if notificationStatus == .denied {
+                    InsetSection(
+                        fill: theme.warningSoft,
+                        borderColor: theme.warning.opacity(0.35)
+                    ) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(alignment: .top, spacing: 10) {
+                                Image(systemName: "bell.slash.fill")
+                                    .foregroundStyle(theme.warning)
+                                    .padding(.top, 2)
+                                    .accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("通知がオフになっています")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(theme.lockInk)
+                                    Text("ブロック画面のボタンから1タップで証明画面へ戻るには、iPhone の設定で通知をオンにしてください。")
+                                        .font(.footnote)
+                                        .foregroundStyle(theme.lockSecondaryText)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                            Button {
+                                Haptics.selection()
+                                if let url = URL(string: UIApplication.openSettingsURLString) {
+                                    UIApplication.shared.open(url)
+                                }
+                            } label: {
+                                Label("iPhone の設定で通知をオンにする", systemImage: "arrow.up.forward.app")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(theme.accentText)
+                                    .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget, alignment: .leading)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 14)
+                        .padding(.bottom, 8)
+                    }
+                }
+
+                if isSelectionEditLocked {
+                    InsetSection(
+                        fill: theme.warningSoft,
+                        borderColor: theme.warning.opacity(0.35)
+                    ) {
                         HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: "bell.slash.fill")
+                            Image(systemName: "lock.fill")
                                 .foregroundStyle(theme.warning)
                                 .padding(.top, 2)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("通知がオフになっています")
+                                Text("ロック中はブロック対象を変更できません")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(theme.lockInk)
-                                Text("ブロック画面のボタンから1タップで証明画面へ戻るには、iPhone の設定で通知をオンにしてください。")
+                                Text("すべての証明を完了するか、3分待ちの非常解除が終わるまで変更できません。")
                                     .font(.footnote)
                                     .foregroundStyle(theme.lockSecondaryText)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
+                        .padding(16)
+                    }
+                }
+
+                InsetSection(
+                    title: "スクリーンタイム認可",
+                    footer: authState == .denied
+                        ? "iPhone の「設定」→「スクリーンタイム」から ProveLock へのアクセスを許可してください。"
+                        : nil
+                ) {
+                    HStack {
+                        SettingsRowLabel(
+                            title: "認可ステータス",
+                            systemImage: authState == .approved ? "checkmark.shield.fill" : "hourglass.circle.fill",
+                            tone: authState == .approved ? .solid : .warning
+                        )
+                        Spacer()
+                        Text(authState.badgeText)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(
+                                authState == .approved
+                                    ? theme.accentText
+                                    : (authState == .denied ? theme.danger : theme.lockSecondaryText)
+                            )
+                    }
+                    .insetSectionRow()
+
+                    if authState == .denied {
+                        InsetRowDivider()
                         Button {
                             Haptics.selection()
                             if let url = URL(string: UIApplication.openSettingsURLString) {
                                 UIApplication.shared.open(url)
                             }
                         } label: {
-                            Label("iPhone の設定で通知をオンにする", systemImage: "arrow.up.forward.app")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(theme.accentText)
-                        }
-                    }
-                }
-                .listRowBackground(theme.warningSoft)
-            }
-
-            if isSelectionEditLocked {
-                Section {
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "lock.fill")
-                            .foregroundStyle(theme.warning)
-                            .padding(.top, 2)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("ロック中はブロック対象を変更できません")
+                            Label("iPhone の設定を開く", systemImage: "arrow.up.forward.app")
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(theme.lockInk)
-                            Text("すべての証明を完了するか、3分待ちの非常解除が終わるまで変更できません。")
-                                .font(.footnote)
-                                .foregroundStyle(theme.lockSecondaryText)
-                                .fixedSize(horizontal: false, vertical: true)
+                                .foregroundStyle(theme.accentText)
+                                .insetSectionRow()
                         }
+                        .buttonStyle(.plain)
                     }
-                }
-                .listRowBackground(theme.warningSoft)
-            }
 
-            Section {
-                HStack {
-                    SettingsRowLabel(
-                        title: "認可ステータス",
-                        systemImage: authState == .approved ? "checkmark.shield.fill" : "hourglass.circle.fill",
-                        tone: authState == .approved ? .solid : .warning
-                    )
-                    Spacer()
-                    Text(authState.badgeText)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(
-                            authState == .approved
-                                ? theme.accentText
-                                : (authState == .denied ? theme.danger : theme.lockSecondaryText)
-                        )
-                }
-
-                if authState == .denied {
-                    Button {
-                        Haptics.selection()
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
-                            UIApplication.shared.open(url)
-                        }
-                    } label: {
-                        Label("iPhone の設定を開く", systemImage: "arrow.up.forward.app")
-                            .foregroundStyle(theme.accentText)
-                    }
-                }
-
-                if authState != .approved {
-                    Button {
-                        Task { await requestAuthorization() }
-                    } label: {
-                        HStack {
-                            Label(
-                                authState == .denied ? "もう一度スクリーンタイム許可を確認" : "スクリーンタイムを許可する",
-                                systemImage: "checkmark.shield"
-                            )
-                            .foregroundStyle(theme.accentText)
-                            if isRequestingAuth {
-                                Spacer()
-                                ProgressView()
+                    if authState != .approved {
+                        InsetRowDivider()
+                        Button {
+                            Task { await requestAuthorization() }
+                        } label: {
+                            HStack {
+                                Label(
+                                    authState == .denied ? "もう一度スクリーンタイム許可を確認" : "スクリーンタイムを許可する",
+                                    systemImage: "checkmark.shield"
+                                )
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(theme.accentText)
+                                if isRequestingAuth {
+                                    Spacer()
+                                    ProgressView()
+                                }
                             }
+                            .insetSectionRow()
                         }
+                        .buttonStyle(.plain)
+                        .disabled(isRequestingAuth)
                     }
-                    .disabled(isRequestingAuth)
-                }
-            } header: {
-                Text("スクリーンタイム認可")
-            } footer: {
-                if authState == .denied {
-                    Text("iPhone の「設定」→「スクリーンタイム」から ProveLock へのアクセスを許可してください。")
-                        .foregroundStyle(theme.lockSecondaryText)
-                }
-            }
-            .listRowBackground(theme.lockSurface)
-
-            Section {
-                let summary = currentSummary
-                HStack {
-                    SettingsRowLabel(
-                        title: "選択中の対象",
-                        systemImage: "apps.iphone",
-                        tone: summary.isEmpty ? .warning : .solid
-                    )
-                    Spacer()
-                    Text(summary.shortLabel)
-                        .font(.footnote.monospacedDigit())
-                        .foregroundStyle(summary.isEmpty ? theme.warning : theme.lockSecondaryText)
                 }
 
-                Button {
-                    guard !isSelectionEditLocked else {
-                        statusMessage = "ロック中はブロック対象を変更できません。"
-                        return
-                    }
-                    Haptics.selection()
-                    showingPicker = true
-                } label: {
-                    Label("ブロック対象アプリを選ぶ", systemImage: "slider.horizontal.3")
-                        .foregroundStyle(
-                            isSelectionEditLocked || authState != .approved
-                                ? theme.lockMutedText
-                                : theme.accentText
-                        )
-                }
-                .disabled(isSelectionEditLocked || authState != .approved)
-            } header: {
-                Text("ブロック対象")
-            } footer: {
-                Text(
-                    isSelectionEditLocked
+                InsetSection(
+                    title: "ブロック対象",
+                    footer: isSelectionEditLocked
                         ? "ロック解除後にブロック対象アプリを変更できます。"
                         : "選んだ SNS・動画アプリやカテゴリは、ProveLock のロック中に自動でシールドされます。ブロック画面から1タップで証明へ戻るには通知もオンにしてください。"
-                )
-                .foregroundStyle(theme.lockSecondaryText)
-            }
-            .listRowBackground(theme.lockSurface)
-
-            #if DEBUG
-            Section {
-                Button {
-                    Haptics.lockSlammed()
-                    let blocker = ScreenTimeBlocker(store: selectionStore)
-                    do {
-                        try blocker.applyShield()
-                        statusMessage = "テストシールドを ON にしました。選んだアプリを開いてブロック画面を確認してください。"
-                    } catch {
-                        statusMessage = friendlyScreenTimeErrorMessage(error, action: "テストシールドの適用")
+                ) {
+                    let summary = currentSummary
+                    HStack {
+                        SettingsRowLabel(
+                            title: "選択中の対象",
+                            systemImage: "apps.iphone",
+                            tone: summary.isEmpty ? .warning : .solid
+                        )
+                        Spacer()
+                        Text(summary.shortLabel)
+                            .font(.footnote.monospacedDigit())
+                            .foregroundStyle(summary.isEmpty ? theme.warning : theme.lockSecondaryText)
                     }
-                } label: {
-                    Label("テストシールドを今すぐ ON", systemImage: "lock.shield.fill")
-                        .foregroundStyle(theme.danger)
-                }
-                .disabled(authState != .approved)
+                    .insetSectionRow()
 
-                Button {
-                    Haptics.selection()
-                    let blocker = ScreenTimeBlocker(store: selectionStore)
-                    blocker.clearShield()
-                    statusMessage = "テストシールドを OFF にしました。"
-                } label: {
-                    Label("テストシールドを今すぐ OFF", systemImage: "lock.open.fill")
-                        .foregroundStyle(theme.accentText)
-                }
-                .disabled(authState != .approved)
-            } header: {
-                Text("動作確認（DEBUG）")
-            } footer: {
-                Text("対象アプリを選んだあと、ホーム画面へ戻ってブロック表示と解除をすぐ確認できます。")
-                    .foregroundStyle(theme.lockSecondaryText)
-            }
-            .listRowBackground(theme.lockSurface)
-            #endif
+                    InsetRowDivider()
 
-            if let statusMessage {
-                Section {
-                    Text(statusMessage)
-                        .font(.footnote)
-                        .foregroundStyle(theme.lockSecondaryText)
+                    Button {
+                        guard !isSelectionEditLocked else {
+                            statusMessage = "ロック中はブロック対象を変更できません。"
+                            return
+                        }
+                        Haptics.selection()
+                        showingPicker = true
+                    } label: {
+                        Label("ブロック対象アプリを選ぶ", systemImage: "slider.horizontal.3")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(
+                                isSelectionEditLocked || authState != .approved
+                                    ? theme.lockMutedText
+                                    : theme.accentText
+                            )
+                            .insetSectionRow()
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isSelectionEditLocked || authState != .approved)
                 }
-                .listRowBackground(theme.lockSurface)
+
+                #if DEBUG
+                InsetSection(
+                    title: "動作確認（DEBUG）",
+                    footer: "対象アプリを選んだあと、ホーム画面へ戻ってブロック表示と解除をすぐ確認できます。"
+                ) {
+                    Button {
+                        Haptics.lockSlammed()
+                        let blocker = ScreenTimeBlocker(store: selectionStore)
+                        do {
+                            try blocker.applyShield()
+                            statusMessage = "テストシールドを ON にしました。選んだアプリを開いてブロック画面を確認してください。"
+                        } catch {
+                            statusMessage = friendlyScreenTimeErrorMessage(error, action: "テストシールドの適用")
+                        }
+                    } label: {
+                        Label("テストシールドを今すぐ ON", systemImage: "lock.shield.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(authState == .approved ? theme.danger : theme.lockMutedText)
+                            .insetSectionRow()
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(authState != .approved)
+
+                    InsetRowDivider()
+
+                    Button {
+                        Haptics.selection()
+                        let blocker = ScreenTimeBlocker(store: selectionStore)
+                        blocker.clearShield()
+                        statusMessage = "テストシールドを OFF にしました。"
+                    } label: {
+                        Label("テストシールドを今すぐ OFF", systemImage: "lock.open.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(authState == .approved ? theme.accentText : theme.lockMutedText)
+                            .insetSectionRow()
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(authState != .approved)
+                }
+                #endif
+
+                if let statusMessage {
+                    InsetSection {
+                        Text(statusMessage)
+                            .font(.footnote)
+                            .foregroundStyle(theme.lockSecondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(16)
+                    }
+                }
             }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 28)
         }
-        .scrollContentBackground(.hidden)
         .background(LockAtmosphereBackground())
         .navigationTitle("ブロック対象アプリ")
         .navigationBarTitleDisplayMode(.inline)
