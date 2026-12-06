@@ -124,8 +124,11 @@ struct AppSelectionView: View {
 
             Section {
                 HStack {
-                    Label("認可ステータス", systemImage: "hourglass.circle")
-                        .foregroundStyle(theme.lockInk)
+                    SettingsRowLabel(
+                        title: "認可ステータス",
+                        systemImage: authState == .approved ? "checkmark.shield.fill" : "hourglass.circle.fill",
+                        tone: authState == .approved ? .accent : .warning
+                    )
                     Spacer()
                     Text(authState.badgeText)
                         .font(.footnote.weight(.semibold))
@@ -157,6 +160,7 @@ struct AppSelectionView: View {
                                 authState == .denied ? "もう一度スクリーンタイム許可を確認" : "スクリーンタイムを許可する",
                                 systemImage: "checkmark.shield"
                             )
+                            .foregroundStyle(theme.accentText)
                             if isRequestingAuth {
                                 Spacer()
                                 ProgressView()
@@ -178,8 +182,11 @@ struct AppSelectionView: View {
             Section {
                 let summary = currentSummary
                 HStack {
-                    Label("選択中の対象", systemImage: "apps.iphone")
-                        .foregroundStyle(theme.lockInk)
+                    SettingsRowLabel(
+                        title: "選択中の対象",
+                        systemImage: "apps.iphone",
+                        tone: summary.isEmpty ? .warning : .accent
+                    )
                     Spacer()
                     Text(summary.shortLabel)
                         .font(.footnote.monospacedDigit())

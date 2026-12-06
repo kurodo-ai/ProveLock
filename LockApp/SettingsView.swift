@@ -130,63 +130,148 @@ struct SettingsView: View {
     }
 
     private var appIconSection: some View {
-        let columns: [GridItem] = dynamicTypeSize.isAccessibilitySize
+        let proColumns: [GridItem] = dynamicTypeSize.isAccessibilitySize
             ? [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
             : Array(repeating: GridItem(.flexible(), spacing: 10), count: 4)
+        let isStandardSelected = selectedIconChoice == .standard
 
         return Section {
-            LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(AppIconChoice.allCases) { choice in
-                    let isSelected = selectedIconChoice == choice
-                    let isLocked = choice.isPro && !model.isProUnlocked
-                    Button {
-                        if isLocked {
-                            Haptics.selection()
-                            proPreviewTheme = choice.previewThemeID
-                        } else {
-                            applyAppIcon(choice)
-                        }
-                    } label: {
-                        VStack(spacing: 6) {
-                            ZStack(alignment: .topTrailing) {
-                                Image(choice.previewAssetName)
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(width: 58, height: 58)
-                                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                            .strokeBorder(
-                                                isSelected ? theme.accent : theme.lockSurfaceBorder,
-                                                lineWidth: isSelected ? 2.5 : 1
-                                            )
+            VStack(alignment: .leading, spacing: 12) {
+                // Featured Free Official Brand Icon (auto Light Paper / Dark Dawn Navy)
+                Button {
+                    applyAppIcon(.standard)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(AppIconChoice.standard.previewAssetName)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 52, height: 52)
+                            .clipShape(RoundedRectangle(cornerRadius: 12.5, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12.5, style: .continuous)
+                                    .strokeBorder(
+                                        isStandardSelected ? theme.accent : theme.lockSurfaceBorder,
+                                        lineWidth: isStandardSelected ? 2 : 1
                                     )
-                                    .opacity(isLocked ? 0.78 : 1.0)
+                            )
 
-                                if isLocked {
-                                    Image(systemName: "lock.fill")
-                                        .font(.system(size: 10, weight: .bold))
-                                        .foregroundStyle(theme.primaryButtonForeground)
-                                        .padding(4)
-                                        .background(theme.primaryButtonBackground, in: Circle())
-                                        .offset(x: 4, y: -4)
-                                        .accessibilityHidden(true)
-                                }
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 6) {
+                                Text(AppIconChoice.standard.displayName)
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundStyle(theme.lockInk)
+                                StatusPill(
+                                    title: "無料",
+                                    foreground: theme.accentText,
+                                    background: theme.accentSoft
+                                )
                             }
-
-                            Text(choice.shortLabel)
-                                .font(.caption2.weight(isSelected ? .bold : .medium))
-                                .foregroundStyle(isSelected ? theme.accentText : theme.lockSecondaryText)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
+                            Text("ライトは上質紙・ダークは夜明けネイビー")
+                                .font(.caption2)
+                                .foregroundStyle(theme.lockSecondaryText)
+                                .lineLimit(2)
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 4)
-                        .contentShape(Rectangle())
+
+                        Spacer(minLength: 4)
+
+                        if isStandardSelected {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.title3)
+                                .foregroundStyle(theme.accentText)
+                                .accessibilityHidden(true)
+                        }
                     }
-                    .buttonStyle(AppTactileButtonStyle(scale: 0.95))
-                    .accessibilityLabel("\(choice.displayName)アイコン\(isLocked ? "（Pro限定）" : "")")
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        isStandardSelected ? theme.accentSoft : theme.lockSurfaceOpaque,
+                        in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(
+                                isStandardSelected ? theme.accent : theme.lockSurfaceBorder,
+                                lineWidth: isStandardSelected ? 2 : 1
+                            )
+                    )
+                }
+                .buttonStyle(AppTactileButtonStyle(scale: 0.98))
+                .accessibilityLabel("ProveLock 標準アイコン（無料、ライトは上質紙、ダークは夜明けネイビー）")
+                .accessibilityAddTraits(isStandardSelected ? .isSelected : [])
+
+                HStack(spacing: 6) {
+                    Text("限定アイコン")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(theme.lockSecondaryText)
+                    StatusPill(
+                        title: model.isProUnlocked ? "PRO 解放済" : "PRO",
+                        foreground: theme.accentText,
+                        background: theme.accentSoft
+                    )
+                    Spacer()
+                }
+                .padding(.horizontal, 2)
+
+                LazyVGrid(columns: proColumns, spacing: 12) {
+                    ForEach(AppIconChoice.proIcons) { choice in
+                        let isSelected = selectedIconChoice == choice
+                        let isLocked = choice.isPro && !model.isProUnlocked
+                        Button {
+                            if isLocked {
+                                Haptics.selection()
+                                proPreviewTheme = choice.previewThemeID
+                            } else {
+                                applyAppIcon(choice)
+                            }
+                        } label: {
+                            VStack(spacing: 6) {
+                                ZStack(alignment: .topTrailing) {
+                                    Image(choice.previewAssetName)
+                                        .resizable()
+                                        .scaledToFit()
+                                        .frame(width: 56, height: 56)
+                                        .clipShape(RoundedRectangle(cornerRadius: 13.5, style: .continuous))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 13.5, style: .continuous)
+                                                .strokeBorder(
+                                                    isSelected ? theme.accent : theme.lockSurfaceBorder,
+                                                    lineWidth: isSelected ? 2.5 : 1
+                                                )
+                                        )
+                                        .opacity(isLocked ? 0.80 : 1.0)
+
+                                    if isLocked {
+                                        Image(systemName: "lock.fill")
+                                            .font(.system(size: 10, weight: .bold))
+                                            .foregroundStyle(theme.primaryButtonForeground)
+                                            .padding(4)
+                                            .background(theme.primaryButtonBackground, in: Circle())
+                                            .offset(x: 4, y: -4)
+                                            .accessibilityHidden(true)
+                                    } else if isSelected {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .font(.system(size: 15, weight: .bold))
+                                            .foregroundStyle(theme.accentText)
+                                            .background(theme.lockSurfaceOpaque, in: Circle())
+                                            .offset(x: 4, y: -4)
+                                            .accessibilityHidden(true)
+                                    }
+                                }
+
+                                Text(choice.shortLabel)
+                                    .font(.caption2.weight(isSelected ? .bold : .medium))
+                                    .foregroundStyle(isSelected ? theme.accentText : theme.lockSecondaryText)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 4)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(AppTactileButtonStyle(scale: 0.95))
+                        .accessibilityLabel("\(choice.displayName)アイコン\(isLocked ? "（Pro限定）" : "")")
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    }
                 }
             }
             .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
@@ -212,7 +297,7 @@ struct SettingsView: View {
         } header: {
             Text("アプリアイコン")
         } footer: {
-            Text("標準アイコンは無料、その他3種類の着せ替えアイコンは ProveLock Pro で解放されます。")
+            Text("標準アイコンは iPhone のライト / ダークに自動連動します。限定アイコン4種は ProveLock Pro で解放されます。")
                 .foregroundStyle(theme.lockSecondaryText)
         }
     }
@@ -244,8 +329,7 @@ struct SettingsView: View {
         @Bindable var model = model
         return Section {
             Toggle(isOn: $model.soundEffectsEnabled) {
-                Label("ロック・解錠の効果音", systemImage: "speaker.wave.2")
-                    .foregroundStyle(theme.lockInk)
+                SettingsRowLabel(title: "ロック・解錠の効果音", systemImage: "speaker.wave.2.fill")
             }
             .tint(theme.accent)
             .onChange(of: model.soundEffectsEnabled) { _, enabled in
@@ -266,14 +350,16 @@ struct SettingsView: View {
         @Bindable var model = model
         return Section {
             Toggle(isOn: $model.preLockReminderEnabled) {
-                Label("ロック開始5分前に予告通知", systemImage: "clock.badge.exclamationmark")
-                    .foregroundStyle(theme.lockInk)
+                SettingsRowLabel(title: "ロック開始5分前に予告通知", systemImage: "clock.badge.exclamationmark.fill")
             }
             .tint(theme.accent)
 
             HStack {
-                Label("通知の状態", systemImage: "bell")
-                    .foregroundStyle(theme.lockInk)
+                SettingsRowLabel(
+                    title: "通知の状態",
+                    systemImage: notificationStatus == .denied ? "bell.slash.fill" : "bell.fill",
+                    tone: notificationStatus == .denied ? .warning : .accent
+                )
                 Spacer()
                 Text(notificationStatusLabel)
                     .font(.subheadline.weight(notificationStatus == .denied ? .semibold : .regular))
@@ -288,7 +374,8 @@ struct SettingsView: View {
                         await refreshNotificationStatus()
                     }
                 } label: {
-                    Label("通知をオンにする", systemImage: "bell.badge")
+                    Label("通知をオンにする", systemImage: "bell.badge.fill")
+                        .foregroundStyle(theme.accentText)
                 }
             } else {
                 Button {
@@ -297,6 +384,7 @@ struct SettingsView: View {
                     }
                 } label: {
                     Label("iPhone の設定で通知を変更", systemImage: "arrow.up.forward.app")
+                        .foregroundStyle(theme.accentText)
                 }
             }
         } header: {
@@ -311,16 +399,22 @@ struct SettingsView: View {
     private var privacySection: some View {
         Section {
             HStack {
-                Label("写真AI判定", systemImage: "camera.viewfinder")
-                    .foregroundStyle(theme.lockInk)
+                SettingsRowLabel(
+                    title: "写真AI判定",
+                    systemImage: "camera.viewfinder",
+                    tone: model.isAPIKeyConfigured ? .accent : .warning
+                )
                 Spacer()
                 Text(model.isAPIKeyConfigured ? "利用可能" : "一時停止中")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(model.isAPIKeyConfigured ? theme.accentText : theme.warning)
             }
             HStack {
-                Label("初回の写真説明", systemImage: "hand.raised")
-                    .foregroundStyle(theme.lockInk)
+                SettingsRowLabel(
+                    title: "初回の写真説明",
+                    systemImage: "hand.raised.fill",
+                    tone: .muted
+                )
                 Spacer()
                 Text(model.hasPhotoConsent ? "確認済み" : "未確認")
                     .foregroundStyle(theme.lockSecondaryText)
@@ -331,6 +425,7 @@ struct SettingsView: View {
                     model.hasPhotoConsent = false
                 } label: {
                     Label("次回の写真証明で説明を再表示する", systemImage: "arrow.counterclockwise")
+                        .foregroundStyle(theme.accentText)
                 }
             }
         } header: {
@@ -348,8 +443,11 @@ struct SettingsView: View {
                     AppSelectionView()
                 } label: {
                     HStack(spacing: 8) {
-                        Label("ブロックするアプリと権限", systemImage: "apps.iphone")
-                            .foregroundStyle(theme.lockInk)
+                        SettingsRowLabel(
+                            title: "ブロックするアプリと権限",
+                            systemImage: "apps.iphone",
+                            tone: model.isScreenTimeSetupIncomplete ? .warning : .accent
+                        )
                         Spacer(minLength: 8)
                         Text(model.screenTimeSettingsStatusLabel)
                             .font(.footnote.weight(.semibold).monospacedDigit())
@@ -364,8 +462,11 @@ struct SettingsView: View {
                     StrictProtectionSettingsView()
                 } label: {
                     HStack(spacing: 8) {
-                        Label("アンスト・時刻変更防止", systemImage: "shield.lefthalf.filled")
-                            .foregroundStyle(theme.lockInk)
+                        SettingsRowLabel(
+                            title: "アンスト・時刻変更防止",
+                            systemImage: "shield.lefthalf.filled",
+                            tone: model.strictProtectionMode == .off ? .muted : .accent
+                        )
                         Spacer(minLength: 8)
                         Text(model.strictProtectionMode.title)
                             .font(.footnote.weight(.semibold))
@@ -383,8 +484,10 @@ struct SettingsView: View {
                     showingWidgetGuide = true
                 } label: {
                     HStack(spacing: 8) {
-                        Label("ウィジェットをホーム・ロック画面に追加", systemImage: "rectangle.grid.2x2")
-                            .foregroundStyle(theme.lockInk)
+                        SettingsRowLabel(
+                            title: "ウィジェットをホーム・ロック画面に追加",
+                            systemImage: "rectangle.grid.2x2.fill"
+                        )
                         Spacer(minLength: 8)
                         Text("手順を見る")
                             .font(.footnote.weight(.medium))
@@ -405,20 +508,17 @@ struct SettingsView: View {
         @Bindable var model = model
         return Section {
             Toggle(isOn: $model.developerEditWhileLocked) {
-                Label("ロック中でもTo-Doを編集・削除", systemImage: "hammer.fill")
-                    .foregroundStyle(theme.lockInk)
+                SettingsRowLabel(title: "ロック中でもTo-Doを編集・削除", systemImage: "hammer.fill", tone: .muted)
             }
             .tint(theme.accent)
 
             Toggle(isOn: $model.developerInstantEscape) {
-                Label("非常解除の3分待ちをスキップ", systemImage: "bolt.fill")
-                    .foregroundStyle(theme.lockInk)
+                SettingsRowLabel(title: "非常解除の3分待ちをスキップ", systemImage: "bolt.fill", tone: .muted)
             }
             .tint(theme.accent)
 
             Toggle(isOn: $model.developerUnlockPro) {
-                Label("Pro テーマ・アイコンを解放", systemImage: "crown.fill")
-                    .foregroundStyle(theme.lockInk)
+                SettingsRowLabel(title: "Pro テーマ・アイコンを解放", systemImage: "crown.fill", tone: .accent)
             }
             .tint(theme.accent)
 
@@ -470,8 +570,7 @@ struct SettingsView: View {
             }
 
             HStack {
-                Text("バージョン")
-                    .foregroundStyle(theme.lockInk)
+                SettingsRowLabel(title: "バージョン", systemImage: "info.circle.fill", tone: .muted)
                 Spacer()
                 Text(appVersionText)
                     .foregroundStyle(theme.lockSecondaryText)
@@ -544,9 +643,8 @@ private struct WidgetGuideSheet: View {
                     SurfaceCard {
                         VStack(alignment: .leading, spacing: 18) {
                             VStack(alignment: .leading, spacing: 12) {
-                                Label("ホーム画面ウィジェット（小・中）", systemImage: "apps.iphone")
+                                SettingsRowLabel(title: "ホーム画面ウィジェット（小・中）", systemImage: "apps.iphone")
                                     .font(.headline)
-                                    .foregroundStyle(theme.lockInk)
 
                                 guideStep(number: 1, text: "iPhone のホーム画面の何もない場所を長押しします。")
                                 guideStep(number: 2, text: "左上の「編集」→「ウィジェットを追加」をタップします。")
@@ -556,9 +654,8 @@ private struct WidgetGuideSheet: View {
                             Divider().overlay(theme.lockSurfaceBorder)
 
                             VStack(alignment: .leading, spacing: 12) {
-                                Label("ロック画面ウィジェット（円形・長方形）", systemImage: "lock.rectangle.on.rectangle")
+                                SettingsRowLabel(title: "ロック画面ウィジェット（円形・長方形）", systemImage: "lock.rectangle.on.rectangle")
                                     .font(.headline)
-                                    .foregroundStyle(theme.lockInk)
 
                                 guideStep(number: 1, text: "ロック画面を長押しして「カスタマイズ」→「ロック画面」を選びます。")
                                 guideStep(number: 2, text: "時計の下のウィジェット枠をタップし、「ProveLock」を追加します。")
@@ -567,9 +664,8 @@ private struct WidgetGuideSheet: View {
                             Divider().overlay(theme.lockSurfaceBorder)
 
                             VStack(alignment: .leading, spacing: 12) {
-                                Label("コントロールセンター・ショートカット", systemImage: "switch.2")
+                                SettingsRowLabel(title: "コントロールセンター・ショートカット", systemImage: "switch.2")
                                     .font(.headline)
-                                    .foregroundStyle(theme.lockInk)
 
                                 guideStep(number: 1, text: "コントロールセンター左上の「＋」→「コントロールを追加」から「ProveLock」を選ぶと、1タップで30分集中ロックを起動できます。")
                                 guideStep(number: 2, text: "Appleの「ショートカット」アプリでは「集中ロックを開始」「ロック状態を確認」をオートメーションへ組み込めます。")
@@ -746,7 +842,16 @@ private struct ProThemePreviewSheet: View {
                 VStack(spacing: 20) {
                     // Live miniature preview rendered in the actual target theme
                     VStack(spacing: 14) {
-                        HStack {
+                        HStack(spacing: 10) {
+                            Image(AppIconChoice.forTheme(previewTheme).previewAssetName)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 34, height: 34)
+                                .clipShape(RoundedRectangle(cornerRadius: 8.5, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 8.5, style: .continuous)
+                                        .strokeBorder(sample.lockSurfaceBorder, lineWidth: 1)
+                                )
                             StatusPill(
                                 title: "ロック中",
                                 foreground: sample.danger,
@@ -851,34 +956,89 @@ private struct ProThemePreviewSheet: View {
 }
 
 
-// MARK: - Alternate App Icon Choices
+// MARK: - Theme-Harmonized Settings Row Icon Label
+
+enum SettingsRowIconTone {
+    case accent
+    case warning
+    case muted
+}
+
+struct SettingsRowLabel: View {
+    let title: String
+    let systemImage: String
+    var tone: SettingsRowIconTone = .accent
+
+    @Environment(\.appTheme) private var theme
+
+    private var iconForeground: Color {
+        switch tone {
+        case .accent: return theme.accentText
+        case .warning: return theme.warning
+        case .muted: return theme.lockSecondaryText
+        }
+    }
+
+    private var iconBackground: Color {
+        switch tone {
+        case .accent: return theme.accentSoft
+        case .warning: return theme.warningSoft
+        case .muted: return theme.lockRingTrack
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: systemImage)
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(iconForeground)
+                .frame(width: 28, height: 28)
+                .background(
+                    iconBackground,
+                    in: RoundedRectangle(cornerRadius: 7, style: .continuous)
+                )
+                .accessibilityHidden(true)
+
+            Text(title)
+                .foregroundStyle(theme.lockInk)
+        }
+    }
+}
+
+
+// MARK: - Alternate App Icon Choices (5 Themes 1-to-1)
 
 private enum AppIconChoice: String, CaseIterable, Identifiable {
-    case dawnNavy
-    case coolLight
+    case standard
+    case sagePaper
+    case warmLinen
     case charcoal
     case chalkboard
 
     var id: String { rawValue }
 
+    static let proIcons: [AppIconChoice] = [.sagePaper, .warmLinen, .charcoal, .chalkboard]
+
     var isPro: Bool {
-        self != .dawnNavy
+        self != .standard
     }
 
     var previewThemeID: AppThemeID {
         switch self {
-        case .dawnNavy: return .coolLight
-        case .coolLight: return .sagePaper
+        case .standard: return .coolLight
+        case .sagePaper: return .sagePaper
+        case .warmLinen: return .warmLinen
         case .charcoal: return .charcoal
         case .chalkboard: return .chalkboard
         }
     }
 
-    /// Nil represents the primary brand icon (Dawn Navy & Brass).
+    /// Nil represents the primary brand icon (Warm Paper in Light, Dawn Navy in Dark).
     var alternateIconName: String? {
         switch self {
-        case .dawnNavy: return nil
-        case .coolLight: return "AppIconCoolLight"
+        case .standard: return nil
+        case .sagePaper: return "AppIconSagePaper"
+        case .warmLinen: return "AppIconWarmLinen"
         case .charcoal: return "AppIconCharcoal"
         case .chalkboard: return "AppIconChalkboard"
         }
@@ -886,8 +1046,9 @@ private enum AppIconChoice: String, CaseIterable, Identifiable {
 
     var previewAssetName: String {
         switch self {
-        case .dawnNavy: return "IconPreviewDawnNavy"
-        case .coolLight: return "IconPreviewCoolLight"
+        case .standard: return "IconPreviewStandard"
+        case .sagePaper: return "IconPreviewSagePaper"
+        case .warmLinen: return "IconPreviewWarmLinen"
         case .charcoal: return "IconPreviewCharcoal"
         case .chalkboard: return "IconPreviewChalkboard"
         }
@@ -895,8 +1056,9 @@ private enum AppIconChoice: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .dawnNavy: return "標準（ネイビー）"
-        case .coolLight: return "ライト"
+        case .standard: return "ProveLock 標準"
+        case .sagePaper: return "セージペーパー"
+        case .warmLinen: return "ウォームリネン"
         case .charcoal: return "チャコール"
         case .chalkboard: return "黒板グリーン"
         }
@@ -904,8 +1066,9 @@ private enum AppIconChoice: String, CaseIterable, Identifiable {
 
     var shortLabel: String {
         switch self {
-        case .dawnNavy: return "標準"
-        case .coolLight: return "ライト"
+        case .standard: return "標準"
+        case .sagePaper: return "セージ"
+        case .warmLinen: return "リネン"
         case .charcoal: return "チャコール"
         case .chalkboard: return "黒板"
         }
@@ -913,8 +1076,9 @@ private enum AppIconChoice: String, CaseIterable, Identifiable {
 
     static func forTheme(_ themeID: AppThemeID) -> AppIconChoice {
         switch themeID {
-        case .coolLight: return .dawnNavy
-        case .sagePaper, .warmLinen: return .coolLight
+        case .coolLight: return .standard
+        case .sagePaper: return .sagePaper
+        case .warmLinen: return .warmLinen
         case .charcoal: return .charcoal
         case .chalkboard: return .chalkboard
         }
@@ -922,10 +1086,11 @@ private enum AppIconChoice: String, CaseIterable, Identifiable {
 
     static func matching(alternateIconName: String?) -> AppIconChoice {
         switch alternateIconName {
-        case "AppIconCoolLight": return .coolLight
+        case "AppIconSagePaper": return .sagePaper
+        case "AppIconWarmLinen": return .warmLinen
         case "AppIconCharcoal": return .charcoal
         case "AppIconChalkboard": return .chalkboard
-        default: return .dawnNavy
+        default: return .standard
         }
     }
 }

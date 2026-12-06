@@ -147,9 +147,9 @@ struct LaunchAnimationView: View {
     private var obsidianGradient: LinearGradient {
         LinearGradient(
             colors: [
-                Color(red: 0.055, green: 0.059, blue: 0.068),
-                Color(red: 0.088, green: 0.090, blue: 0.106),
-                Color(red: 0.048, green: 0.052, blue: 0.060)
+                Color(red: 0.059, green: 0.090, blue: 0.165), // Dawn Navy #0F172A (matches LaunchBackground)
+                Color(red: 0.090, green: 0.137, blue: 0.239), // Elevated Dawn Navy #17233D
+                Color(red: 0.047, green: 0.075, blue: 0.141)  // Deep Dawn Navy #0C1324
             ],
             startPoint: .top,
             endPoint: .bottom
