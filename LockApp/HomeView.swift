@@ -17,6 +17,7 @@ struct HomeView: View {
     @State private var showingStarterConfirmation = false
     @State private var pendingQuickLockMinutes: Int?
     @State private var shouldStartPendingQuickLock = false
+    @State private var selectedHeroTodoId: UUID?
     @State private var now = Date()
 
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -35,10 +36,29 @@ struct HomeView: View {
     private var compactModeLabel: String {
         switch model.config.mode {
         case .allDaily:
-            return "一括 \(Fmt.paddedTime(model.config.dailyStartTime))〜"
+            return "全部クリア \(Fmt.paddedTime(model.config.dailyStartTime))〜"
         case .perTodo:
             return "時間帯別"
         }
+    }
+
+    private var selectableLockedItems: [TodoItemSnapshot] {
+        model.snapshot.items.filter { item in
+            switch item.state {
+            case .locked, .timerRunning, .escapeWaiting, .plainActive:
+                return true
+            default:
+                return false
+            }
+        }
+    }
+
+    private var resolvedActiveTodoSnapshot: TodoItemSnapshot? {
+        if let selectedID = selectedHeroTodoId,
+           let match = selectableLockedItems.first(where: { $0.id == selectedID }) {
+            return match
+        }
+        return model.activeTodoSnapshot ?? selectableLockedItems.first
     }
 
     private func consumePendingRouteIfNeeded() {
@@ -317,9 +337,22 @@ struct HomeView: View {
     }
 
     private func activeLockContent(isTimer: Bool, isEscape: Bool, until: Date?) -> some View {
-        let active = model.activeTodoSnapshot
-        let pillTitle = isEscape ? "3分待ち中" : (isTimer ? "タイマー計測中" : "ロック中")
-        let badgeTint = isEscape ? theme.warning : (isTimer ? theme.accentText : theme.danger)
+        let lockedItems = selectableLockedItems
+        let active = resolvedActiveTodoSnapshot
+        let activeTimerEndsAt: Date? = {
+            if let active, case let .timerRunning(endsAt) = active.state { return endsAt }
+            return nil
+        }()
+        let activeIsTimer = activeTimerEndsAt != nil
+        let activeEscapeUntil: Date? = {
+            if let active, case let .escapeWaiting(escUntil) = active.state { return escUntil }
+            return isEscape ? until : nil
+        }()
+        let activeIsEscape = activeEscapeUntil != nil
+        let activeUntil = activeEscapeUntil ?? activeTimerEndsAt
+
+        let pillTitle = activeIsEscape ? "3分待ち中" : (activeIsTimer ? "タイマー計測中" : "ロック中")
+        let badgeTint = activeIsEscape ? theme.warning : (activeIsTimer ? theme.accentText : theme.danger)
         let startMeta: String? = active.map { snap in
             if case let .plain(until) = snap.item.proof {
                 return "\(Fmt.paddedTime(snap.item.startTime))〜\(Fmt.paddedTime(until))"
@@ -331,7 +364,7 @@ struct HomeView: View {
         let isA11y = dynamicTypeSize.isAccessibilitySize
 
         let liveDial: (label: String, valueText: String, progress: Double, tint: Color)? = {
-            if isTimer, let endsAt = until, let active, case let .timer(minutes) = active.item.proof {
+            if activeIsTimer, let endsAt = activeTimerEndsAt, let active, case let .timer(minutes) = active.item.proof {
                 let total = max(1.0, Double(minutes) * 60.0)
                 let rem = min(total, max(0, endsAt.timeIntervalSince(now)))
                 return (
@@ -341,7 +374,7 @@ struct HomeView: View {
                     tint: theme.accent
                 )
             }
-            if isEscape, let endsAt = until {
+            if activeIsEscape, let endsAt = activeEscapeUntil {
                 let rem = max(0, endsAt.timeIntervalSince(now))
                 let totalWait = max(1.0, model.effectiveEscapeWait)
                 return (
@@ -467,9 +500,14 @@ struct HomeView: View {
                         .fixedSize(horizontal: false, vertical: !isA11y)
                         .accessibilityLabel(active.item.title)
 
-                    let sub = model.config.mode == .allDaily
-                        ? "残り \(max(0, model.snapshot.totalCount - model.snapshot.completedCount))件 · \(Fmt.proof(active.item.proof))"
-                        : "\(Fmt.schedule(active.item.schedule, today: model.todayDayKey)) · \(Fmt.proof(active.item.proof))"
+                    let sub: String = {
+                        if model.config.mode == .allDaily {
+                            return lockedItems.count > 1
+                                ? "\(Fmt.proof(active.item.proof)) · 好きな順で解除"
+                                : Fmt.proof(active.item.proof)
+                        }
+                        return "\(Fmt.schedule(active.item.schedule, today: model.todayDayKey)) · \(Fmt.proof(active.item.proof))"
+                    }()
                     Text(sub)
                         .font(.footnote)
                         .foregroundStyle(secondaryInk)
@@ -478,29 +516,16 @@ struct HomeView: View {
                         .truncationMode(.tail)
                         .fixedSize(horizontal: false, vertical: !isA11y)
 
-                    let otherLockedCount = model.snapshot.items.filter { item in
-                        guard item.id != active.id else { return false }
-                        switch item.state {
-                        case .locked, .timerRunning, .escapeWaiting, .plainActive:
-                            return true
-                        default:
-                            return false
-                        }
-                    }.count
-                    if otherLockedCount > 0 {
-                        StatusPill(
-                            title: "ほか \(otherLockedCount)件もロック中",
-                            foreground: theme.danger,
-                            background: theme.danger.opacity(0.14)
-                        )
-                        .padding(.top, 4)
+                    if lockedItems.count > 1 && !activeIsEscape {
+                        heroTaskSwitcher(items: lockedItems, selectedId: active.id)
+                            .padding(.top, 8)
                     }
                 }
                 .frame(maxWidth: .infinity)
             }
 
             if isA11y, let active {
-                primaryHeroActionButton(for: active, isTimer: isTimer, isEscape: isEscape, until: until)
+                primaryHeroActionButton(for: active, isTimer: activeIsTimer, isEscape: activeIsEscape, until: activeUntil)
             }
 
             let isStandalonePlainBlock: Bool = {
@@ -527,20 +552,21 @@ struct HomeView: View {
             }
 
             if let active {
+                let hasRunningTimer = model.config.mode == .allDaily ? isTimer : activeIsTimer
                 VStack(spacing: 6) {
                     if !isA11y {
-                        primaryHeroActionButton(for: active, isTimer: isTimer, isEscape: isEscape, until: until)
+                        primaryHeroActionButton(for: active, isTimer: activeIsTimer, isEscape: activeIsEscape, until: activeUntil)
                     }
 
                     // Always keep honest 3-minute escape hatch reachable — even while a timer is running
-                    if !isEscape {
+                    if !activeIsEscape {
                         Button {
                             Haptics.escapeStarted()
                             let targetId = model.config.mode == .allDaily ? nil : active.id
                             let title = model.config.mode == .allDaily ? "今日のすべてのTo-Do" : active.item.title
                             escapeTarget = EscapeTarget(todoId: targetId, title: title)
                         } label: {
-                            Text(isTimer ? "タイマーを中断してリタイア（3分待ち）" : "リタイアする（3分待ち）")
+                            Text(hasRunningTimer ? "タイマーを中断してリタイア（3分待ち）" : "リタイアする（3分待ち）")
                                 .font(.footnote.weight(.medium))
                                 .foregroundStyle(mutedInk)
                                 .multilineTextAlignment(.center)
@@ -553,6 +579,77 @@ struct HomeView: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func heroTaskSwitcher(items: [TodoItemSnapshot], selectedId: UUID) -> some View {
+        let row = HStack(spacing: 8) {
+            ForEach(items) { itemSnap in
+                heroTaskChip(for: itemSnap, isSelected: itemSnap.id == selectedId)
+            }
+        }
+        .padding(.vertical, 2)
+
+        ViewThatFits(in: .horizontal) {
+            row
+            ScrollView(.horizontal, showsIndicators: false) {
+                row
+                    .padding(.horizontal, 2)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("解除する予定を選択")
+    }
+
+    private func heroTaskChip(for itemSnap: TodoItemSnapshot, isSelected: Bool) -> some View {
+        let isRunningTimer: Bool = {
+            if case .timerRunning = itemSnap.state { return true }
+            return false
+        }()
+        let iconName: String = {
+            switch itemSnap.item.proof {
+            case .photo: return "camera.fill"
+            case .timer: return "timer"
+            case .plain: return "clock"
+            }
+        }()
+
+        return Button {
+            guard selectedHeroTodoId != itemSnap.id else { return }
+            Haptics.selection()
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
+                selectedHeroTodoId = itemSnap.id
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: iconName)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(isSelected || isRunningTimer ? theme.accentText : secondaryInk)
+                    .accessibilityHidden(true)
+                Text(itemSnap.item.title)
+                    .font(.caption.weight(isSelected ? .bold : .medium))
+                    .foregroundStyle(isSelected ? theme.accentText : secondaryInk)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .frame(minHeight: 36)
+            .background(
+                isSelected ? theme.accentSoft : theme.lockSurfaceOpaque,
+                in: Capsule()
+            )
+            .overlay(
+                Capsule()
+                    .strokeBorder(
+                        isSelected ? theme.accent : border,
+                        lineWidth: isSelected ? 1.5 : theme.cardBorderWidth
+                    )
+            )
+            .contentShape(Capsule())
+        }
+        .buttonStyle(AppTactileButtonStyle(scale: 0.96))
+        .accessibilityLabel("\(itemSnap.item.title)、\(Fmt.proof(itemSnap.item.proof))")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     @ViewBuilder
@@ -1439,6 +1536,7 @@ struct HomeView: View {
             if canProveNow {
                 Button {
                     Haptics.selection()
+                    selectedHeroTodoId = itemSnap.item.id
                     switch itemSnap.item.proof {
                     case .photo:
                         photoTarget = itemSnap.item

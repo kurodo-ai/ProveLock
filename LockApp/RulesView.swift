@@ -22,9 +22,9 @@ struct RulesView: View {
     private var compactModeSummary: String {
         switch model.config.mode {
         case .allDaily:
-            return "一括クリア · \(Fmt.paddedTime(model.config.dailyStartTime))〜"
+            return "全部クリア · \(Fmt.paddedTime(model.config.dailyStartTime))〜"
         case .perTodo:
-            return "時間帯別ロック"
+            return "時間帯別"
         }
     }
 
@@ -185,7 +185,7 @@ struct RulesView: View {
     private var scheduleOverviewHeader: some View {
         let timingLabel: String = {
             if model.config.mode == .allDaily {
-                return "一括開始"
+                return "開始時刻"
             }
             return "最初のロック"
         }()
@@ -373,8 +373,8 @@ struct RulesView: View {
                     }
 
                     Text(model.config.mode == .allDaily
-                         ? "指定時刻にまとめてロック → 今日の全部を証明すれば解除（個別の時刻は使いません）。"
-                         : "それぞれの時刻にロック → その1件を証明すれば解除。")
+                         ? "開始時刻にロック → 今日の予定を全部クリアすれば解除（好きな順番でOK）。"
+                         : "それぞれの時刻にロック → その1件をクリアすれば解除。")
                         .font(.caption)
                         .foregroundStyle(theme.lockSecondaryText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -396,7 +396,7 @@ struct RulesView: View {
 
     private var lockModeSegmentedControl: some View {
         HStack(spacing: 3) {
-            lockModeSegmentButton(title: "一括クリア", mode: .allDaily)
+            lockModeSegmentButton(title: "全部クリア", mode: .allDaily)
             lockModeSegmentButton(title: "時間帯別", mode: .perTodo)
         }
         .padding(3)
@@ -627,7 +627,7 @@ struct RulesView: View {
                                 .contentTransition(.numericText())
                             proofMicroPill(item.proof, enabled: item.isEnabled)
                             if usesDailyStart {
-                                Text("一括")
+                                Text("共通")
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(theme.lockSecondaryText)
                             }

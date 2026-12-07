@@ -816,7 +816,7 @@ struct RuleEditorView: View {
                                 Image(systemName: "clock.badge.checkmark")
                                     .foregroundStyle(theme.accentText)
                                     .padding(.top, 2)
-                                Text("一括クリアモードのため、\(Fmt.paddedTime(model.config.dailyStartTime)) からまとめてロックされます。")
+                                Text("全部クリア方式のため、\(Fmt.paddedTime(model.config.dailyStartTime)) からロックされます（解除は好きな順番でOK）。")
                                     .font(.footnote)
                                     .foregroundStyle(theme.lockSecondaryText)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -1004,13 +1004,13 @@ struct RuleEditorView: View {
 
         case .timer:
             let startText = model.config.mode == .allDaily
-                ? "\(Fmt.paddedTime(model.config.dailyStartTime))から一括ロック"
+                ? "\(Fmt.paddedTime(model.config.dailyStartTime))からロック"
                 : "\(Fmt.paddedTime(sTime))から自動ロック"
             return "\(dayLabel) \(startText) → \(timerMinutes)分タイマーで解除\(pastSuffix)"
 
         case .photo:
             let startText = model.config.mode == .allDaily
-                ? "\(Fmt.paddedTime(model.config.dailyStartTime))から一括ロック"
+                ? "\(Fmt.paddedTime(model.config.dailyStartTime))からロック"
                 : "\(Fmt.paddedTime(sTime))から自動ロック"
             let hintTrimmed = photoHint.trimmingCharacters(in: .whitespacesAndNewlines)
             if !hintTrimmed.isEmpty {

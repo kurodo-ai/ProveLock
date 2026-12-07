@@ -125,8 +125,8 @@ enum Fmt {
 
     static func lockMode(_ mode: LockMode) -> String {
         switch mode {
-        case .allDaily: return "一括クリア"
-        case .perTodo: return "時間帯別ロック"
+        case .allDaily: return "全部クリア"
+        case .perTodo: return "時間帯別"
         }
     }
 }

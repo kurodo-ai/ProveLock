@@ -149,7 +149,7 @@ extension AppModel {
 
         if config.mode == .allDaily {
             if (try? coordinator.todayRecord())?.dayEscapedAt != nil {
-                guardNotice = "今日は一括クリアをリタイア済みのため即ロックできません。明日または時間帯別モードで利用できます。"
+                guardNotice = "今日は全部クリアをリタイア済みのため即ロックできません。明日または時間帯別で利用できます。"
                 return false
             }
         }

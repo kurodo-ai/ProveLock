@@ -65,7 +65,7 @@ struct StartQuickFocusShortcutIntent: AppIntent {
         let cfg = try coordinator.config()
         if cfg.mode == .allDaily {
             if (try coordinator.todayRecord())?.dayEscapedAt != nil {
-                return .result(dialog: "今日は一括クリアをリタイア済みのため即ロックできません。")
+                return .result(dialog: "今日は全部クリアをリタイア済みのため即ロックできません。")
             }
         }
 

@@ -347,6 +347,25 @@ public extension TodoLockEngine {
             )
         }
 
+        if snap.mode == .allDaily && remainingCount > 1 {
+            let isAnyTimerRunning = snap.items.contains {
+                if case .timerRunning = $0.state { return true }
+                return false
+            }
+            if !isAnyTimerRunning {
+                return ShieldPresentationModel(
+                    title: "残り\(remainingCount)件をクリアしましょう",
+                    subtitle: "\(targetPrefix)好きな順番で証明すると解除されます（残り\(remainingCount)件）。\(openCue)",
+                    notificationBody: "タップして残りの予定（\(remainingCount)件）から選んで証明します。",
+                    primaryButtonLabel: "予定を選んで解除",
+                    secondaryButtonLabel: "あとで",
+                    primaryAction: .openHome,
+                    visualKind: .genericLocked,
+                    progress: dailyProgress
+                )
+            }
+        }
+
         switch active.item.proof {
         case .photo:
             return ShieldPresentationModel(

@@ -788,7 +788,7 @@ private struct TodoHistoryDayCard: View {
                     }
 
                     if escapes > 0 || record.dayEscapedAt != nil {
-                        Text(record.dayEscapedAt != nil ? "一括リタイアあり" : "リタイア \(escapes)回")
+                        Text(record.dayEscapedAt != nil ? "全部リタイアあり" : "リタイア \(escapes)回")
                             .font(.caption2.weight(.medium).monospacedDigit())
                             .foregroundStyle(theme.warning)
                             .padding(.top, 2)

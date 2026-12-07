@@ -81,7 +81,7 @@ public enum PreLockReminderPlanner: Sendable {
                 if !proofItems.isEmpty {
                     let subtitle = proofItems.count == 1
                         ? "「\(proofItems[0].title)」のロックが始まります。"
-                        : "今日のTo-Do（\(proofItems.count)件）の一括ロックが始まります。"
+                        : "今日の予定（\(proofItems.count)件）のロックが始まります。"
                     addReminder(
                         at: config.dailyStartTime,
                         title: "あと\(leadMinutes)分でロック開始",

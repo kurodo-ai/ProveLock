@@ -619,7 +619,7 @@ final class AppModel {
             refresh()
             return true
         } catch LockError.notAllowed {
-            guardNotice = "ロック発動中は一括開始時刻を変更できません。"
+            guardNotice = "ロック発動中は開始時刻を変更できません。"
             return false
         } catch {
             lastError = "開始時刻の保存に失敗しました。"
