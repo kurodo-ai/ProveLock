@@ -36,20 +36,20 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         let emblemDark: EmblemColors
 
         static func resolve(themeID: String) -> ShieldPalette {
-            let brassTop = uiColor(0xF2C65E)
-            let brassBottom = uiColor(0xE8B64C)
-            let brassBand = uiColor(0xB38322)
+            let brassTop = uiColor(0xF3C860)
+            let brassBottom = uiColor(0xEAB543)
+            let brassBand = uiColor(0xB8821D)
             let mouth = uiColor(0x4D2615)
 
             switch themeID {
             case "sagePaper":
                 let emblem = EmblemColors(
-                    surface: uiColor(0xFFFFFF, alpha: 0.95),
-                    border: uiColor(0x17241D, alpha: 0.10),
-                    ringTrack: uiColor(0x17241D, alpha: 0.10),
-                    accent: uiColor(0x1E6044),
-                    warning: uiColor(0x9F4D12),
-                    shackle: uiColor(0x7F8D86),
+                    surface: uiColor(0xFFFFFF, alpha: 0.98),
+                    border: uiColor(0x0F1A14, alpha: 0.08),
+                    ringTrack: uiColor(0x0F1A14, alpha: 0.09),
+                    accent: uiColor(0x144532),
+                    warning: uiColor(0xA8500E),
+                    shackle: uiColor(0x7B8A82),
                     brassTop: brassTop,
                     brassBottom: brassBottom,
                     brassBand: brassBand,
@@ -58,10 +58,10 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
                 return ShieldPalette(
                     isDynamic: false,
                     blurStyle: .systemMaterialLight,
-                    background: uiColor(0xE6EFE7, alpha: 0.95),
-                    ink: uiColor(0x17241D),
-                    secondaryInk: uiColor(0x43564B),
-                    primaryButtonBackground: uiColor(0x1A5C3F),
+                    background: uiColor(0xF3F6F3, alpha: 0.96),
+                    ink: uiColor(0x0F1A14),
+                    secondaryInk: uiColor(0x46584D),
+                    primaryButtonBackground: uiColor(0x144532),
                     primaryButtonForeground: uiColor(0xFFFFFF),
                     emblemLight: emblem,
                     emblemDark: emblem
@@ -69,12 +69,12 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
 
             case "warmLinen":
                 let emblem = EmblemColors(
-                    surface: uiColor(0xFFFDF9, alpha: 0.96),
-                    border: uiColor(0x241B16, alpha: 0.10),
-                    ringTrack: uiColor(0x241B16, alpha: 0.10),
-                    accent: uiColor(0xA84320),
-                    warning: uiColor(0x9A530E),
-                    shackle: uiColor(0x8E837B),
+                    surface: uiColor(0xFFFDFB, alpha: 0.98),
+                    border: uiColor(0x1D1612, alpha: 0.08),
+                    ringTrack: uiColor(0x1D1612, alpha: 0.09),
+                    accent: uiColor(0xA83A1C),
+                    warning: uiColor(0xA44F0C),
+                    shackle: uiColor(0x8A7F78),
                     brassTop: brassTop,
                     brassBottom: brassBottom,
                     brassBand: brassBand,
@@ -83,10 +83,10 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
                 return ShieldPalette(
                     isDynamic: false,
                     blurStyle: .systemMaterialLight,
-                    background: uiColor(0xF2E8DC, alpha: 0.95),
-                    ink: uiColor(0x241B16),
-                    secondaryInk: uiColor(0x57483F),
-                    primaryButtonBackground: uiColor(0xA63D1A),
+                    background: uiColor(0xF8F4EE, alpha: 0.96),
+                    ink: uiColor(0x1D1612),
+                    secondaryInk: uiColor(0x5B4D45),
+                    primaryButtonBackground: uiColor(0xA83A1C),
                     primaryButtonForeground: uiColor(0xFFFFFF),
                     emblemLight: emblem,
                     emblemDark: emblem
@@ -94,12 +94,12 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
 
             case "charcoal":
                 let emblem = EmblemColors(
-                    surface: uiColor(0x2D2924),
-                    border: uiColor(0xF5EDE0, alpha: 0.13),
-                    ringTrack: uiColor(0xF5EDE0, alpha: 0.14),
-                    accent: uiColor(0xE8B64C),
-                    warning: uiColor(0xF29052),
-                    shackle: uiColor(0xA6ABB3),
+                    surface: uiColor(0x1C1C20),
+                    border: uiColor(0xFFFFFF, alpha: 0.10),
+                    ringTrack: uiColor(0xFFFFFF, alpha: 0.12),
+                    accent: uiColor(0xE6B347),
+                    warning: uiColor(0xF2994A),
+                    shackle: uiColor(0x9FA4AE),
                     brassTop: brassTop,
                     brassBottom: brassBottom,
                     brassBand: brassBand,
@@ -108,23 +108,23 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
                 return ShieldPalette(
                     isDynamic: false,
                     blurStyle: .systemMaterialDark,
-                    background: uiColor(0x141210, alpha: 0.94),
-                    ink: uiColor(0xF6F2EA),
-                    secondaryInk: uiColor(0xBDB5A8),
-                    primaryButtonBackground: uiColor(0xE8B64C),
-                    primaryButtonForeground: uiColor(0x191715),
+                    background: uiColor(0x0E0E10, alpha: 0.96),
+                    ink: uiColor(0xF5F5F7),
+                    secondaryInk: uiColor(0xA4A4AE),
+                    primaryButtonBackground: uiColor(0xE6B347),
+                    primaryButtonForeground: uiColor(0x11100C),
                     emblemLight: emblem,
                     emblemDark: emblem
                 )
 
             case "chalkboard":
                 let emblem = EmblemColors(
-                    surface: uiColor(0x214036),
-                    border: uiColor(0xE8F0EB, alpha: 0.14),
-                    ringTrack: uiColor(0xE8F0EB, alpha: 0.15),
-                    accent: uiColor(0x6CC99E),
-                    warning: uiColor(0xF0C65E),
-                    shackle: uiColor(0x9FB0AC),
+                    surface: uiColor(0x172923),
+                    border: uiColor(0xE8F5EE, alpha: 0.11),
+                    ringTrack: uiColor(0xE8F5EE, alpha: 0.13),
+                    accent: uiColor(0x5ED19B),
+                    warning: uiColor(0xF0C056),
+                    shackle: uiColor(0x99ABA4),
                     brassTop: brassTop,
                     brassBottom: brassBottom,
                     brassBand: brassBand,
@@ -133,35 +133,35 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
                 return ShieldPalette(
                     isDynamic: false,
                     blurStyle: .systemMaterialDark,
-                    background: uiColor(0x0E201A, alpha: 0.94),
-                    ink: uiColor(0xF4F5EE),
-                    secondaryInk: uiColor(0xB2CBC0),
-                    primaryButtonBackground: uiColor(0x6CC99E),
-                    primaryButtonForeground: uiColor(0x0C1D16),
+                    background: uiColor(0x0B1512, alpha: 0.96),
+                    ink: uiColor(0xF2F6F3),
+                    secondaryInk: uiColor(0x9FB9AE),
+                    primaryButtonBackground: uiColor(0x5ED19B),
+                    primaryButtonForeground: uiColor(0x081A12),
                     emblemLight: emblem,
                     emblemDark: emblem
                 )
 
-            default: // "coolLight" & legacy "dawnNavy" (Warm Paper Light / Dawn Navy Dark)
+            default: // "coolLight" & legacy "dawnNavy" (Crisp Alabaster Light / Midnight Ink Dark)
                 let lightEmblem = EmblemColors(
-                    surface: uiColor(0xFFFFFF, alpha: 0.95),
-                    border: uiColor(0x1B1A17, alpha: 0.10),
-                    ringTrack: uiColor(0x1B1A17, alpha: 0.10),
-                    accent: uiColor(0x264488),
-                    warning: uiColor(0xA64B12),
-                    shackle: uiColor(0x868B94),
+                    surface: uiColor(0xFFFFFF, alpha: 0.98),
+                    border: uiColor(0x101217, alpha: 0.08),
+                    ringTrack: uiColor(0x101217, alpha: 0.09),
+                    accent: uiColor(0x13294B),
+                    warning: uiColor(0xB0520B),
+                    shackle: uiColor(0x7B828E),
                     brassTop: brassTop,
                     brassBottom: brassBottom,
                     brassBand: brassBand,
                     mouth: mouth
                 )
                 let darkEmblem = EmblemColors(
-                    surface: uiColor(0x202D4B),
-                    border: uiColor(0xC7D8FF, alpha: 0.14),
-                    ringTrack: uiColor(0xC7D8FF, alpha: 0.14),
-                    accent: uiColor(0x7AB0FF),
-                    warning: uiColor(0xF5B951),
-                    shackle: uiColor(0x9BA9C0),
+                    surface: uiColor(0x181F2E),
+                    border: uiColor(0xDCE6FF, alpha: 0.11),
+                    ringTrack: uiColor(0xDCE6FF, alpha: 0.13),
+                    accent: uiColor(0x74AEFF),
+                    warning: uiColor(0xF5B041),
+                    shackle: uiColor(0x9AA6BC),
                     brassTop: brassTop,
                     brassBottom: brassBottom,
                     brassBand: brassBand,
@@ -170,11 +170,11 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
                 return ShieldPalette(
                     isDynamic: true,
                     blurStyle: .systemMaterial,
-                    background: dynamicColor(light: 0xEFECE2, lightAlpha: 0.94, dark: 0x0C1324, darkAlpha: 0.94),
-                    ink: dynamicColor(light: 0x1B1A17, dark: 0xF3F6FC),
-                    secondaryInk: dynamicColor(light: 0x4E4B44, dark: 0xAEC0DE),
-                    primaryButtonBackground: dynamicColor(light: 0x1F3B7A, dark: 0x7AB0FF),
-                    primaryButtonForeground: dynamicColor(light: 0xFFFFFF, dark: 0x0B1324),
+                    background: dynamicColor(light: 0xF7F6F2, lightAlpha: 0.96, dark: 0x0B0E14, darkAlpha: 0.96),
+                    ink: dynamicColor(light: 0x101217, dark: 0xF5F7FA),
+                    secondaryInk: dynamicColor(light: 0x525660, dark: 0x9CA6BA),
+                    primaryButtonBackground: dynamicColor(light: 0x13294B, dark: 0x74AEFF),
+                    primaryButtonForeground: dynamicColor(light: 0xFFFFFF, dark: 0x091121),
                     emblemLight: lightEmblem,
                     emblemDark: darkEmblem
                 )

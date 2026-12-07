@@ -113,7 +113,7 @@ private struct SettingsProtectionSection: View {
             } label: {
                 HStack(spacing: 8) {
                     SettingsRowLabel(
-                        title: "ブロックするアプリと権限",
+                        title: "ブロック対象アプリ",
                         systemImage: "apps.iphone",
                         tone: model.isScreenTimeSetupIncomplete ? .warning : .solid
                     )
@@ -137,7 +137,7 @@ private struct SettingsProtectionSection: View {
             } label: {
                 HStack(spacing: 8) {
                     SettingsRowLabel(
-                        title: "アプリ削除・時刻変更を防止",
+                        title: "削除・時刻変更の防止",
                         systemImage: "shield.lefthalf.filled",
                         tone: model.strictProtectionMode == .off ? .muted : .solid
                     )
@@ -164,7 +164,7 @@ private struct SettingsProtectionSection: View {
             } label: {
                 HStack(spacing: 8) {
                     SettingsRowLabel(
-                        title: "ウィジェットをホーム・ロック画面に追加",
+                        title: "ウィジェットを追加",
                         systemImage: "rectangle.grid.2x2.fill",
                         tone: .solid
                     )
@@ -635,7 +635,6 @@ private struct ThemePickerView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 InsetSection(
-                    title: "テーマカラー",
                     footer: "ProveLock 標準は iPhone のライト / ダークに自動連動します。限定テーマ4種は ProveLock Pro で解放されます。"
                 ) {
                     VStack(alignment: .leading, spacing: 12) {
@@ -974,10 +973,10 @@ private struct ThemePresetCard: View {
                                 .fill(preview.swatchButton)
                                 .frame(width: isFeatured ? 42 : 34, height: 6)
                             Circle()
-                                .fill(preview.accent)
+                                .fill(preview.success)
                                 .frame(width: 6, height: 6)
                             Circle()
-                                .fill(preview.escapeStampFill)
+                                .fill(preview.mascotGold)
                                 .frame(width: 6, height: 6)
                         }
                     }

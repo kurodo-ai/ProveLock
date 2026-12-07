@@ -28,35 +28,35 @@ struct LockAtmosphereBackground: View {
             case .standard:
                 EmptyView()
             case .locked:
-                // Focused top-stage tension wash: anchors the locked hero visually
+                // Restrained crimson top canopy: creates focused tension without muddying the paper canvas
                 LinearGradient(
                     colors: [
-                        theme.danger.opacity(0.14),
-                        theme.mascotGold.opacity(0.08),
+                        theme.danger.opacity(0.065),
+                        theme.danger.opacity(0.02),
                         .clear
                     ],
                     startPoint: .top,
-                    endPoint: UnitPoint(x: 0.5, y: 0.52)
+                    endPoint: UnitPoint(x: 0.5, y: 0.36)
                 )
             case .escapeWaiting:
                 LinearGradient(
                     colors: [
-                        theme.warning.opacity(0.18),
-                        theme.warning.opacity(0.05),
+                        theme.warning.opacity(0.10),
+                        theme.warning.opacity(0.03),
                         .clear
                     ],
                     startPoint: .top,
-                    endPoint: UnitPoint(x: 0.5, y: 0.50)
+                    endPoint: UnitPoint(x: 0.5, y: 0.38)
                 )
             case .allClear:
                 LinearGradient(
                     colors: [
-                        theme.accent.opacity(0.16),
-                        theme.accent.opacity(0.04),
+                        theme.success.opacity(0.09),
+                        theme.success.opacity(0.025),
                         .clear
                     ],
                     startPoint: .top,
-                    endPoint: UnitPoint(x: 0.5, y: 0.48)
+                    endPoint: UnitPoint(x: 0.5, y: 0.38)
                 )
             }
         }
@@ -66,9 +66,10 @@ struct LockAtmosphereBackground: View {
 
 // MARK: - Surfaces
 
-/// Concentric 24pt rounded card with a crisp 1pt hairline border (zero drop shadows).
+/// Crisp sculpted card with whisper-thin hairline and subtle ambient lift in Light mode.
 struct SurfaceCard<Content: View>: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @ViewBuilder var content: Content
 
@@ -84,6 +85,12 @@ struct SurfaceCard<Content: View>: View {
                     lineWidth: theme.cardBorderWidth
                 )
             )
+            .shadow(
+                color: colorScheme == .light ? Color.black.opacity(0.038) : .clear,
+                radius: 10,
+                x: 0,
+                y: 3
+            )
     }
 }
 
@@ -91,6 +98,7 @@ struct SurfaceCard<Content: View>: View {
 /// surface fill, and 1pt hairline border across all 4 tabs (Today / Rules / History / Settings).
 struct InsetSection<Header: View, Footer: View, Content: View>: View {
     @Environment(\.appTheme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     let fill: Color?
@@ -132,6 +140,12 @@ struct InsetSection<Header: View, Footer: View, Content: View>: View {
                     borderColor ?? theme.lockSurfaceBorder,
                     lineWidth: theme.cardBorderWidth
                 )
+            )
+            .shadow(
+                color: colorScheme == .light ? Color.black.opacity(0.038) : .clear,
+                radius: 10,
+                x: 0,
+                y: 3
             )
 
             if let footer {
@@ -220,7 +234,7 @@ struct InsetRowDivider: View {
     var body: some View {
         Rectangle()
             .fill(theme.lockSurfaceBorder)
-            .frame(height: 1)
+            .frame(height: 0.75)
             .padding(.horizontal, horizontalInset)
     }
 }
@@ -250,16 +264,17 @@ extension View {
 
 // MARK: - Button Styles
 
-/// Primary action button: solid theme ink background, sleek 28pt pill-squircle, 56pt height.
+/// Primary action button: razor-sharp solid ink surface with clean squircle radius (no blurry glow).
 struct AppPrimaryButtonStyle: ButtonStyle {
     @Environment(\.appTheme) private var theme
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: theme.primaryButtonRadius, style: .continuous)
         configuration.label
-            .font(.headline)
+            .font(.headline.weight(.semibold))
             .foregroundStyle(theme.primaryButtonForeground)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 24)
@@ -267,13 +282,13 @@ struct AppPrimaryButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: theme.primaryButtonMinHeight)
             .background(theme.primaryButtonBackground, in: shape)
             .shadow(
-                color: isEnabled ? theme.primaryButtonBackground.opacity(configuration.isPressed ? 0.10 : 0.24) : .clear,
-                radius: configuration.isPressed ? 4 : 10,
+                color: isEnabled && colorScheme == .light ? Color.black.opacity(configuration.isPressed ? 0.04 : 0.10) : .clear,
+                radius: configuration.isPressed ? 1 : 3,
                 x: 0,
-                y: configuration.isPressed ? 2 : 5
+                y: configuration.isPressed ? 1 : 1.5
             )
             .scaleEffect(!reduceMotion && configuration.isPressed ? 0.985 : 1.0)
-            .opacity(isEnabled ? (configuration.isPressed ? 0.86 : 1.0) : 0.42)
+            .opacity(isEnabled ? (configuration.isPressed ? 0.88 : 1.0) : 0.42)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
@@ -352,6 +367,32 @@ struct StatusPill: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .background(background, in: Capsule())
+    }
+}
+
+/// Refined precision status badge for the Home hero stage (crisp dot + label in a hairline capsule).
+struct HeroStatusBadge: View {
+    let title: String
+    let tint: Color
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Circle()
+                .fill(tint)
+                .frame(width: 7, height: 7)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(tint)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(tint.opacity(0.11), in: Capsule())
+        .overlay(
+            Capsule()
+                .strokeBorder(tint.opacity(0.24), lineWidth: 0.75)
+        )
     }
 }
 

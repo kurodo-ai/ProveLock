@@ -22,10 +22,6 @@ struct PhotoProofView: View {
     @AppStorage("provelock_has_completed_photo_proof") private var hasCompletedPhotoProof = false
     @State private var showShootingTips = false
 
-    private var isFirstTimePhotoGuide: Bool {
-        !hasCompletedPhotoProof && !model.records.contains { $0.completedCount > 0 }
-    }
-
     private var itemSnapshot: TodoItemSnapshot? {
         model.snapshot.items.first { $0.item.id == todo.id }
     }
@@ -323,51 +319,48 @@ struct PhotoProofView: View {
                         }
                     }
 
-                    if isFirstTimePhotoGuide {
-                        Divider().overlay(theme.lockSurfaceBorder)
+                    Rectangle()
+                        .fill(theme.lockSurfaceBorder)
+                        .frame(height: 0.75)
 
-                        // 2. First-time AI judge criteria & privacy (Apple HIG generative-ai.md)
+                    HStack(spacing: 6) {
+                        Image(systemName: "lock.shield")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(theme.lockMutedText)
+                            .accessibilityHidden(true)
+                        Text("写真は端末に保存せず、AI確認後すぐ破棄されます")
+                            .font(.caption)
+                            .foregroundStyle(theme.lockSecondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Button {
+                        Haptics.selection()
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86)) {
+                            showShootingTips.toggle()
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text("撮影のコツとプライバシー詳細")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(theme.accentText)
+                            Spacer(minLength: 6)
+                            Image(systemName: "chevron.down")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(theme.lockMutedText)
+                                .rotationEffect(.degrees(showShootingTips ? 180 : 0))
+                                .accessibilityHidden(true)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("撮影のコツとプライバシー詳細")
+                    .accessibilityValue(showShootingTips ? "展開中" : "折りたたみ中")
+
+                    if showShootingTips {
                         shootingTipsList
-
-                        Divider().overlay(theme.lockSurfaceBorder)
-
-                        // 3. Flow expectations (first-time only)
-                        photoFlowStrip
-                    } else {
-                        Divider().overlay(theme.lockSurfaceBorder)
-
-                        Button {
-                            Haptics.selection()
-                            withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86)) {
-                                showShootingTips.toggle()
-                            }
-                        } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: "info.circle")
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(theme.accentText)
-                                    .accessibilityHidden(true)
-                                Text("撮影のコツとプライバシー")
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(theme.lockSecondaryText)
-                                Spacer(minLength: 6)
-                                Image(systemName: "chevron.down")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(theme.lockMutedText)
-                                    .rotationEffect(.degrees(showShootingTips ? 180 : 0))
-                                    .accessibilityHidden(true)
-                            }
-                            .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("撮影のコツとプライバシー")
-                        .accessibilityValue(showShootingTips ? "展開中" : "折りたたみ中")
-
-                        if showShootingTips {
-                            shootingTipsList
-                                .transition(.opacity)
-                        }
+                            .transition(.opacity)
                     }
                 }
             }
@@ -435,58 +428,6 @@ struct PhotoProofView: View {
                     .foregroundStyle(theme.lockSecondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
-        }
-    }
-
-    @ViewBuilder
-    private var photoFlowStrip: some View {
-        let steps: [(String, String)] = [
-            ("camera.fill", "1. 撮影"),
-            ("sparkles", "2. AI確認"),
-            ("lock.open.fill", "3. 解除")
-        ]
-
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(Array(steps.enumerated()), id: \.offset) { _, step in
-                    HStack(spacing: 8) {
-                        Image(systemName: step.0)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(theme.accentText)
-                            .frame(width: 20)
-                            .accessibilityHidden(true)
-                        Text(step.1)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(theme.lockSecondaryText)
-                    }
-                }
-            }
-        } else {
-            HStack(spacing: 6) {
-                ForEach(Array(steps.enumerated()), id: \.offset) { idx, step in
-                    HStack(spacing: 6) {
-                        Image(systemName: step.0)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(theme.accentText)
-                            .accessibilityHidden(true)
-                        Text(step.1)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(theme.lockSecondaryText)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
-                    }
-                    .frame(maxWidth: .infinity)
-
-                    if idx < steps.count - 1 {
-                        Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(theme.lockMutedText)
-                            .accessibilityHidden(true)
-                    }
-                }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("手順：1、撮影。2、AI確認。3、解除")
         }
     }
 

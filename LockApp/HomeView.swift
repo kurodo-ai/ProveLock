@@ -290,13 +290,12 @@ struct HomeView: View {
     @ViewBuilder
     private func heroStageHeader(
         pillTitle: String,
-        pillForeground: Color,
-        pillBackground: Color,
+        tint: Color,
         metaText: String?
     ) -> some View {
         if dynamicTypeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: 4) {
-                StatusPill(title: pillTitle, foreground: pillForeground, background: pillBackground)
+                HeroStatusBadge(title: pillTitle, tint: tint)
                 if let metaText {
                     Text(metaText)
                         .font(.caption.monospacedDigit().weight(.medium))
@@ -306,7 +305,7 @@ struct HomeView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             HStack(alignment: .center, spacing: 8) {
-                StatusPill(title: pillTitle, foreground: pillForeground, background: pillBackground)
+                HeroStatusBadge(title: pillTitle, tint: tint)
                 Spacer(minLength: 8)
                 if let metaText {
                     Text(metaText)
@@ -320,8 +319,7 @@ struct HomeView: View {
     private func activeLockContent(isTimer: Bool, isEscape: Bool, until: Date?) -> some View {
         let active = model.activeTodoSnapshot
         let pillTitle = isEscape ? "3分待ち中" : (isTimer ? "タイマー計測中" : "ロック中")
-        let pillFg = isEscape ? theme.warningForeground : (isTimer ? theme.accentForeground : theme.dangerForeground)
-        let pillBg = isEscape ? theme.warning : (isTimer ? theme.accent : theme.danger)
+        let badgeTint = isEscape ? theme.warning : (isTimer ? theme.accentText : theme.danger)
         let startMeta: String? = active.map { snap in
             if case let .plain(until) = snap.item.proof {
                 return "\(Fmt.paddedTime(snap.item.startTime))〜\(Fmt.paddedTime(until))"
@@ -384,42 +382,41 @@ struct HomeView: View {
                     )
                     .frame(width: 40, height: 40)
 
-                    StatusPill(title: pillTitle, foreground: pillFg, background: pillBg)
+                    HeroStatusBadge(title: pillTitle, tint: badgeTint)
                     Spacer(minLength: 4)
                 }
             } else {
                 heroStageHeader(
                     pillTitle: pillTitle,
-                    pillForeground: pillFg,
-                    pillBackground: pillBg,
+                    tint: badgeTint,
                     metaText: startMeta
                 )
 
-                // Centerpiece brass padlock — ringed dial during active countdown, warm brass halo while locked
+                // Centerpiece brass padlock — crisp precision ring during countdown, uncluttered stage while locked
                 if let dial = liveDial {
-                    VStack(spacing: 10) {
+                    VStack(spacing: 12) {
                         ZStack {
                             Circle()
-                                .stroke(theme.lockRingTrack, lineWidth: 6)
+                                .stroke(theme.lockRingTrack, lineWidth: 5)
                             Circle()
                                 .trim(from: 0, to: dial.progress)
-                                .stroke(dial.tint, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                                .stroke(dial.tint, style: StrokeStyle(lineWidth: 5, lineCap: .round))
                                 .rotationEffect(.degrees(-90))
                                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: dial.progress)
 
                             PadlockMascotView(
                                 expression: model.mascotExpression,
-                                size: 104,
+                                size: 106,
                                 isDecorative: false,
                                 interactive: true
                             )
-                            .frame(width: 104, height: 104)
+                            .frame(width: 106, height: 106)
                         }
-                        .frame(width: 152, height: 152)
+                        .frame(width: 160, height: 160)
 
                         VStack(spacing: 2) {
                             Text(dial.valueText)
-                                .font(.title.weight(.bold).monospacedDigit())
+                                .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
                                 .foregroundStyle(ink)
                                 .contentTransition(.numericText(countsDown: true))
                             Text(dial.label)
@@ -434,41 +431,35 @@ struct HomeView: View {
                             .fill(
                                 RadialGradient(
                                     colors: [
-                                        theme.mascotGold.opacity(0.22),
-                                        theme.mascotGold.opacity(0.06),
+                                        theme.mascotGold.opacity(0.12),
                                         .clear
                                     ],
                                     center: .center,
-                                    startRadius: 12,
-                                    endRadius: 82
+                                    startRadius: 8,
+                                    endRadius: 76
                                 )
                             )
-                            .frame(width: 164, height: 164)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-
-                        Circle()
-                            .strokeBorder(theme.mascotGold.opacity(0.42), lineWidth: 1.5)
-                            .frame(width: 142, height: 142)
+                            .frame(width: 156, height: 156)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
 
                         PadlockMascotView(
                             expression: model.mascotExpression,
-                            size: 122,
+                            size: 124,
                             isDecorative: false,
                             interactive: true
                         )
-                        .frame(width: 122, height: 122)
+                        .frame(width: 124, height: 124)
                     }
                     .frame(maxWidth: .infinity)
                 }
             }
 
             if let active {
-                VStack(spacing: 4) {
+                VStack(spacing: 5) {
                     Text(active.item.title)
-                        .font((isA11y ? Font.title3 : Font.title).weight(.bold))
+                        .font(isA11y ? .title3.weight(.bold) : .system(size: 28, weight: .bold))
+                        .tracking(isA11y ? 0 : -0.3)
                         .foregroundStyle(ink)
                         .multilineTextAlignment(.center)
                         .lineLimit(isA11y ? 2 : nil)
@@ -754,27 +745,23 @@ struct HomeView: View {
         let isAllCleanClear = outcome.isAllCleanClear
 
         let pillTitle: String
-        let pillFg: Color
-        let pillBg: Color
+        let badgeTint: Color
         let headline: String
         let subline: String
 
         if isAllCleanClear {
             pillTitle = "ALL CLEAR"
-            pillFg = theme.accentText
-            pillBg = theme.accentSoft
-            headline = model.onboardingUserName.map { "\($0)さん、今日は全クリア" } ?? "今日のTo-Doを全クリア"
+            badgeTint = theme.success
+            headline = model.onboardingUserName.map { "\($0)さん、今日は全クリア" } ?? "今日の予定を全クリア"
             subline = "ロック解除済み。自由にアプリを使えます。"
         } else if usedDayEscape {
             pillTitle = "リタイアで解除"
-            pillFg = theme.warning
-            pillBg = theme.warningSoft
+            badgeTint = theme.warning
             headline = "リタイアで解除中"
             subline = "\(Fmt.time(until)) まで解除中です。次の予定からまた再開できます。"
         } else if allFinished && escapedCount > 0 {
             pillTitle = "リタイアで解除"
-            pillFg = theme.warning
-            pillBg = theme.warningSoft
+            badgeTint = theme.warning
             headline = achievedCount == 0
                 ? "リタイアで解除中"
                 : "達成 \(achievedCount)件 · リタイア \(escapedCount)件"
@@ -783,8 +770,7 @@ struct HomeView: View {
                 : "ロックを解除しました。必要なら下の「今すぐ集中ロック」から再開できます。"
         } else {
             pillTitle = "解除中"
-            pillFg = theme.accentText
-            pillBg = theme.accentSoft
+            badgeTint = theme.success
             headline = "次は \(Fmt.time(until)) にロック"
             subline = hasUpcomingProvableItem
                 ? "\(Fmt.roughRemaining(until.timeIntervalSince(now))) · 開始前でも先にクリアOK"
@@ -794,8 +780,7 @@ struct HomeView: View {
         return VStack(spacing: 14) {
             heroStageHeader(
                 pillTitle: pillTitle,
-                pillForeground: pillFg,
-                pillBackground: pillBg,
+                tint: badgeTint,
                 metaText: Fmt.day(now)
             )
 
@@ -805,8 +790,8 @@ struct HomeView: View {
                         .fill(
                             RadialGradient(
                                 colors: [
-                                    theme.accent.opacity(0.18),
-                                    theme.accent.opacity(0.04),
+                                    theme.success.opacity(0.14),
+                                    theme.success.opacity(0.03),
                                     .clear
                                 ],
                                 center: .center,
@@ -866,8 +851,7 @@ struct HomeView: View {
         return VStack(spacing: 14) {
             heroStageHeader(
                 pillTitle: "待機中",
-                pillForeground: theme.accentText,
-                pillBackground: theme.accentSoft,
+                tint: theme.accentText,
                 metaText: Fmt.day(now)
             )
 
@@ -1220,8 +1204,7 @@ struct HomeView: View {
                 VStack(spacing: 14) {
                     heroStageHeader(
                         pillTitle: "オフの日",
-                        pillForeground: theme.accentText,
-                        pillBackground: theme.accentSoft,
+                        tint: theme.lockSecondaryText,
                         metaText: Fmt.day(now)
                     )
 
@@ -1234,7 +1217,7 @@ struct HomeView: View {
                     .frame(width: dynamicTypeSize.isAccessibilitySize ? 84 : 112, height: dynamicTypeSize.isAccessibilitySize ? 84 : 112)
 
                     VStack(spacing: 4) {
-                        Text("今日のTo-Doはありません")
+                        Text("今日の予定はありません")
                             .font(.title3.weight(.bold))
                             .foregroundStyle(ink)
                             .multilineTextAlignment(.center)
@@ -1276,9 +1259,9 @@ struct HomeView: View {
     // MARK: - Today's To-Do List Card
 
     private var todayTodoListCard: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 8) {
-                Text("今日のTo-Do")
+                Text("今日の予定")
                     .font(.headline)
                     .foregroundStyle(ink)
 
@@ -1319,10 +1302,6 @@ struct HomeView: View {
                 }
 
                 Spacer()
-
-                Text(model.dayOutcome.compactCounterText)
-                    .font(.footnote.weight(.medium).monospacedDigit())
-                    .foregroundStyle(secondaryInk)
             }
             .padding(.horizontal, 4)
 
@@ -1331,8 +1310,9 @@ struct HomeView: View {
                     ForEach(Array(model.snapshot.items.enumerated()), id: \.element.id) { index, itemSnap in
                         todoRow(itemSnap)
                         if index < model.snapshot.items.count - 1 {
-                            Divider()
-                                .overlay(border)
+                            Rectangle()
+                                .fill(border)
+                                .frame(height: 0.75)
                                 .padding(.vertical, 10)
                         }
                     }
@@ -1514,8 +1494,8 @@ struct HomeView: View {
         case .locked, .plainActive: return theme.danger
         case .timerRunning: return theme.accentText
         case .escapeWaiting: return theme.warning
-        case let .completed(_, method): return method == .escape ? theme.warning : theme.accentText
-        case .plainFinished: return theme.accentText
+        case let .completed(_, method): return method == .escape ? theme.warning : theme.success
+        case .plainFinished: return theme.success
         case .upcoming: return secondaryInk
         }
     }

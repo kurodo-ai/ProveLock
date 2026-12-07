@@ -535,7 +535,7 @@ struct RulesView: View {
             }
         } header: {
             sectionHeader(
-                title: "今日だけのTo-Do",
+                title: "今日だけの予定",
                 count: items.count,
                 showAddButton: !items.isEmpty,
                 addMode: .createOneOff(day: model.todayDayKey)
@@ -655,7 +655,7 @@ struct RulesView: View {
                         // Crisp 36pt architectural timeline hairline
                         Rectangle()
                             .fill(theme.lockSurfaceBorder)
-                            .frame(width: 1, height: 36)
+                            .frame(width: 0.75, height: 34)
 
                         // Content Column
                         rowTitleAndMeta(item, showVisualWeekdays: true)
@@ -739,21 +739,15 @@ struct RulesView: View {
     }
 
     private func proofMicroPill(_ proof: ProofKind, enabled: Bool) -> some View {
-        HStack(spacing: 3) {
+        HStack(spacing: 4) {
             Image(systemName: proofBadgeSymbol(proof))
-                .font(.caption2.weight(.bold))
+                .font(.caption2.weight(.semibold))
             Text(compactProofLabel(proof))
-                .font(.caption2.weight(.semibold).monospacedDigit())
+                .font(.caption2.weight(.medium).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
-        .foregroundStyle(enabled ? theme.accentText : theme.lockMutedText)
-        .padding(.horizontal, 6)
-        .padding(.vertical, 2.5)
-        .background(
-            enabled ? theme.accentSoft : theme.lockRingTrack,
-            in: Capsule()
-        )
+        .foregroundStyle(enabled ? theme.lockSecondaryText : theme.lockMutedText)
         .accessibilityHidden(true)
     }
 
