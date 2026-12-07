@@ -28,35 +28,31 @@ struct LockAtmosphereBackground: View {
             case .standard:
                 EmptyView()
             case .locked:
-                // Focused top-stage tension wash: anchors the locked hero visually
                 LinearGradient(
                     colors: [
-                        theme.danger.opacity(0.14),
-                        theme.mascotGold.opacity(0.08),
+                        theme.danger.opacity(0.07),
                         .clear
                     ],
                     startPoint: .top,
-                    endPoint: UnitPoint(x: 0.5, y: 0.52)
+                    endPoint: UnitPoint(x: 0.5, y: 0.32)
                 )
             case .escapeWaiting:
                 LinearGradient(
                     colors: [
-                        theme.warning.opacity(0.18),
-                        theme.warning.opacity(0.05),
+                        theme.warning.opacity(0.09),
                         .clear
                     ],
                     startPoint: .top,
-                    endPoint: UnitPoint(x: 0.5, y: 0.50)
+                    endPoint: UnitPoint(x: 0.5, y: 0.32)
                 )
             case .allClear:
                 LinearGradient(
                     colors: [
-                        theme.accent.opacity(0.16),
-                        theme.accent.opacity(0.04),
+                        theme.success.opacity(0.08),
                         .clear
                     ],
                     startPoint: .top,
-                    endPoint: UnitPoint(x: 0.5, y: 0.48)
+                    endPoint: UnitPoint(x: 0.5, y: 0.32)
                 )
             }
         }
@@ -259,19 +255,13 @@ struct AppPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: theme.primaryButtonRadius, style: .continuous)
         configuration.label
-            .font(.headline)
+            .font(.subheadline.weight(.bold))
             .foregroundStyle(theme.primaryButtonForeground)
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 24)
-            .padding(.vertical, 14)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: theme.primaryButtonMinHeight)
             .background(theme.primaryButtonBackground, in: shape)
-            .shadow(
-                color: isEnabled ? theme.primaryButtonBackground.opacity(configuration.isPressed ? 0.10 : 0.24) : .clear,
-                radius: configuration.isPressed ? 4 : 10,
-                x: 0,
-                y: configuration.isPressed ? 2 : 5
-            )
             .scaleEffect(!reduceMotion && configuration.isPressed ? 0.985 : 1.0)
             .opacity(isEnabled ? (configuration.isPressed ? 0.86 : 1.0) : 0.42)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)

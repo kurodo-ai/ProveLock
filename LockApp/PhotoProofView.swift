@@ -323,51 +323,46 @@ struct PhotoProofView: View {
                         }
                     }
 
-                    if isFirstTimePhotoGuide {
-                        Divider().overlay(theme.lockSurfaceBorder)
+                    Divider().overlay(theme.lockSurfaceBorder)
 
-                        // 2. First-time AI judge criteria & privacy (Apple HIG generative-ai.md)
+                    HStack(spacing: 6) {
+                        Image(systemName: "lock.shield")
+                            .font(.caption)
+                            .foregroundStyle(theme.lockMutedText)
+                            .accessibilityHidden(true)
+                        Text("写真はAI確認後すぐ破棄・端末には保存しません")
+                            .font(.caption)
+                            .foregroundStyle(theme.lockSecondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    Button {
+                        Haptics.selection()
+                        withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86)) {
+                            showShootingTips.toggle()
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text("撮影のコツを見る")
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(theme.accentText)
+                            Spacer(minLength: 6)
+                            Image(systemName: "chevron.down")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(theme.lockMutedText)
+                                .rotationEffect(.degrees(showShootingTips ? 180 : 0))
+                                .accessibilityHidden(true)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("撮影のコツを見る")
+                    .accessibilityValue(showShootingTips ? "展開中" : "折りたたみ中")
+
+                    if showShootingTips {
                         shootingTipsList
-
-                        Divider().overlay(theme.lockSurfaceBorder)
-
-                        // 3. Flow expectations (first-time only)
-                        photoFlowStrip
-                    } else {
-                        Divider().overlay(theme.lockSurfaceBorder)
-
-                        Button {
-                            Haptics.selection()
-                            withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.86)) {
-                                showShootingTips.toggle()
-                            }
-                        } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: "info.circle")
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(theme.accentText)
-                                    .accessibilityHidden(true)
-                                Text("撮影のコツとプライバシー")
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(theme.lockSecondaryText)
-                                Spacer(minLength: 6)
-                                Image(systemName: "chevron.down")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(theme.lockMutedText)
-                                    .rotationEffect(.degrees(showShootingTips ? 180 : 0))
-                                    .accessibilityHidden(true)
-                            }
-                            .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("撮影のコツとプライバシー")
-                        .accessibilityValue(showShootingTips ? "展開中" : "折りたたみ中")
-
-                        if showShootingTips {
-                            shootingTipsList
-                                .transition(.opacity)
-                        }
+                            .transition(.opacity)
                     }
                 }
             }
