@@ -973,10 +973,10 @@ private struct ThemePresetCard: View {
                                 .fill(preview.swatchButton)
                                 .frame(width: isFeatured ? 42 : 34, height: 6)
                             Circle()
-                                .fill(preview.success)
+                                .fill(preview.mascotGold)
                                 .frame(width: 6, height: 6)
                             Circle()
-                                .fill(preview.mascotGold)
+                                .fill(preview.lockMutedText)
                                 .frame(width: 6, height: 6)
                         }
                     }

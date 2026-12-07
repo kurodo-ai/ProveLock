@@ -37,34 +37,24 @@ struct HistoryView: View {
                         )
 
                         if model.records.isEmpty {
-                        VStack(spacing: 12) {
-                            PadlockMascotView(expression: .welcome, size: 78)
-                            Text("まだ記録がありません")
-                                .font(.headline)
-                                .foregroundStyle(theme.lockInk)
-                            Text("予定を証明してクリアすると、ここに1日ずつスタンプと達成率が残ります。")
-                                .font(.subheadline)
-                                .foregroundStyle(theme.lockSecondaryText)
-                                .multilineTextAlignment(.center)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 24)
-                    } else {
-                        VStack(alignment: .leading, spacing: 14) {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text("日ごとの記録")
-                                    .font(.headline)
-                                    .foregroundStyle(theme.lockInk)
-                                Spacer()
-                                Text("\(model.records.count)日分")
-                                    .font(.caption.weight(.medium).monospacedDigit())
+                            VStack(spacing: 6) {
+                                Text("まだ記録がありません")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(theme.lockSecondaryText)
+                                Text("予定をクリアすると、1日ずつスタンプと履歴が残ります。")
+                                    .font(.caption)
                                     .foregroundStyle(theme.lockMutedText)
+                                    .multilineTextAlignment(.center)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
-                            .padding(.horizontal, 4)
-
-                            LazyVStack(alignment: .leading, spacing: 20) {
-                                ForEach(model.records, id: \.day) { record in
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 28)
+                        } else {
+                            InsetSection(title: "日ごとの記録") {
+                                ForEach(Array(model.records.enumerated()), id: \.element.day) { index, record in
+                                    if index > 0 {
+                                        InsetRowDivider()
+                                    }
                                     TodoHistoryDayCard(
                                         record: record,
                                         todayDayKey: model.todayDayKey,
@@ -76,7 +66,6 @@ struct HistoryView: View {
                                 }
                             }
                         }
-                    }
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 8)
@@ -270,64 +259,30 @@ private struct TodoStreakAndStampCard: View {
     private var proofStreak: Int { summary.proofStreak }
     private var bestStreak: Int { summary.bestStreak }
     private var completedDaysCount: Int { summary.completedDaysCount }
-    private var totalEscapesCount: Int { summary.totalEscapesCount }
-    private var recent14ClearedCount: Int { summary.recent14ClearedCount }
-    private var recent14TrackedCount: Int { summary.recent14TrackedCount }
     private var recent14Days: [StampDay] { summary.recent14Days }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            // Borderless open editorial streak header directly on the atmospheric canvas
-            VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 18) {
+            // Crisp editorial streak header — single focal metric + two quiet totals
+            Group {
                 if dynamicTypeSize.isAccessibilitySize {
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 10) {
                         streakHeader
-                        HStack(spacing: 16) {
-                            miniStat(value: bestStreak, unit: "日", label: "最高連続")
+                        HStack(spacing: 20) {
+                            miniStat(value: bestStreak, unit: "日", label: "最高")
                             miniStat(value: completedDaysCount, unit: "日", label: "全クリア")
-                            miniStat(value: totalEscapesCount, unit: "回", label: "リタイア")
                         }
                     }
                 } else {
-                    HStack(alignment: .bottom, spacing: 12) {
+                    HStack(alignment: .lastTextBaseline, spacing: 12) {
                         streakHeader
                         Spacer(minLength: 8)
-                        HStack(spacing: 12) {
-                            miniStat(value: bestStreak, unit: "日", label: "最高連続")
+                        HStack(spacing: 18) {
+                            miniStat(value: bestStreak, unit: "日", label: "最高")
                             miniStat(value: completedDaysCount, unit: "日", label: "全クリア")
-                            miniStat(value: totalEscapesCount, unit: "回", label: "リタイア")
                         }
                     }
                 }
-
-                if recent14TrackedCount > 0 {
-                    let ratio = Double(recent14ClearedCount) / Double(recent14TrackedCount)
-                    let pct = Int((ratio * 100.0).rounded())
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text("直近14日の全クリア率")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(theme.lockSecondaryText)
-                            Spacer()
-                            Text("\(pct)%（\(recent14ClearedCount)/\(recent14TrackedCount)日）")
-                                .font(.caption.weight(.bold).monospacedDigit())
-                                .foregroundStyle(theme.lockInk)
-                                .contentTransition(.numericText())
-                        }
-                        Capsule()
-                            .fill(theme.lockRingTrack)
-                            .overlay(alignment: .leading) {
-                                Capsule()
-                                    .fill(theme.accent)
-                                    .scaleEffect(x: ratio > 0 ? max(0.03, ratio) : 0, y: 1, anchor: .leading)
-                            }
-                            .clipShape(Capsule())
-                            .frame(height: 6)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("直近14日間の全クリア率 \(pct)パーセント、\(recent14TrackedCount)日中\(recent14ClearedCount)日")
-                }
-
             }
             .padding(.horizontal, 4)
             .padding(.top, 4)
@@ -335,9 +290,9 @@ private struct TodoStreakAndStampCard: View {
             SurfaceCard {
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(spacing: 8) {
-                        Text(viewMode == .recent14 ? "直近14日間のスタンプ" : "月間カレンダー")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(theme.lockSecondaryText)
+                        Text("スタンプ")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(theme.lockInk)
                         Spacer()
                         Picker("表示切替", selection: $viewMode) {
                             ForEach(StampViewMode.allCases) { mode in
@@ -448,7 +403,7 @@ private struct TodoStreakAndStampCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("スタンプの凡例：チェックは全クリア、マイナスはリタイアあり、色付きは進行中、枠線のみは記録なし")
+        .accessibilityLabel("スタンプの凡例：チェックは全クリア、マイナスはリタイア")
     }
 
     @ViewBuilder
@@ -463,7 +418,7 @@ private struct TodoStreakAndStampCard: View {
                     .foregroundStyle(theme.accentForeground)
             }
         }
-        legendItem(label: "リタイアあり") {
+        legendItem(label: "リタイア") {
             ZStack {
                 RoundedRectangle(cornerRadius: 4, style: .continuous)
                     .fill(theme.escapeStampFill)
@@ -472,14 +427,6 @@ private struct TodoStreakAndStampCard: View {
                     .minimumScaleFactor(0.75)
                     .foregroundStyle(theme.escapeStampText)
             }
-        }
-        legendItem(label: "進行中") {
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .fill(theme.accentSoft)
-        }
-        legendItem(label: "記録なし") {
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .strokeBorder(theme.emptyStampBorder, lineWidth: 1)
         }
     }
 
@@ -495,23 +442,18 @@ private struct TodoStreakAndStampCard: View {
     }
 
     private var streakHeader: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text("\(proofStreak)")
-                    .font(.system(size: min(streakNumberSize, 52), weight: .bold))
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .foregroundStyle(proofStreak > 0 ? theme.accentText : theme.lockInk)
-                Text("日連続")
-                    .font(.headline)
-                    .foregroundStyle(theme.lockInk)
-            }
-            Text("その日のロックをすべてクリアした連続日数")
-                .font(.caption)
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text("\(proofStreak)")
+                .font(.system(size: min(streakNumberSize, 52), weight: .bold))
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .foregroundStyle(proofStreak > 0 ? theme.accentText : theme.lockInk)
+            Text("日連続")
+                .font(.headline.weight(.semibold))
                 .foregroundStyle(theme.lockSecondaryText)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("全クリア \(proofStreak)日連続")
     }
 
     private func miniStat(value: Int, unit: String, label: String) -> some View {
@@ -606,7 +548,6 @@ private struct TodoStreakAndStampCard: View {
 private struct TodoHistoryDayCard: View {
     @Environment(\.appTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isExpanded = false
 
@@ -617,7 +558,6 @@ private struct TodoHistoryDayCard: View {
     private let formattedDate: String
     private let escapes: Int
     private let achievedCount: Int
-    private let ratio: Double
     private let isAllClean: Bool
     private let breakdownRows: [BreakdownRow]
 
@@ -793,166 +733,124 @@ private struct TodoHistoryDayCard: View {
         let achieved = max(0, record.completedCount - escapedItems)
         self.escapes = totalEscapes
         self.achievedCount = achieved
-        self.ratio = record.totalScheduledCount > 0
-            ? min(1, Double(achieved) / Double(record.totalScheduledCount))
-            : 0
         self.isAllClean = record.totalScheduledCount > 0
             && record.completedCount >= record.totalScheduledCount
             && record.dayEscapedAt == nil
             && totalEscapes == 0
         self.breakdownRows = rows
-        self._isExpanded = State(initialValue: isHighlighted && rows.count > 3)
+        self._isExpanded = State(initialValue: isHighlighted)
     }
 
     var body: some View {
         let rows = breakdownRows
-        let visibleRows = isExpanded ? rows : Array(rows.prefix(3))
-        let sheetShape = RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
+        let hasDetails = !rows.isEmpty || escapes > 0 || record.dayEscapedAt != nil
 
-        VStack(alignment: .leading, spacing: 8) {
-            // Open date section header on the atmospheric canvas so every day is unmistakable at a glance
-            dayHeader
-                .padding(.horizontal, 4)
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                guard hasDetails else { return }
+                Haptics.selection()
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                    isExpanded.toggle()
+                }
+            } label: {
+                dayHeader(hasDetails: hasDetails)
+                    .insetSectionRow(verticalPadding: 12)
+            }
+            .buttonStyle(.plain)
+            .background(isHighlighted ? theme.accentSoft.opacity(0.45) : .clear)
 
-            // Compact inset sheet strictly for that single day's bar & items
-            VStack(alignment: .leading, spacing: 12) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Capsule()
-                        .fill(theme.lockRingTrack)
-                        .overlay(alignment: .leading) {
-                            Capsule()
-                                .fill(isAllClean ? theme.accent : (ratio > 0 ? theme.accent.opacity(0.8) : theme.warning))
-                                .scaleEffect(x: ratio > 0 ? max(0.03, ratio) : 0, y: 1, anchor: .leading)
+            if isExpanded && hasDetails {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(rows) { row in
+                        HStack(spacing: 8) {
+                            Image(systemName: row.icon)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(
+                                    row.isPositive ? theme.accentText :
+                                    row.isWarning ? theme.warning : theme.lockMutedText
+                                )
+                                .frame(width: 14)
+
+                            Text(row.title)
+                                .font(.footnote.weight(.medium))
+                                .foregroundStyle(theme.lockInk)
+                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+
+                            Spacer(minLength: 6)
+
+                            Text(row.statusLabel)
+                                .font(.caption2.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(
+                                    row.isPositive ? theme.accentText :
+                                    row.isWarning ? theme.warning : theme.lockSecondaryText
+                                )
                         }
-                        .clipShape(Capsule())
-                        .frame(height: 5)
-                        .accessibilityHidden(true)
+                    }
 
                     if escapes > 0 || record.dayEscapedAt != nil {
-                        HStack(spacing: 12) {
-                            if escapes > 0 {
-                                Label("リタイア \(escapes)回", systemImage: "minus.circle")
-                                    .foregroundStyle(theme.warning)
-                            }
-                            if record.dayEscapedAt != nil {
-                                Text("一括リタイアあり")
-                                    .foregroundStyle(theme.warning)
-                            }
-                        }
-                        .font(.caption.weight(.medium).monospacedDigit())
+                        Text(record.dayEscapedAt != nil ? "一括リタイアあり" : "リタイア \(escapes)回")
+                            .font(.caption2.weight(.medium).monospacedDigit())
+                            .foregroundStyle(theme.warning)
+                            .padding(.top, 2)
                     }
                 }
-
-                if !rows.isEmpty {
-                    VStack(alignment: .leading, spacing: 9) {
-                        ForEach(visibleRows) { row in
-                            HStack(spacing: 8) {
-                                Image(systemName: row.icon)
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(
-                                        row.isPositive ? theme.accentText :
-                                        row.isWarning ? theme.warning : theme.lockMutedText
-                                    )
-                                    .frame(width: 14)
-
-                                Text(row.title)
-                                    .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(theme.lockInk)
-                                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
-
-                                Spacer(minLength: 6)
-
-                                Text(row.statusLabel)
-                                    .font(.caption2.weight(.semibold).monospacedDigit())
-                                    .foregroundStyle(
-                                        row.isPositive ? theme.accentText :
-                                        row.isWarning ? theme.warning : theme.lockSecondaryText
-                                    )
-                            }
-                        }
-
-                        if rows.count > 3 {
-                            Button {
-                                Haptics.selection()
-                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                                    isExpanded.toggle()
-                                }
-                            } label: {
-                                HStack(spacing: 4) {
-                                    Text(isExpanded ? "折りたたむ" : "ほか \(rows.count - 3)件を見る")
-                                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                                        .font(.caption2.weight(.semibold))
-                                }
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(theme.accentText)
-                                .frame(minHeight: theme.minTouchTarget)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                } else {
-                    Text("達成 \(achievedCount) / \(record.totalScheduledCount)件")
-                        .font(.footnote.monospacedDigit())
-                        .foregroundStyle(theme.lockSecondaryText)
-                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 14)
+                .padding(.top, 2)
+                .background(isHighlighted ? theme.accentSoft.opacity(0.45) : .clear)
+                .transition(.opacity)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                sheetShape.fill(
-                    isHighlighted
-                        ? theme.surfaceFill(reduceTransparency: reduceTransparency)
-                        : theme.surfaceFill(reduceTransparency: reduceTransparency)
-                )
-            )
-            .overlay(
-                sheetShape.fill(isHighlighted ? theme.accentSoft.opacity(0.32) : .clear)
-                    .allowsHitTesting(false)
-            )
-            .overlay(
-                sheetShape.strokeBorder(
-                    isHighlighted ? theme.accent : theme.lockSurfaceBorder,
-                    lineWidth: isHighlighted ? 1.5 : 1
-                )
-            )
         }
         .onChange(of: isHighlighted) { _, highlighted in
-            if highlighted && breakdownRows.count > 3 {
-                isExpanded = true
+            if highlighted {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                    isExpanded = true
+                }
             }
         }
     }
 
     @ViewBuilder
-    private var dayHeader: some View {
+    private func dayHeader(hasDetails: Bool) -> some View {
         let titleGroup = HStack(alignment: .center, spacing: 6) {
+            Text(formattedDate)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(isHighlighted ? theme.accentText : theme.lockInk)
+
             if let relativeBadge {
                 Text(relativeBadge)
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(isTodayRecord ? theme.accentForeground : theme.lockSecondaryText)
-                    .padding(.horizontal, 7)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(isTodayRecord ? theme.accentText : theme.lockSecondaryText)
+                    .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(
-                        isTodayRecord ? theme.accent : theme.lockRingTrack,
+                        isTodayRecord ? theme.accentSoft : theme.lockRingTrack,
                         in: Capsule()
                     )
             }
-            Text(formattedDate)
-                .font(.subheadline.weight(.bold).monospacedDigit())
-                .foregroundStyle(isHighlighted ? theme.accentText : theme.lockInk)
         }
 
-        let statusBadge = Group {
+        let statusBadge = HStack(spacing: 6) {
             if isAllClean {
-                Label("全クリア", systemImage: "checkmark.seal.fill")
-                    .font(.caption.weight(.bold))
+                Label("全クリア", systemImage: "checkmark.circle.fill")
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(theme.accentText)
+            } else if escapes > 0 || record.dayEscapedAt != nil {
+                Text("\(achievedCount) / \(record.totalScheduledCount) · リタイア")
+                    .font(.caption.weight(.medium).monospacedDigit())
+                    .foregroundStyle(theme.warning)
             } else {
                 Text("\(achievedCount) / \(record.totalScheduledCount) 達成")
-                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .font(.caption.weight(.medium).monospacedDigit())
                     .foregroundStyle(theme.lockSecondaryText)
+            }
+
+            if hasDetails {
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(theme.lockMutedText)
+                    .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                    .accessibilityHidden(true)
             }
         }
 

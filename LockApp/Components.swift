@@ -51,8 +51,8 @@ struct LockAtmosphereBackground: View {
             case .allClear:
                 LinearGradient(
                     colors: [
-                        theme.success.opacity(0.09),
-                        theme.success.opacity(0.025),
+                        theme.accent.opacity(0.09),
+                        theme.accent.opacity(0.025),
                         .clear
                     ],
                     startPoint: .top,

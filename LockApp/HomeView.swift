@@ -751,7 +751,7 @@ struct HomeView: View {
 
         if isAllCleanClear {
             pillTitle = "ALL CLEAR"
-            badgeTint = theme.success
+            badgeTint = theme.accentText
             headline = model.onboardingUserName.map { "\($0)さん、今日は全クリア" } ?? "今日の予定を全クリア"
             subline = "ロック解除済み。自由にアプリを使えます。"
         } else if usedDayEscape {
@@ -770,7 +770,7 @@ struct HomeView: View {
                 : "ロックを解除しました。必要なら下の「今すぐ集中ロック」から再開できます。"
         } else {
             pillTitle = "解除中"
-            badgeTint = theme.success
+            badgeTint = theme.accentText
             headline = "次は \(Fmt.time(until)) にロック"
             subline = hasUpcomingProvableItem
                 ? "\(Fmt.roughRemaining(until.timeIntervalSince(now))) · 開始前でも先にクリアOK"
@@ -790,8 +790,8 @@ struct HomeView: View {
                         .fill(
                             RadialGradient(
                                 colors: [
-                                    theme.success.opacity(0.14),
-                                    theme.success.opacity(0.03),
+                                    theme.accent.opacity(0.14),
+                                    theme.accent.opacity(0.03),
                                     .clear
                                 ],
                                 center: .center,
@@ -1494,8 +1494,8 @@ struct HomeView: View {
         case .locked, .plainActive: return theme.danger
         case .timerRunning: return theme.accentText
         case .escapeWaiting: return theme.warning
-        case let .completed(_, method): return method == .escape ? theme.warning : theme.success
-        case .plainFinished: return theme.success
+        case let .completed(_, method): return method == .escape ? theme.warning : theme.accentText
+        case .plainFinished: return theme.accentText
         case .upcoming: return secondaryInk
         }
     }
