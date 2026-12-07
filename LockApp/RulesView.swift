@@ -504,7 +504,7 @@ struct RulesView: View {
                             .accessibilityHidden(true)
 
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("今日だけの予定を追加")
+                            Text("今日だけのTo-Doを追加")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(theme.lockInk)
                             Text("単発の予定や今日の時間ロック")
@@ -535,7 +535,7 @@ struct RulesView: View {
             }
         } header: {
             sectionHeader(
-                title: "今日だけの予定",
+                title: "今日だけのTo-Do",
                 count: items.count,
                 showAddButton: !items.isEmpty,
                 addMode: .createOneOff(day: model.todayDayKey)
@@ -677,14 +677,37 @@ struct RulesView: View {
                     .padding(.trailing, 16)
                     .accessibilityHidden(true)
             } else {
-                Toggle("", isOn: Binding(
-                    get: { item.isEnabled },
-                    set: { _ in toggleEnabled(item) }
-                ))
-                .labelsHidden()
-                .tint(theme.accent)
-                .padding(.trailing, 14)
-                .accessibilityLabel("\(item.title)の有効・無効")
+                Menu {
+                    Button {
+                        Haptics.selection()
+                        editorMode = .edit(item)
+                    } label: {
+                        Label("編集", systemImage: "pencil")
+                    }
+                    Button {
+                        toggleEnabled(item)
+                    } label: {
+                        Label(
+                            item.isEnabled ? "オフにする" : "オンにする",
+                            systemImage: item.isEnabled ? "pause.circle" : "play.circle"
+                        )
+                    }
+                    Divider()
+                    Button(role: .destructive) {
+                        Haptics.selection()
+                        pendingDeleteItem = item
+                    } label: {
+                        Label("削除", systemImage: "trash")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(theme.lockSecondaryText)
+                        .frame(width: 40, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .padding(.trailing, 6)
+                .accessibilityLabel("\(item.title)の操作メニュー")
             }
         }
         .geometryGroup()
@@ -718,13 +741,19 @@ struct RulesView: View {
     private func proofMicroPill(_ proof: ProofKind, enabled: Bool) -> some View {
         HStack(spacing: 3) {
             Image(systemName: proofBadgeSymbol(proof))
-                .font(.caption2)
+                .font(.caption2.weight(.bold))
             Text(compactProofLabel(proof))
-                .font(.caption2.weight(.medium).monospacedDigit())
+                .font(.caption2.weight(.semibold).monospacedDigit())
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
-        .foregroundStyle(enabled ? theme.lockSecondaryText : theme.lockMutedText)
+        .foregroundStyle(enabled ? theme.accentText : theme.lockMutedText)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2.5)
+        .background(
+            enabled ? theme.accentSoft : theme.lockRingTrack,
+            in: Capsule()
+        )
         .accessibilityHidden(true)
     }
 

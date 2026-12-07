@@ -113,7 +113,7 @@ private struct SettingsProtectionSection: View {
             } label: {
                 HStack(spacing: 8) {
                     SettingsRowLabel(
-                        title: "ブロック対象アプリ",
+                        title: "ブロックするアプリと権限",
                         systemImage: "apps.iphone",
                         tone: model.isScreenTimeSetupIncomplete ? .warning : .solid
                     )
@@ -164,7 +164,7 @@ private struct SettingsProtectionSection: View {
             } label: {
                 HStack(spacing: 8) {
                     SettingsRowLabel(
-                        title: "ウィジェットを追加",
+                        title: "ウィジェットをホーム・ロック画面に追加",
                         systemImage: "rectangle.grid.2x2.fill",
                         tone: .solid
                     )

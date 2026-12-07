@@ -42,7 +42,7 @@ struct HistoryView: View {
                             Text("まだ記録がありません")
                                 .font(.headline)
                                 .foregroundStyle(theme.lockInk)
-                            Text("予定を証明してクリアすると、ここに1日ずつスタンプと達成率が残ります。")
+                            Text("To-Doを証明してクリアすると、ここに1日ずつスタンプと達成率が残ります。")
                                 .font(.subheadline)
                                 .foregroundStyle(theme.lockSecondaryText)
                                 .multilineTextAlignment(.center)

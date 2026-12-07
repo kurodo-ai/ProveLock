@@ -43,7 +43,7 @@ enum AppThemeID: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var subtitle: String {
         switch self {
-        case .coolLight: return "クリーンホワイト / ダーク（自動連動）"
+        case .coolLight: return "上質紙 / 夜明けネイビー（自動連動）"
         case .sagePaper: return "淡い和紙・森インク"
         case .warmLinen: return "生成り手帳・テラコッタ"
         case .charcoal: return "墨・磨かれた真鍮"
@@ -136,42 +136,42 @@ struct AppTheme: Equatable, Sendable {
 
     // MARK: - Presets
 
-    /// Free brand default: Crisp iOS Utility Light + Obsidian Dark (follows OS appearance).
+    /// Free brand default: Warm Stationery Paper (Light) + Dawn Navy (Dark).
     static let coolLight = AppTheme(
         id: .coolLight,
         preferredColorScheme: nil,
-        swatchTop: Primitive.hex(0xF2F4F7),
-        swatchBottom: Primitive.hex(0xF2F4F7),
-        swatchDarkTop: Primitive.hex(0x0B0D12),
-        swatchDarkBottom: Primitive.hex(0x11151E),
-        swatchButton: Primitive.hex(0x1D63ED),
+        swatchTop: Primitive.hex(0xEFECE2),
+        swatchBottom: Primitive.hex(0xE3DDD0),
+        swatchDarkTop: Primitive.hex(0x0C1324),
+        swatchDarkBottom: Primitive.hex(0x15213B),
+        swatchButton: Primitive.hex(0x1F3B7A),
 
-        lockBackgroundTop: Primitive.dynamic(light: 0xF2F4F7, dark: 0x0B0D12),
-        lockBackgroundBottom: Primitive.dynamic(light: 0xF2F4F7, dark: 0x11151E),
-        lockSurface: Primitive.dynamic(light: 0xFFFFFF, lightAlpha: 1.0, dark: 0x171B24, darkAlpha: 1.0),
-        lockSurfaceOpaque: Primitive.dynamic(light: 0xFFFFFF, dark: 0x171B24),
-        lockSurfaceBorder: Primitive.dynamic(light: 0x0F172A, lightAlpha: 0.08, dark: 0xE2E8F0, darkAlpha: 0.12),
-        lockInk: Primitive.dynamic(light: 0x0F172A, dark: 0xF8FAFC),
-        lockSecondaryText: Primitive.dynamic(light: 0x475569, dark: 0x94A3B8),
-        lockMutedText: Primitive.dynamic(light: 0x64748B, dark: 0x64748B),
-        lockRingTrack: Primitive.dynamic(light: 0x0F172A, lightAlpha: 0.09, dark: 0xE2E8F0, darkAlpha: 0.14),
-        lockRingFill: Primitive.dynamic(light: 0x1D63ED, dark: 0x4F8BFF),
+        lockBackgroundTop: Primitive.dynamic(light: 0xEFECE2, dark: 0x0C1324),
+        lockBackgroundBottom: Primitive.dynamic(light: 0xE3DDD0, dark: 0x15213B),
+        lockSurface: Primitive.dynamic(light: 0xFFFFFF, lightAlpha: 0.96, dark: 0x1F2E4F, darkAlpha: 0.96),
+        lockSurfaceOpaque: Primitive.dynamic(light: 0xFFFFFF, dark: 0x1F2E4F),
+        lockSurfaceBorder: Primitive.dynamic(light: 0x1B1A17, lightAlpha: 0.13, dark: 0xC7D8FF, darkAlpha: 0.16),
+        lockInk: Primitive.dynamic(light: 0x1B1A17, dark: 0xF3F6FC),
+        lockSecondaryText: Primitive.dynamic(light: 0x4E4B44, dark: 0xAEC0DE),
+        lockMutedText: Primitive.dynamic(light: 0x67635A, dark: 0x8FA2C2),
+        lockRingTrack: Primitive.dynamic(light: 0x1B1A17, lightAlpha: 0.11, dark: 0xC7D8FF, darkAlpha: 0.15),
+        lockRingFill: Primitive.dynamic(light: 0x1F3B7A, dark: 0x7AB0FF),
 
-        accent: Primitive.dynamic(light: 0x1D63ED, dark: 0x4F8BFF),
-        accentText: Primitive.dynamic(light: 0x1752C9, dark: 0x7EB0FF),
-        accentForeground: Primitive.dynamic(light: 0xFFFFFF, dark: 0x081020),
-        accentSoft: Primitive.dynamic(light: 0x1D63ED, lightAlpha: 0.10, dark: 0x4F8BFF, darkAlpha: 0.16),
-        success: Primitive.dynamic(light: 0x15803D, dark: 0x34D399),
-        successSoft: Primitive.dynamic(light: 0x15803D, lightAlpha: 0.11, dark: 0x34D399, darkAlpha: 0.16),
-        warning: Primitive.dynamic(light: 0xC25E0A, dark: 0xF5B951),
+        accent: Primitive.dynamic(light: 0x1F3B7A, dark: 0x7AB0FF),
+        accentText: Primitive.dynamic(light: 0x1B346D, dark: 0xC8E0FF),
+        accentForeground: Primitive.dynamic(light: 0xFFFFFF, dark: 0x0B1324),
+        accentSoft: Primitive.dynamic(light: 0x1F3B7A, lightAlpha: 0.11, dark: 0x7AB0FF, darkAlpha: 0.16),
+        success: Primitive.dynamic(light: 0x1F3B7A, dark: 0x7AB0FF),
+        successSoft: Primitive.dynamic(light: 0x1F3B7A, lightAlpha: 0.11, dark: 0x7AB0FF, darkAlpha: 0.16),
+        warning: Primitive.dynamic(light: 0xA64B12, dark: 0xF5B951),
         warningForeground: Primitive.dynamic(light: 0xFFFFFF, dark: 0x1C1408),
-        warningSoft: Primitive.dynamic(light: 0xFEF3E7, lightAlpha: 1.0, dark: 0xF5B951, darkAlpha: 0.16),
-        escapeReadyAccent: Primitive.dynamic(light: 0xB45309, dark: 0xF7B06B),
-        escapeReadySoft: Primitive.dynamic(light: 0xFEF3E7, lightAlpha: 1.0, dark: 0xEA8538, darkAlpha: 0.22),
-        escapeStampFill: Primitive.dynamic(light: 0xE2E8F0, dark: 0x2A3244),
-        escapeStampText: Primitive.dynamic(light: 0x334155, dark: 0xE2E8F0),
-        emptyStampBorder: Primitive.dynamic(light: 0xCBD5E1, dark: 0x94A3B8, darkAlpha: 0.24),
-        danger: Primitive.dynamic(light: 0xDC2626, dark: 0xF87171),
+        warningSoft: Primitive.dynamic(light: 0xFDF2E4, lightAlpha: 0.94, dark: 0xF5B951, darkAlpha: 0.18),
+        escapeReadyAccent: Primitive.dynamic(light: 0x9A4010, dark: 0xF7B06B),
+        escapeReadySoft: Primitive.dynamic(light: 0xFDF2E4, lightAlpha: 0.96, dark: 0xEA8538, darkAlpha: 0.24),
+        escapeStampFill: Primitive.dynamic(light: 0xD8D2C5, dark: 0x314066),
+        escapeStampText: Primitive.dynamic(light: 0x3B3831, dark: 0xE4ECF9),
+        emptyStampBorder: Primitive.dynamic(light: 0xCFC8BA, dark: 0xC7D8FF, darkAlpha: 0.20),
+        danger: Primitive.dynamic(light: 0xB42323, dark: 0xF47B7B),
         dangerForeground: Primitive.dynamic(light: 0xFFFFFF, dark: 0x1A0B0B),
 
         mascotGold: Primitive.hex(0xE8B64C),
@@ -179,15 +179,15 @@ struct AppTheme: Equatable, Sendable {
         mascotShackle: Primitive.dynamic(light: 0x868B94, dark: 0x9BA9C0),
         mascotMouth: Primitive.hex(0x4D2615),
 
-        primaryButtonBackground: Primitive.dynamic(light: 0x1D63ED, dark: 0x4F8BFF),
-        primaryButtonForeground: Primitive.dynamic(light: 0xFFFFFF, dark: 0x081020),
-        primaryButtonRadius: 14,
-        primaryButtonMinHeight: 50,
-        secondaryButtonMinHeight: 46,
-        cardRadius: 18,
-        cardPadding: 16,
+        primaryButtonBackground: Primitive.dynamic(light: 0x1F3B7A, dark: 0x7AB0FF),
+        primaryButtonForeground: Primitive.dynamic(light: 0xFFFFFF, dark: 0x0B1324),
+        primaryButtonRadius: 28,
+        primaryButtonMinHeight: 56,
+        secondaryButtonMinHeight: 50,
+        cardRadius: 24,
+        cardPadding: 20,
         cardBorderWidth: 1,
-        stampRadius: 10,
+        stampRadius: 13,
         minTouchTarget: 44
     )
 
