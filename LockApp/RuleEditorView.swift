@@ -32,7 +32,6 @@ struct RuleEditorView: View {
     @State private var showPhotoHintField: Bool
     @State private var isRecurring: Bool
     @State private var weekdays: Set<Weekday>
-    @State private var showCustomWeekdays: Bool
     @State private var oneOffDay: DayKey
     @State private var startDate: Date
     @State private var proofSelection: ProofSelection
@@ -80,6 +79,9 @@ struct RuleEditorView: View {
         }
     }
 
+    private static let mondayFirstWeekdays: [Weekday] = [
+        .monday, .tuesday, .wednesday, .thursday, .friday, .saturday, .sunday
+    ]
     private static let allWeekdays: Set<Weekday> = Set(Weekday.allCases)
     private static let weekdayOnly: Set<Weekday> = [.monday, .tuesday, .wednesday, .thursday, .friday]
     private static let weekendOnly: Set<Weekday> = [.saturday, .sunday]
@@ -104,7 +106,6 @@ struct RuleEditorView: View {
             _showPhotoHintField = State(initialValue: false)
             _isRecurring = State(initialValue: true)
             _weekdays = State(initialValue: Self.allWeekdays)
-            _showCustomWeekdays = State(initialValue: false)
             _oneOffDay = State(initialValue: today)
             _startDate = State(initialValue: makeDate(hour: 8, minute: 0))
             _proofSelection = State(initialValue: .photo)
@@ -119,7 +120,6 @@ struct RuleEditorView: View {
             _showPhotoHintField = State(initialValue: false)
             _isRecurring = State(initialValue: false)
             _weekdays = State(initialValue: Self.allWeekdays)
-            _showCustomWeekdays = State(initialValue: false)
             _oneOffDay = State(initialValue: day)
             _startDate = State(initialValue: makeDate(hour: nextHour, minute: 0))
             _proofSelection = State(initialValue: .photo)
@@ -146,7 +146,6 @@ struct RuleEditorView: View {
             _showPhotoHintField = State(initialValue: false)
             _isRecurring = State(initialValue: true)
             _weekdays = State(initialValue: Self.allWeekdays)
-            _showCustomWeekdays = State(initialValue: false)
             _oneOffDay = State(initialValue: today)
             _startDate = State(initialValue: defaultStart)
             _proofSelection = State(initialValue: .plain)
@@ -161,15 +160,12 @@ struct RuleEditorView: View {
             _showPhotoHintField = State(initialValue: !existingHint.isEmpty)
             switch item.schedule {
             case let .recurring(days):
-                let isPreset = days == Self.allWeekdays || days == Self.weekdayOnly || days == Self.weekendOnly
                 _isRecurring = State(initialValue: true)
                 _weekdays = State(initialValue: days)
-                _showCustomWeekdays = State(initialValue: !isPreset)
                 _oneOffDay = State(initialValue: today)
             case let .oneOff(day):
                 _isRecurring = State(initialValue: false)
                 _weekdays = State(initialValue: Self.allWeekdays)
-                _showCustomWeekdays = State(initialValue: false)
                 _oneOffDay = State(initialValue: day)
             }
             _startDate = State(initialValue: makeDate(hour: item.startTime.hour, minute: item.startTime.minute))
@@ -736,72 +732,78 @@ struct RuleEditorView: View {
 
             SurfaceCard {
                 VStack(alignment: .leading, spacing: 14) {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            selectablePill("毎日", isSelected: isRecurring && !showCustomWeekdays && weekdays == Self.allWeekdays) {
-                                withAnimation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.88)) {
-                                    isRecurring = true
-                                    weekdays = Self.allWeekdays
-                                    showCustomWeekdays = false
-                                }
-                            }
-                            selectablePill("平日", isSelected: isRecurring && !showCustomWeekdays && weekdays == Self.weekdayOnly) {
-                                withAnimation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.88)) {
-                                    isRecurring = true
-                                    weekdays = Self.weekdayOnly
-                                    showCustomWeekdays = false
-                                }
-                            }
-                            selectablePill("週末", isSelected: isRecurring && !showCustomWeekdays && weekdays == Self.weekendOnly) {
-                                withAnimation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.88)) {
-                                    isRecurring = true
-                                    weekdays = Self.weekendOnly
-                                    showCustomWeekdays = false
-                                }
-                            }
-                            selectablePill("今日だけ", isSelected: !isRecurring) {
-                                withAnimation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.88)) {
-                                    isRecurring = false
-                                    showCustomWeekdays = false
-                                }
-                            }
-                            selectablePill("曜日を選ぶ", isSelected: isRecurring && showCustomWeekdays) {
-                                withAnimation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.88)) {
-                                    isRecurring = true
-                                    showCustomWeekdays.toggle()
-                                }
-                            }
-                        }
-                    }
+                    let columnCount = dynamicTypeSize.isAccessibilitySize ? 4 : 7
+                    let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: columnCount)
 
-                    if isRecurring && showCustomWeekdays {
-                        let columnCount = dynamicTypeSize.isAccessibilitySize ? 4 : 7
-                        let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: columnCount)
-
-                        LazyVGrid(columns: columns, spacing: 6) {
-                            ForEach(Fmt.weekdayOrder, id: \.self) { day in
-                                let selected = weekdays.contains(day)
-                                Button {
-                                    Haptics.selection()
-                                    validationError = nil
-                                    if selected {
+                    LazyVGrid(columns: columns, spacing: 6) {
+                        ForEach(Self.mondayFirstWeekdays, id: \.self) { day in
+                            let selected = isRecurring && weekdays.contains(day)
+                            Button {
+                                Haptics.selection()
+                                validationError = nil
+                                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) {
+                                    if !isRecurring {
+                                        isRecurring = true
+                                        weekdays = [day]
+                                    } else if selected {
                                         weekdays.remove(day)
                                     } else {
                                         weekdays.insert(day)
                                     }
-                                } label: {
-                                    Text(Fmt.symbol(day))
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(selected ? theme.primaryButtonForeground : theme.lockSecondaryText)
-                                        .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget)
-                                        .background(
-                                            selected ? theme.primaryButtonBackground : theme.lockBackgroundTop.opacity(0.65),
-                                            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                        )
                                 }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("\(Fmt.symbol(day))曜日")
-                                .accessibilityAddTraits(selected ? .isSelected : [])
+                            } label: {
+                                Text(Fmt.symbol(day))
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(selected ? theme.primaryButtonForeground : theme.lockSecondaryText)
+                                    .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget)
+                                    .background(
+                                        selected ? theme.primaryButtonBackground : theme.lockBackgroundTop.opacity(0.72),
+                                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    )
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                            .strokeBorder(
+                                                selected ? .clear : theme.lockSurfaceBorder,
+                                                lineWidth: theme.cardBorderWidth
+                                            )
+                                    )
+                            }
+                            .buttonStyle(AppTactileButtonStyle(scale: 0.95))
+                            .accessibilityLabel("\(Fmt.symbol(day))曜日")
+                            .accessibilityAddTraits(selected ? .isSelected : [])
+                        }
+                    }
+
+                    let presetColumns = Array(
+                        repeating: GridItem(.flexible(), spacing: 6),
+                        count: dynamicTypeSize.isAccessibilitySize ? 2 : 4
+                    )
+                    LazyVGrid(columns: presetColumns, spacing: 6) {
+                        scheduleShortcutButton("毎日", isSelected: isRecurring && weekdays == Self.allWeekdays) {
+                            validationError = nil
+                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
+                                isRecurring = true
+                                weekdays = Self.allWeekdays
+                            }
+                        }
+                        scheduleShortcutButton("平日", isSelected: isRecurring && weekdays == Self.weekdayOnly) {
+                            validationError = nil
+                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
+                                isRecurring = true
+                                weekdays = Self.weekdayOnly
+                            }
+                        }
+                        scheduleShortcutButton("週末", isSelected: isRecurring && weekdays == Self.weekendOnly) {
+                            validationError = nil
+                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
+                                isRecurring = true
+                                weekdays = Self.weekendOnly
+                            }
+                        }
+                        scheduleShortcutButton("今日だけ", isSelected: !isRecurring) {
+                            validationError = nil
+                            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
+                                isRecurring = false
                             }
                         }
                     }
@@ -979,7 +981,7 @@ struct RuleEditorView: View {
         } else if weekdays == Self.weekendOnly {
             dayLabel = "週末"
         } else {
-            let ordered = Fmt.weekdayOrder.filter { weekdays.contains($0) }.map(Fmt.symbol).joined(separator: "・")
+            let ordered = Self.mondayFirstWeekdays.filter { weekdays.contains($0) }.map(Fmt.symbol).joined(separator: "・")
             dayLabel = "毎週(\(ordered))"
         }
 
@@ -1025,6 +1027,39 @@ struct RuleEditorView: View {
             .font(.caption.weight(.bold))
             .foregroundStyle(theme.lockSecondaryText)
             .padding(.horizontal, 4)
+    }
+
+    private func scheduleShortcutButton(
+        _ label: String,
+        isSelected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        return Button {
+            Haptics.selection()
+            action()
+        } label: {
+            Text(label)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(isSelected ? theme.accentText : theme.lockSecondaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity, minHeight: 36)
+                .background(
+                    isSelected ? theme.accentSoft : theme.lockBackgroundTop.opacity(0.55),
+                    in: shape
+                )
+                .overlay(
+                    shape.strokeBorder(
+                        isSelected ? theme.accent : theme.lockSurfaceBorder,
+                        lineWidth: isSelected ? 1.5 : theme.cardBorderWidth
+                    )
+                )
+                .frame(minHeight: theme.minTouchTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(AppTactileButtonStyle(scale: 0.96))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func selectablePill(
