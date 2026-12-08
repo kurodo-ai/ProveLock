@@ -12,9 +12,9 @@ struct ProveLockActivityAttributes: ActivityAttributes {
 
         var badgeTitle: String {
             switch self {
-            case .timer: return "タイマー証明"
+            case .timer: return "タイマー"
             case .plainBlock: return "時間ロック"
-            case .escapeWaiting: return "3分待機中"
+            case .escapeWaiting: return "3分待ち"
             }
         }
 

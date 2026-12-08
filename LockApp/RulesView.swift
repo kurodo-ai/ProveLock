@@ -120,7 +120,7 @@ struct RulesView: View {
                 .padding(.bottom, 32)
             }
             .background(LockAtmosphereBackground())
-            .navigationTitle("予定・習慣")
+            .navigationTitle("予定")
             .navigationBarTitleDisplayMode(dynamicTypeSize.isAccessibilitySize ? .inline : .large)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -383,7 +383,7 @@ struct RulesView: View {
             .padding(14)
         } footer: {
             if model.isConfigEditBlocked {
-                Label("ロック中は既存の予定の編集・削除とロック方式の変更ができません（新規追加は可能です）。", systemImage: "lock.shield.fill")
+                Label("ロック中は予定の編集・削除と方式の変更ができません（追加はできます）。", systemImage: "lock.shield.fill")
                     .font(.caption)
                     .foregroundStyle(theme.warning)
             } else if model.isLockActive && model.developerEditWhileLocked {
@@ -448,10 +448,10 @@ struct RulesView: View {
                     PadlockMascotView(expression: .welcome, size: 54, animate: false)
 
                     VStack(spacing: 4) {
-                        Text("まだ習慣が登録されていません")
+                        Text("まだ予定がありません")
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(theme.lockInk)
-                        Text("毎日の勉強・筋トレ・読書などを登録すると、決まった時刻に自動でロックが動きます。")
+                        Text("毎日の予定を登録すると、決まった時刻に自動でロックされます。")
                             .font(.caption)
                             .foregroundStyle(theme.lockSecondaryText)
                             .multilineTextAlignment(.center)
@@ -462,7 +462,7 @@ struct RulesView: View {
                         Haptics.selection()
                         editorMode = .createRecurring
                     } label: {
-                        WideLabel(title: "最初の習慣を追加", systemImage: "plus")
+                        WideLabel(title: "最初の予定を追加", systemImage: "plus")
                     }
                     .buttonStyle(AppPrimaryButtonStyle())
                 }
@@ -477,7 +477,7 @@ struct RulesView: View {
             }
         } header: {
             sectionHeader(
-                title: "習慣（くり返し）",
+                title: "くり返す予定",
                 count: items.count,
                 showAddButton: !items.isEmpty,
                 addMode: .createRecurring
@@ -504,10 +504,10 @@ struct RulesView: View {
                             .accessibilityHidden(true)
 
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("今日だけのTo-Doを追加")
+                            Text("今日だけの予定を追加")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(theme.lockInk)
-                            Text("単発の予定や今日の時間ロック")
+                            Text("今日1回だけの予定や時間ロック")
                                 .font(.caption)
                                 .foregroundStyle(theme.lockSecondaryText)
                         }
@@ -627,7 +627,7 @@ struct RulesView: View {
                                 .contentTransition(.numericText())
                             proofMicroPill(item.proof, enabled: item.isEnabled)
                             if usesDailyStart {
-                                Text("共通")
+                                Text("共通開始")
                                     .font(.caption2.weight(.semibold))
                                     .foregroundStyle(theme.lockSecondaryText)
                             }

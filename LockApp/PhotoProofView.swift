@@ -67,7 +67,7 @@ struct PhotoProofView: View {
                 }
             }
             .background(LockAtmosphereBackground())
-            .navigationTitle("写真で証明")
+            .navigationTitle("写真で解除")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -101,7 +101,7 @@ struct PhotoProofView: View {
             }
         }) {
             let targetId = model.config.mode == .allDaily ? nil : todo.id
-            let targetTitle = model.config.mode == .allDaily ? "今日のすべてのTo-Do" : todo.title
+            let targetTitle = model.config.mode == .allDaily ? "今日の予定" : todo.title
             EscapeView(todoId: targetId, targetTitle: targetTitle)
         }
         .unlockCelebrationOverlay($celebration)
@@ -126,11 +126,11 @@ struct PhotoProofView: View {
                             .font(.title2.weight(.semibold))
                             .foregroundStyle(theme.accentText)
                             .accessibilityHidden(true)
-                        Text("写真判定のルール")
+                        Text("写真を撮る前に")
                             .font(.title2.weight(.bold))
                             .foregroundStyle(theme.lockInk)
                     }
-                    Text("初回のみ確認しています。撮影された写真は保存されません。")
+                    Text("最初に一度だけ確認しています。写真は保存されません。")
                         .font(.footnote)
                         .foregroundStyle(theme.lockSecondaryText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -139,14 +139,14 @@ struct PhotoProofView: View {
                 SurfaceCard {
                     VStack(alignment: .leading, spacing: 12) {
                         VStack(alignment: .leading, spacing: 12) {
-                            consentBullet("その場のカメラ撮影のみ（写真フォルダ不可）", icon: "camera")
-                            consentBullet("AI判定のため外部サービス（\(Config.activeAIProviderDisplayName)）へ一時送信", icon: "sparkles")
-                            consentBullet("端末に保存せず、判定後すぐ破棄", icon: "trash")
+                            consentBullet("その場でカメラ撮影（写真フォルダからは選べません）", icon: "camera")
+                            consentBullet("確認のため外部AI（\(Config.activeAIProviderDisplayName)）へ一時送信", icon: "sparkles")
+                            consentBullet("iPhoneには保存せず、確認後すぐ削除", icon: "trash")
                         }
 
                         Divider().overlay(theme.lockSurfaceBorder)
 
-                        Text("顔や個人情報が映らないように撮影してください。")
+                        Text("顔や個人情報が写らないように撮ってください。")
                             .font(.caption)
                             .foregroundStyle(theme.lockSecondaryText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -159,7 +159,7 @@ struct PhotoProofView: View {
                             .foregroundStyle(theme.warning)
                             .padding(.top, 1)
                             .accessibilityHidden(true)
-                        Text("現在AI判定用のAPIキーが未設定のため、写真証明を実行できません。タイマー証明または3分待ちをご利用ください。")
+                        Text("現在、写真判定は一時停止中です。タイマーまたは途中解除（3分待ち）を使ってください。")
                             .font(.footnote)
                             .foregroundStyle(theme.lockInk)
                             .fixedSize(horizontal: false, vertical: true)
@@ -180,7 +180,7 @@ struct PhotoProofView: View {
                     Haptics.selection()
                     model.hasPhotoConsent = true
                 } label: {
-                    WideLabel(title: model.isAPIKeyConfigured ? "同意して進む" : "写真AI判定は一時停止中")
+                    WideLabel(title: model.isAPIKeyConfigured ? "同意して進む" : "写真判定は一時停止中")
                 }
                 .buttonStyle(AppPrimaryButtonStyle())
                 .disabled(!model.isAPIKeyConfigured)
@@ -209,13 +209,13 @@ struct PhotoProofView: View {
         let scheduleText = Fmt.schedule(todo.schedule, today: model.todayDayKey)
         let outcome = model.dayOutcome
         if isCompleted {
-            return "\(scheduleText) · 証明済み"
+            return "\(scheduleText) · クリア済み"
         }
         if model.config.mode == .perTodo {
-            return "\(scheduleText) · AIがOKを出すとこのロックを解除"
+            return "\(scheduleText) · AIが確認すると解除されます"
         }
         if outcome.unresolvedCount <= 1 {
-            return "\(scheduleText) · これを通すと全解除"
+            return "\(scheduleText) · これをクリアすると全部解除"
         }
         return "\(scheduleText) · あと\(outcome.unresolvedCount)件で全解除（\(outcome.achievedCount)/\(outcome.totalCount)）"
     }
@@ -285,29 +285,29 @@ struct PhotoProofView: View {
 
                         VStack(alignment: .leading, spacing: 4) {
                             if let hint = todo.trimmedPhotoHint {
-                                Text("写すもの：\(hint)")
+                                Text("撮るもの：\(hint)")
                                     .font(.subheadline.weight(.bold))
                                     .foregroundStyle(theme.lockInk)
                                     .fixedSize(horizontal: false, vertical: true)
-                                Text("この対象が画面内にハッキリ収まるように撮影してください。")
+                                Text("はっきり写るように撮ってください。")
                                     .font(.caption)
                                     .foregroundStyle(theme.lockSecondaryText)
                                     .fixedSize(horizontal: false, vertical: true)
                             } else if PhotoTitleClarity.needsPhotoHint(title: todo.title, photoHint: nil) {
-                                Text("抽象的なタイトルのためAIが迷いやすい状態です")
+                                Text("この名前だけだとAIが判定しにくい場合があります")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(theme.lockInk)
                                     .fixedSize(horizontal: false, vertical: true)
                                 Text(
                                     model.isConfigEditBlocked
-                                        ? "取り組んだモノをわかりやすく撮ってください（解除後に予定の編集で「写真に写すもの」を設定すると次回から確実です）。"
-                                        : "取り組んだモノをわかりやすく撮るか、予定の編集で「写真に写すもの」を設定すると確実です。"
+                                        ? "取り組んだものが分かるように撮ってください（解除後、予定の編集で「撮るもの」を設定すると通りやすくなります）。"
+                                        : "取り組んだものが分かるように撮るか、予定の編集で「撮るもの」を設定してください。"
                                 )
                                     .font(.caption)
                                     .foregroundStyle(theme.lockSecondaryText)
                                     .fixedSize(horizontal: false, vertical: true)
                             } else {
-                                Text("「\(todo.title)」に取り組んでいる場所やモノを撮影")
+                                Text("「\(todo.title)」に取り組んだことが分かる写真を撮ってください")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(theme.lockInk)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -328,7 +328,7 @@ struct PhotoProofView: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(theme.lockMutedText)
                             .accessibilityHidden(true)
-                        Text("写真は端末に保存せず、AI確認後すぐ破棄されます")
+                        Text("写真は保存されず、確認後すぐ削除されます")
                             .font(.caption)
                             .foregroundStyle(theme.lockSecondaryText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -341,7 +341,7 @@ struct PhotoProofView: View {
                         }
                     } label: {
                         HStack(spacing: 6) {
-                            Text("撮影のコツとプライバシー詳細")
+                            Text("撮影のコツとプライバシー")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(theme.accentText)
                             Spacer(minLength: 6)
@@ -355,7 +355,7 @@ struct PhotoProofView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("撮影のコツとプライバシー詳細")
+                    .accessibilityLabel("撮影のコツとプライバシー")
                     .accessibilityValue(showShootingTips ? "展開中" : "折りたたみ中")
 
                     if showShootingTips {
@@ -392,19 +392,19 @@ struct PhotoProofView: View {
                 icon: "checkmark.circle.fill",
                 tint: theme.success,
                 title: "明るく・全体がわかる角度で",
-                detail: "ピントが合っていると数秒で正確に判定されます"
+                detail: "ピントを合わせると数秒で確認できます"
             )
             briefingRow(
                 icon: "xmark.circle.fill",
                 tint: theme.danger,
-                title: "真っ暗・ブレ・無関係な写真はNG",
-                detail: "その場のカメラ撮影のみ対応（写真フォルダ不可）"
+                title: "暗い・ブレた・関係ない写真は通りません",
+                detail: "その場でのカメラ撮影のみ（写真フォルダ不可）"
             )
             briefingRow(
                 icon: "lock.shield.fill",
                 tint: theme.accentText,
-                title: "端末に保存せず判定後すぐ破棄",
-                detail: "\(Config.activeAIProviderDisplayName) で一時確認します（顔・個人情報は避ける）"
+                title: "保存せず確認後すぐ削除",
+                detail: "\(Config.activeAIProviderDisplayName) で一時的に確認します（顔・個人情報は避けてください）"
             )
         }
     }
@@ -437,7 +437,7 @@ struct PhotoProofView: View {
                 .foregroundStyle(theme.warning)
                 .padding(.top, 1)
                 .accessibilityHidden(true)
-            Text("AI判定用のAPIキーが未設定のため判定を実行できません。")
+            Text("現在、写真判定を利用できません。")
                 .font(.footnote)
                 .foregroundStyle(theme.lockInk)
                 .fixedSize(horizontal: false, vertical: true)
@@ -464,7 +464,7 @@ struct PhotoProofView: View {
                         .foregroundStyle(theme.lockInk)
                         .fixedSize(horizontal: false, vertical: true)
                     if let hint = todo.trimmedPhotoHint {
-                        Label("写すもの：\(hint)", systemImage: "camera.viewfinder")
+                        Label("撮るもの：\(hint)", systemImage: "camera.viewfinder")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(theme.accentText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -484,7 +484,7 @@ struct PhotoProofView: View {
                             .resizable()
                             .scaledToFill()
                             .opacity(scenePhase == .active ? 1 : 0)
-                            .accessibilityLabel("撮影した証拠写真")
+                            .accessibilityLabel("撮影した写真")
                     }
                     .overlay {
                         if isSubmitting {
@@ -498,10 +498,10 @@ struct PhotoProofView: View {
                                         interactive: false
                                     )
                                     VStack(spacing: 4) {
-                                        Text("AIが証拠を確認中…")
+                                        Text("写真を確認中…")
                                             .font(.subheadline.weight(.bold))
                                             .foregroundStyle(.white)
-                                        Text("このまま少し待ってください")
+                                        Text("数秒で終わります")
                                             .font(.caption)
                                             .foregroundStyle(.white.opacity(0.78))
                                     }
@@ -537,7 +537,7 @@ struct PhotoProofView: View {
                                 HStack(spacing: 6) {
                                     Image(systemName: verdict.matches ? "checkmark.seal.fill" : "xmark.circle.fill")
                                         .accessibilityHidden(true)
-                                    Text(verdict.matches ? "証明クリア" : "別の写真でやり直してください")
+                                    Text(verdict.matches ? "クリア" : "別の写真で撮り直してください")
                                 }
                                 .font(.headline)
                                 .foregroundStyle(verdict.matches ? theme.accentText : theme.danger)
@@ -629,11 +629,11 @@ struct PhotoProofView: View {
                         HStack(spacing: 8) {
                             ProgressView()
                                 .tint(theme.lockInk)
-                            Text("判定中…")
+                            Text("確認中…")
                         }
                         .frame(maxWidth: .infinity)
                     } else {
-                        WideLabel(title: "同じ写真でもう一度判定する", systemImage: "arrow.clockwise")
+                        WideLabel(title: "同じ写真でもう一度確認する", systemImage: "arrow.clockwise")
                     }
                 }
                 .buttonStyle(AppSecondaryButtonStyle())
@@ -647,11 +647,11 @@ struct PhotoProofView: View {
                         HStack(spacing: 8) {
                             ProgressView()
                                 .tint(theme.primaryButtonForeground)
-                            Text("判定中…")
+                            Text("確認中…")
                         }
                         .frame(maxWidth: .infinity)
                     } else {
-                        WideLabel(title: "この写真で判定する", systemImage: "paperplane.fill")
+                        WideLabel(title: "この写真で確認する", systemImage: "paperplane.fill")
                     }
                 }
                 .buttonStyle(AppPrimaryButtonStyle())
@@ -694,7 +694,7 @@ struct PhotoProofView: View {
                     showingCamera = true
                 } label: {
                     WideLabel(
-                        title: model.isAPIKeyConfigured ? "カメラを起動して撮影する" : "写真AI判定は一時停止中",
+                        title: model.isAPIKeyConfigured ? "カメラで撮る" : "写真判定は一時停止中",
                         systemImage: "camera.fill"
                     )
                 }
@@ -708,7 +708,7 @@ struct PhotoProofView: View {
             }
 
             if model.remainingPhotoJudgeCount <= 5 && !isCompleted {
-                Text("今日のAI写真判定：残り \(model.remainingPhotoJudgeCount)回")
+                Text("今日の写真確認：残り \(model.remainingPhotoJudgeCount)回")
                     .font(.caption.weight(.medium).monospacedDigit())
                     .foregroundStyle(model.remainingPhotoJudgeCount == 0 ? theme.warning : theme.lockMutedText)
                     .frame(maxWidth: .infinity)
@@ -719,7 +719,7 @@ struct PhotoProofView: View {
                     Haptics.selection()
                     showingEscape = true
                 } label: {
-                    Text("AI判定がうまくいかない場合（リタイア・3分待ち）")
+                    Text("うまく確認されないときは（3分待ちで解除）")
                         .font(.footnote.weight(.medium))
                         .foregroundStyle(theme.lockMutedText)
                         .multilineTextAlignment(.center)
@@ -744,18 +744,18 @@ struct PhotoProofView: View {
             break
         case let .cooldown(remainingSeconds):
             Haptics.warning()
-            errorMessage = "連続判定を防ぐため、あと\(remainingSeconds)秒待ってからもう一度送ってください。"
+            errorMessage = "あと\(remainingSeconds)秒待ってからもう一度送ってください。"
             return
         case let .dailyLimitReached(limit):
             Haptics.warning()
-            errorMessage = "今日のAI写真判定の上限（\(limit)回）に達しました。リタイア（3分待ち）で解除するか、明日またお試しください。"
+            errorMessage = "今日の写真確認の上限（\(limit)回）に達しました。途中解除（3分待ち）を使うか、明日もう一度お試しください。"
             return
         }
 
         let day = capturedDay ?? model.todayDayKey
         isSubmitting = true
         errorMessage = nil
-        AccessibilityNotification.Announcement("AIが証拠写真を判定しています").post()
+        AccessibilityNotification.Announcement("写真を確認しています").post()
         Task {
             await submitCapturedPhoto(image: image, day: day)
         }
@@ -852,31 +852,31 @@ struct PhotoProofView: View {
                 let announcement: String
                 switch model.snapshot.overallState {
                 case .unlocked, .notYetLocked, .notScheduled:
-                    announcement = "証明クリア。ロックを解除しました"
+                    announcement = "クリア。ロックを解除しました"
                 default:
                     if remainingProofs > 0 {
-                        announcement = "証明クリア。残り\(remainingProofs)件の証明が残っています"
+                        announcement = "クリア。残り\(remainingProofs)件の予定が残っています"
                     } else if hasActivePlain {
-                        announcement = "証明クリア。時間ロック終了までロック中です"
+                        announcement = "クリア。時間ロックが終わるまでロック中です"
                     } else {
-                        announcement = "証明クリア"
+                        announcement = "クリア"
                     }
                 }
                 AccessibilityNotification.Announcement(announcement).post()
                 Haptics.proofUnlocked(allClear: payload.allClear)
                 celebration = payload
             } else {
-                AccessibilityNotification.Announcement("別の写真でやり直してください。\(result.reason)").post()
+                AccessibilityNotification.Announcement("別の写真で撮り直してください。\(result.reason)").post()
                 Haptics.rejected()
             }
         } catch JudgeError.network {
-            errorMessage = "通信できませんでした。電波を確認して再度お試しください（本日の判定回数にはカウントされません）。"
+            errorMessage = "通信できませんでした。電波を確認してもう一度試してください（回数にはカウントされません）。"
         } catch JudgeError.timeout {
-            errorMessage = "判定がタイムアウトしました。少し待ってから再度お試しください。"
+            errorMessage = "応答に時間がかかっています。少し待ってからもう一度試してください。"
         } catch LockError.notAllowed {
-            errorMessage = "日付が変わったか、To-Doの内容が変更されたため送信を中止しました。"
+            errorMessage = "予定の内容が変わったため送信を中止しました。"
         } catch {
-            errorMessage = "AI判定の応答を処理できませんでした。撮り直すかリタイア（3分待ち）をご利用ください。"
+            errorMessage = "確認結果を受け取れませんでした。撮り直すか、途中解除（3分待ち）を使ってください。"
         }
     }
 }

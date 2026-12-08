@@ -6,8 +6,8 @@ import WidgetKit
 /// Control Center button (and Lock Screen / Action Button control) that opens ProveLock
 /// and immediately triggers a 30-minute quick focus lock.
 struct StartQuickFocusControlIntent: AppIntent {
-    static var title: LocalizedStringResource = "30分集中ロックを開始"
-    static var description = IntentDescription("ProveLock を開いて30分の集中ロックを開始します。")
+    static var title: LocalizedStringResource = "30分ロックを開始"
+    static var description = IntentDescription("ProveLock を開いて30分間ロックします。")
     static var openAppWhenRun: Bool = true
 
     func perform() async throws -> some IntentResult {
@@ -26,10 +26,10 @@ struct ProveLockQuickFocusControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: Self.kind) {
             ControlWidgetButton(action: StartQuickFocusControlIntent()) {
-                Label("30分集中ロック", systemImage: "lock.fill")
+                Label("30分ロック", systemImage: "lock.fill")
             }
         }
-        .displayName("30分集中ロック")
-        .description("1タップで ProveLock の30分集中ロックを開始します。")
+        .displayName("30分ロック")
+        .description("1タップで30分間ロックを開始します。")
     }
 }

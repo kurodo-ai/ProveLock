@@ -547,12 +547,12 @@ private struct ReportGapView: View {
                                 ViewThatFits(in: .horizontal) {
                                     HStack(spacing: 12) {
                                         legendDot(color: palette.accent, label: "自覚している時間", palette: palette)
-                                        legendDot(color: palette.warning, label: "無自覚のズレ（+\(OnboardingScript.formatOneDecimal(diag.gapHours))時間）", palette: palette)
+                                        legendDot(color: palette.warning, label: "気づいていない時間（+\(OnboardingScript.formatOneDecimal(diag.gapHours))時間）", palette: palette)
                                     }
 
                                     VStack(alignment: .leading, spacing: 5) {
                                         legendDot(color: palette.accent, label: "自覚している時間", palette: palette)
-                                        legendDot(color: palette.warning, label: "無自覚のズレ（+\(OnboardingScript.formatOneDecimal(diag.gapHours))時間）", palette: palette)
+                                        legendDot(color: palette.warning, label: "気づいていない時間（+\(OnboardingScript.formatOneDecimal(diag.gapHours))時間）", palette: palette)
                                     }
                                 }
                                 .padding(.top, 2)
@@ -739,7 +739,7 @@ private struct ReportHourlyView: View {
                     .accessibilityLabel("24時間のスマホ利用グラフ。ピークは\(peak)時台で約\(peakMins)分")
                 }
 
-                Text("いちばん吸われやすい \(peak)時台 を中心にロックすると、手応えが一気に変わります。")
+                Text("いちばん触りやすい \(peak)時台 をロックすると効果的です。")
                     .font(.footnote)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)

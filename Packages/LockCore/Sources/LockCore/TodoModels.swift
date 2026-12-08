@@ -364,7 +364,7 @@ public enum QuickFocusBuilder {
         let todayKey = DayKey(now, calendar: calendar)
 
         let item = TodoItem(
-            title: "今すぐ集中 \(durationLabel)",
+            title: "今すぐロック \(durationLabel)",
             schedule: .oneOff(day: todayKey),
             startTime: startTime,
             proof: .plain(until: endTime),

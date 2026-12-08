@@ -28,8 +28,8 @@ enum QuickFocusDurationOption: Int, AppEnum {
 
 /// Starts a quick timed focus block directly from Apple Shortcuts, Automations, or Siri.
 struct StartQuickFocusShortcutIntent: AppIntent {
-    static var title: LocalizedStringResource = "今すぐ集中ロックを開始"
-    static var description = IntentDescription("指定した時間だけ選択済みのアプリを即座にブロックします。")
+    static var title: LocalizedStringResource = "今すぐロックを開始"
+    static var description = IntentDescription("指定した時間だけ、選んだアプリをすぐロックします。")
     static var openAppWhenRun: Bool = false
 
     @Parameter(title: "集中時間", default: .min30)
@@ -43,7 +43,7 @@ struct StartQuickFocusShortcutIntent: AppIntent {
         let auth = ScreenTimeBlocker.currentAuthorizationState()
         let selection = ScreenTimeBlocker.selectionSummary(from: store)
         if auth != .approved || selection.isEmpty {
-            return .result(dialog: "ブロック対象アプリが未設定です。ProveLock を開いて対象アプリを選んでください。")
+            return .result(dialog: "ロックするアプリが未選択です。ProveLock を開いて選んでください。")
         }
 
         let coordinator = TodoCoordinator(store: store, blocker: ScreenTimeBlocker(store: store))
@@ -51,7 +51,7 @@ struct StartQuickFocusShortcutIntent: AppIntent {
         let now = Date()
         let cal = Calendar.autoupdatingCurrent
         guard let plan = QuickFocusBuilder.make(minutes: duration.rawValue, now: now, calendar: cal) else {
-            return .result(dialog: "23:55以降は日付をまたぐため今すぐ集中ロックを開始できません。")
+            return .result(dialog: "23:55以降は日付をまたぐため、今すぐロックを開始できません。")
         }
 
         let snap = try coordinator.snapshot()
@@ -65,7 +65,7 @@ struct StartQuickFocusShortcutIntent: AppIntent {
         let cfg = try coordinator.config()
         if cfg.mode == .allDaily {
             if (try coordinator.todayRecord())?.dayEscapedAt != nil {
-                return .result(dialog: "今日は全部クリアをリタイア済みのため即ロックできません。")
+                return .result(dialog: "今日は途中解除済みのため、今すぐロックできません。")
             }
         }
 
@@ -93,14 +93,14 @@ struct StartQuickFocusShortcutIntent: AppIntent {
         WidgetCenter.shared.reloadAllTimelines()
 
         let endLabel = String(format: "%d:%02d", plan.endTime.hour, plan.endTime.minute)
-        return .result(dialog: "\(plan.durationLabel)の集中ロックを開始しました（\(endLabel)まで）。")
+        return .result(dialog: "\(plan.durationLabel)のロックを開始しました（\(endLabel)まで）。")
     }
 }
 
 /// Reports today's lock status and To-Do progress without opening the app.
 struct CheckProveLockStatusIntent: AppIntent {
     static var title: LocalizedStringResource = "今日のロック状態を確認"
-    static var description = IntentDescription("ProveLock の現在のロック状態と今日のTo-Do達成状況を読み上げます。")
+    static var description = IntentDescription("現在のロック状態と今日の予定の達成状況を読み上げます。")
     static var openAppWhenRun: Bool = false
 
     @MainActor
@@ -111,7 +111,7 @@ struct CheckProveLockStatusIntent: AppIntent {
         let snap = try coordinator.snapshot()
 
         if snap.totalCount == 0 {
-            return .result(dialog: "今日のTo-Doはまだ登録されていません。")
+            return .result(dialog: "今日の予定はまだありません。")
         }
 
         let achieved = snap.achievedCount
@@ -126,10 +126,10 @@ struct CheckProveLockStatusIntent: AppIntent {
             }
             return .result(dialog: "現在ロック中です。達成は\(achieved)/\(total)件です。")
         case .escapeWaiting:
-            return .result(dialog: "現在はリタイア解除の3分待ち中です。達成は\(achieved)/\(total)件です。")
+            return .result(dialog: "現在は途中解除の3分待ち中です。達成は\(achieved)/\(total)件です。")
         case .unlocked:
             if achieved == total {
-                return .result(dialog: "今日のTo-Do（\(total)件）はすべてクリア済みです。")
+                return .result(dialog: "今日の予定（\(total)件）はすべてクリア済みです。")
             }
             return .result(dialog: "今日の予定は終了しています。達成は\(achieved)/\(total)件です。")
         case .notYetLocked:

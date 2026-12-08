@@ -450,7 +450,7 @@ final class ShieldConfigurationExtension: ShieldConfigurationDataSource {
     private func loadPresentation(blockedTargetName: String?) -> ShieldPresentationModel {
         let fallback = ShieldPresentationModel(
             title: "ProveLock でロック中",
-            subtitle: "設定したTo-Doを証明するとロックが解除されます。",
+            subtitle: "今日の予定をクリアするとロックが解除されます。",
             primaryButtonLabel: "ProveLock を開く",
             secondaryButtonLabel: "閉じる",
             primaryAction: .openHome,

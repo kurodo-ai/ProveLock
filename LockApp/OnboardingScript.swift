@@ -208,8 +208,8 @@ enum OnboardingBlockMethod: String, CaseIterable, Identifiable, Sendable {
 
     var tabTitle: String {
         switch self {
-        case .photoAI: return "写真AI証明"
-        case .timer: return "タイマー証明"
+        case .photoAI: return "写真で解除"
+        case .timer: return "タイマーで解除"
         case .plainBlock: return "時間ロック"
         }
     }
@@ -224,8 +224,8 @@ enum OnboardingBlockMethod: String, CaseIterable, Identifiable, Sendable {
 
     var headline: String {
         switch self {
-        case .photoAI: return "やり切った証拠を撮って解錠"
-        case .timer: return "決めた時間、集中し切って解錠"
+        case .photoAI: return "写真を撮ってAI確認で解除"
+        case .timer: return "決めた時間だけ集中して解除"
         case .plainBlock: return "目標なしでも、時間帯で自動ロック"
         }
     }
@@ -233,11 +233,11 @@ enum OnboardingBlockMethod: String, CaseIterable, Identifiable, Sendable {
     var detail: String {
         switch self {
         case .photoAI:
-            return "ノート・片付いた机・課題の画面などをその場で撮影。AIが目標の達成を確認するとロックが解除されます。過去の写真は使えません。"
+            return "ノートや机などをその場で撮影。AIが確認するとロックが解除されます（過去の写真は使えません）。"
         case .timer:
-            return "「30分読書」「20分筋トレ」など写真に撮りにくい目標に。アプリ内でタイマーを最後まで走り切ると解錠されます。"
+            return "「30分読書」「10分筋トレ」など写真に撮りにくい予定に。タイマーが終わると解除されます。"
         case .plainBlock:
-            return "目標を決めない日や夜のスマホ断ちに。開始と終了の時刻だけ決めれば、その時間帯だけ対象アプリを自動でブロックします。"
+            return "夜のスマホ断ちなどに。開始と終了の時刻を決めれば、その時間帯だけ自動でロックします。"
         }
     }
 
@@ -255,19 +255,19 @@ enum OnboardingBlockMethod: String, CaseIterable, Identifiable, Sendable {
             return [
                 MethodFlowNode(id: "lock", icon: "clock.badge.checkmark", label: "時刻でロック"),
                 MethodFlowNode(id: "cam", icon: "camera.fill", label: "その場で撮影"),
-                MethodFlowNode(id: "unlock", icon: "checkmark.seal.fill", label: "AI判定で解錠")
+                MethodFlowNode(id: "unlock", icon: "checkmark.seal.fill", label: "AI確認で解除")
             ]
         case .timer:
             return [
                 MethodFlowNode(id: "lock", icon: "clock.badge.checkmark", label: "時刻でロック"),
                 MethodFlowNode(id: "timer", icon: "timer", label: "集中タイマー"),
-                MethodFlowNode(id: "unlock", icon: "lock.open.fill", label: "完走で解錠")
+                MethodFlowNode(id: "unlock", icon: "lock.open.fill", label: "終われば解除")
             ]
         case .plainBlock:
             return [
                 MethodFlowNode(id: "start", icon: "clock.fill", label: "開始時刻"),
                 MethodFlowNode(id: "block", icon: "hand.raised.fill", label: "自動ロック"),
-                MethodFlowNode(id: "end", icon: "lock.open.fill", label: "終了で解錠")
+                MethodFlowNode(id: "end", icon: "lock.open.fill", label: "時間で解除")
             ]
         }
     }
@@ -307,7 +307,7 @@ enum OnboardingScript {
         "本当に\(formatHours(estimatedHours))時間だけかな？"
     }
     static let permissionCallout = "答え合わせをしよう。"
-    static let permissionNote = "使用時間の診断と、対象アプリのブロックにのみ使用します。データが外部へ送信されることはありません。"
+    static let permissionNote = "使用時間の診断と、アプリのロックだけに使い、データは外部に送信されません。"
     static let permissionPreviewFootnote = "※端末のスクリーンタイム集計データから直接診断します。"
     static let permissionActionTitle = "スクリーンタイムを許可して進む"
     static let permissionDeniedTitle = "スクリーンタイムが未許可です"
@@ -388,7 +388,7 @@ enum OnboardingScript {
     static func conceptLine(name: String) -> String {
         "我慢するだけじゃ続かない。\n目標をやり切った証明が、\nスマホを開ける『鍵』になる。"
     }
-    static let blockMethodsSectionTitle = "3つの解除方法"
+    static let blockMethodsSectionTitle = "3つのロック方法"
     static let blockMethodsSectionSubtitle = "あとからシーンに合わせていつでも使い分けられます"
 
     // Step 11 (Now Step 10 of 10): Direct Slide Down to Lock -> Shackle Zoom In -> Home

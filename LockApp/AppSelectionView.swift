@@ -62,8 +62,8 @@ struct AppSelectionView: View {
                                 .accessibilityHidden(true)
                             Text(
                                 isReadyForPendingLock
-                                    ? "準備ができました。下のボタンから \(pendingLockMinutes) 分間の集中ロックを開始できます。"
-                                    : "スクリーンタイムを許可してブロック対象アプリを選ぶと、\(pendingLockMinutes) 分間の集中ロックを開始できます。"
+                                    ? "準備できました。下のボタンから \(pendingLockMinutes)分間ロックできます。"
+                                    : "スクリーンタイムを許可してアプリを選ぶと、\(pendingLockMinutes)分間ロックできます。"
                             )
                             .font(.footnote)
                             .foregroundStyle(theme.lockInk)
@@ -88,7 +88,7 @@ struct AppSelectionView: View {
                                     Text("通知がオフになっています")
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(theme.lockInk)
-                                    Text("ブロック画面のボタンから1タップで証明画面へ戻るには、iPhone の設定で通知をオンにしてください。")
+                                    Text("ロック中の画面から1タップで戻るには、通知をオンにしてください。")
                                         .font(.footnote)
                                         .foregroundStyle(theme.lockSecondaryText)
                                         .fixedSize(horizontal: false, vertical: true)
@@ -125,10 +125,10 @@ struct AppSelectionView: View {
                                 .padding(.top, 2)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("ロック中はブロック対象を変更できません")
+                                Text("ロック中はアプリを変更できません")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(theme.lockInk)
-                                Text("すべての証明を完了するか、リタイア（3分待ち）が終わるまで変更できません。")
+                                Text("ロックが解除されるまで変更できません。")
                                     .font(.footnote)
                                     .foregroundStyle(theme.lockSecondaryText)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -184,7 +184,7 @@ struct AppSelectionView: View {
                         } label: {
                             HStack {
                                 Label(
-                                    authState == .denied ? "もう一度スクリーンタイム許可を確認" : "スクリーンタイムを許可する",
+                                    authState == .denied ? "許可の状態を再確認" : "スクリーンタイムを許可する",
                                     systemImage: "checkmark.shield"
                                 )
                                 .font(.subheadline.weight(.semibold))
@@ -202,15 +202,15 @@ struct AppSelectionView: View {
                 }
 
                 InsetSection(
-                    title: "ブロック対象",
+                    title: "ロックするアプリ",
                     footer: isSelectionEditLocked
-                        ? "ロック解除後にブロック対象アプリを変更できます。"
-                        : "選んだ SNS・動画アプリやカテゴリは、ProveLock のロック中に自動でブロックされます。ブロック画面から1タップで証明へ戻るには通知もオンにしてください。"
+                        ? "ロック解除後に変更できます。"
+                        : "選んだアプリやカテゴリは、ロック中に開けなくなります。ロック画面から1タップで戻るには通知もオンにしてください。"
                 ) {
                     let summary = currentSummary
                     HStack {
                         SettingsRowLabel(
-                            title: "選択中の対象",
+                            title: "選んだアプリ",
                             systemImage: "apps.iphone",
                             tone: summary.isEmpty ? .warning : .solid
                         )
@@ -225,13 +225,13 @@ struct AppSelectionView: View {
 
                     Button {
                         guard !isSelectionEditLocked else {
-                            statusMessage = "ロック中はブロック対象を変更できません。"
+                            statusMessage = "ロック中はアプリを変更できません。"
                             return
                         }
                         Haptics.selection()
                         showingPicker = true
                     } label: {
-                        Label("ブロック対象アプリを選ぶ", systemImage: "slider.horizontal.3")
+                        Label("ロックするアプリを選ぶ", systemImage: "slider.horizontal.3")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(
                                 isSelectionEditLocked || authState != .approved
@@ -300,7 +300,7 @@ struct AppSelectionView: View {
             .padding(.bottom, 28)
         }
         .background(LockAtmosphereBackground())
-        .navigationTitle("ブロック対象アプリ")
+        .navigationTitle("ロックするアプリ")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if showsCloseButton {
@@ -333,7 +333,7 @@ struct AppSelectionView: View {
             if isBlocked && showingPicker {
                 showingPicker = false
                 loadSavedSelection()
-                statusMessage = "ロックが開始されたため、ブロック対象の編集を終了しました。"
+                statusMessage = "ロックが始まったため、アプリの選択を閉じました。"
             }
         }
         #if canImport(FamilyControls) && !targetEnvironment(simulator)
@@ -365,9 +365,9 @@ struct AppSelectionView: View {
                 return "まずスクリーンタイムを許可してください"
             }
             if currentSummary.isEmpty {
-                return "ブロック対象アプリを1つ以上選んでください"
+                return "ロックするアプリを1つ以上選んでください"
             }
-            return "\(currentSummary.shortLabel)を\(minutes)分間ブロックします"
+            return "\(currentSummary.shortLabel)を\(minutes)分間ロックします"
         }()
 
         return VStack(alignment: .leading, spacing: 10) {
@@ -388,7 +388,7 @@ struct AppSelectionView: View {
                 onConfirmPendingLock?()
                 dismiss()
             } label: {
-                WideLabel(title: "\(minutes)分の集中ロックを開始する", systemImage: "bolt.shield.fill")
+                WideLabel(title: "\(minutes)分間ロックを始める", systemImage: "bolt.shield.fill")
             }
             .buttonStyle(AppPrimaryButtonStyle())
             .disabled(!isReadyForPendingLock)
@@ -417,7 +417,7 @@ struct AppSelectionView: View {
                 Notifications.requestAuthorizationIfNeeded()
                 try? ScreenTimeBlocker(store: selectionStore).scheduleTodos(config: model.config)
                 model.refresh()
-                statusMessage = "スクリーンタイムが許可されました。続けてブロック対象アプリを選んでください。"
+                statusMessage = "許可されました。続けてロックするアプリを選んでください。"
             } else if authState == .denied {
                 model.refreshScreenTimeStatus()
                 statusMessage = "スクリーンタイムが許可されませんでした。iPhone の「設定」から許可できます。"
@@ -459,7 +459,7 @@ struct AppSelectionView: View {
             // Only allow 0 -> N initial selection while locked; never allow weakening/editing an existing selection.
             guard currentSummary.isEmpty && newHasItems else {
                 loadSavedSelection()
-                statusMessage = "ロック中はブロック対象を変更できません。"
+                statusMessage = "ロック中はアプリを変更できません。"
                 return
             }
         }
@@ -477,10 +477,10 @@ struct AppSelectionView: View {
             if model.isLockActive && newHasItems {
                 try? blocker.applyShield()
             }
-            statusMessage = "ブロック対象を保存しました。"
+            statusMessage = "ロックするアプリを保存しました。"
             model.refresh()
         } catch {
-            statusMessage = friendlyScreenTimeErrorMessage(error, action: "ブロック対象の保存")
+            statusMessage = friendlyScreenTimeErrorMessage(error, action: "ロックするアプリの保存")
         }
     }
     #endif

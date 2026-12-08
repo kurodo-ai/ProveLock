@@ -156,11 +156,11 @@ extension OnboardingView {
                                     ViewThatFits(in: .horizontal) {
                                         HStack(spacing: 12) {
                                             legendDot(color: theme.accent, label: "自覚している時間")
-                                            legendDot(color: theme.warning, label: "無自覚のズレ（+\(OnboardingScript.formatOneDecimal(diag.gapHours))時間）")
+                                            legendDot(color: theme.warning, label: "気づいていない時間（+\(OnboardingScript.formatOneDecimal(diag.gapHours))時間）")
                                         }
                                         VStack(alignment: .leading, spacing: 5) {
                                             legendDot(color: theme.accent, label: "自覚している時間")
-                                            legendDot(color: theme.warning, label: "無自覚のズレ（+\(OnboardingScript.formatOneDecimal(diag.gapHours))時間）")
+                                            legendDot(color: theme.warning, label: "気づいていない時間（+\(OnboardingScript.formatOneDecimal(diag.gapHours))時間）")
                                         }
                                     }
                                     .padding(.top, 2)
@@ -186,7 +186,7 @@ extension OnboardingView {
                     }
 
                     if diag.isPreviewData {
-                        Text("※プレビュー診断（スクリーンタイム許可後に実測値へ自動切替）")
+                        Text("※見本データ（スクリーンタイム許可後に実際のデータへ切り替わります）")
                             .font(.caption2)
                             .foregroundStyle(theme.lockMutedText)
                             .multilineTextAlignment(.center)
@@ -308,11 +308,11 @@ extension OnboardingView {
                                     ViewThatFits(in: .horizontal) {
                                         HStack(spacing: 12) {
                                             legendDot(color: theme.accent, label: "自覚している時間")
-                                            legendDot(color: theme.warning, label: "無自覚のズレ（+\(OnboardingScript.formatOneDecimal(diag.gapHours))時間）")
+                                            legendDot(color: theme.warning, label: "気づいていない時間（+\(OnboardingScript.formatOneDecimal(diag.gapHours))時間）")
                                         }
                                         VStack(alignment: .leading, spacing: 5) {
                                             legendDot(color: theme.accent, label: "自覚している時間")
-                                            legendDot(color: theme.warning, label: "無自覚のズレ（+\(OnboardingScript.formatOneDecimal(diag.gapHours))時間）")
+                                            legendDot(color: theme.warning, label: "気づいていない時間（+\(OnboardingScript.formatOneDecimal(diag.gapHours))時間）")
                                         }
                                     }
                                     .padding(.top, 2)
@@ -338,7 +338,7 @@ extension OnboardingView {
                     }
 
                     if diag.isPreviewData {
-                        Text("※プレビュー診断（スクリーンタイム許可後に実測値へ自動切替）")
+                        Text("※見本データ（スクリーンタイム許可後に実際のデータへ切り替わります）")
                             .font(.caption2)
                             .foregroundStyle(theme.lockMutedText)
                             .multilineTextAlignment(.center)
@@ -549,7 +549,7 @@ extension OnboardingView {
                         }
                     }
 
-                    Text("いちばん吸われやすい \(peak)時台 を中心にロックすると、手応えが一気に変わります。")
+                    Text("いちばん触りやすい \(peak)時台 をロックすると効果的です。")
                         .font(.footnote)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(theme.lockSecondaryText)
@@ -682,7 +682,7 @@ extension OnboardingView {
                         }
                     }
 
-                    Text("いちばん吸われやすい \(peak)時台 を中心にロックすると、手応えが一気に変わります。")
+                    Text("いちばん触りやすい \(peak)時台 をロックすると効果的です。")
                         .font(.footnote)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(theme.lockSecondaryText)

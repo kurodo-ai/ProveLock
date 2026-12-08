@@ -88,7 +88,7 @@ struct HomeView: View {
             }
         case let .openEscape(todoId):
             if model.config.mode == .allDaily, case .escapeWaiting = model.snapshot.overallState {
-                escapeTarget = EscapeTarget(todoId: nil, title: "今日のすべてのTo-Do")
+                escapeTarget = EscapeTarget(todoId: nil, title: "今日の予定")
             } else if let todoId,
                       let item = model.snapshot.items.first(where: {
                           if $0.id == todoId, case .escapeWaiting = $0.state { return true }
@@ -101,7 +101,7 @@ struct HomeView: View {
             }) {
                 escapeTarget = EscapeTarget(todoId: escItem.id, title: escItem.item.title)
             } else if case .escapeWaiting = model.snapshot.overallState {
-                escapeTarget = EscapeTarget(todoId: nil, title: "今日のすべてのTo-Do")
+                escapeTarget = EscapeTarget(todoId: nil, title: "今日の予定")
             }
         case let .startQuickLock(minutes):
             guard !model.isLockActive else { return }
@@ -225,7 +225,7 @@ struct HomeView: View {
             .sheet(item: $editorMode, onDismiss: { model.refresh() }) { mode in
                 RuleEditorView(mode: mode)
             }
-            .alert("定番3件を登録しますか？", isPresented: $showingStarterConfirmation) {
+            .alert("定番の予定を3件追加しますか？", isPresented: $showingStarterConfirmation) {
                 Button("登録して始める") {
                     Haptics.selection()
                     model.seedStarterTodos()
@@ -237,8 +237,8 @@ struct HomeView: View {
                 let willLockImmediately = curMinutes >= 7 * 60
                 Text(
                     willLockImmediately
-                        ? "「07:00 勉強（写真AI）」「18:00 筋トレ 10分（タイマー）」「22:00 読書（写真AI）」を追加します。\n開始時刻を過ぎている予定があるため、登録するとすぐロックがかかります。"
-                        : "「07:00 勉強（写真AI）」「18:00 筋トレ 10分（タイマー）」「22:00 読書（写真AI）」を追加します。開始時刻になると自動でロックがかかります。"
+                        ? "「07:00 勉強（写真）」「18:00 筋トレ 10分（タイマー）」「22:00 読書（写真）」を追加します。\n開始時刻を過ぎている予定があるため、追加するとすぐロックされます。"
+                        : "「07:00 勉強（写真）」「18:00 筋トレ 10分（タイマー）」「22:00 読書（写真）」を追加します。開始時刻になると自動でロックされます。"
                 )
             }
             .sheet(isPresented: $showingAppSelection, onDismiss: {
@@ -563,10 +563,10 @@ struct HomeView: View {
                         Button {
                             Haptics.escapeStarted()
                             let targetId = model.config.mode == .allDaily ? nil : active.id
-                            let title = model.config.mode == .allDaily ? "今日のすべてのTo-Do" : active.item.title
+                            let title = model.config.mode == .allDaily ? "今日の予定" : active.item.title
                             escapeTarget = EscapeTarget(todoId: targetId, title: title)
                         } label: {
-                            Text(hasRunningTimer ? "タイマーを中断してリタイア（3分待ち）" : "リタイアする（3分待ち）")
+                            Text(hasRunningTimer ? "タイマーを止めて途中解除（3分待ち）" : "途中で解除する（3分待ち）")
                                 .font(.footnote.weight(.medium))
                                 .foregroundStyle(mutedInk)
                                 .multilineTextAlignment(.center)
@@ -692,11 +692,11 @@ struct HomeView: View {
             Button {
                 Haptics.selection()
                 let targetId = model.config.mode == .allDaily ? nil : active.id
-                let title = model.config.mode == .allDaily ? "今日のすべてのTo-Do" : active.item.title
+                let title = model.config.mode == .allDaily ? "今日の予定" : active.item.title
                 escapeTarget = EscapeTarget(todoId: targetId, title: title)
             } label: {
                 WideLabel(
-                    title: ready ? "解除を確定する" : "3分待ち画面を開く",
+                    title: ready ? "ロックを解除する" : "残り時間を見る",
                     systemImage: "clock.badge.checkmark"
                 )
             }
@@ -714,7 +714,7 @@ struct HomeView: View {
                 Haptics.selection()
                 photoTarget = snap.item
             } label: {
-                WideLabel(title: "写真で証明する", systemImage: "camera.fill")
+                WideLabel(title: "写真で解除する", systemImage: "camera.fill")
             }
             .buttonStyle(AppPrimaryButtonStyle())
 
@@ -723,14 +723,14 @@ struct HomeView: View {
                 Haptics.selection()
                 timerTarget = snap.item
             } label: {
-                WideLabel(title: isTimerRunning ? "タイマー画面を開く" : "タイマーで証明する", systemImage: "timer")
+                WideLabel(title: isTimerRunning ? "タイマー画面を開く" : "タイマーを始める", systemImage: "timer")
             }
             .buttonStyle(AppPrimaryButtonStyle())
 
         case let .plain(until):
             HStack(spacing: 6) {
                 Image(systemName: "clock")
-                Text("\(Fmt.time(until)) になると自動で解除されます")
+                Text("\(Fmt.time(until)) に自動で解除されます")
                     .fixedSize(horizontal: false, vertical: true)
             }
             .font(.footnote)
@@ -802,7 +802,7 @@ struct HomeView: View {
                         HStack(spacing: 8) {
                             Image(systemName: "timer")
                                 .foregroundStyle(theme.accentText)
-                            Text("前倒し計測中 · \(timerSnap.item.title)")
+                            Text("計測中 · \(timerSnap.item.title)")
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(ink)
                                 .lineLimit(1)
@@ -847,30 +847,28 @@ struct HomeView: View {
         let subline: String
 
         if isAllCleanClear {
-            pillTitle = "ALL CLEAR"
+            pillTitle = "全クリア"
             badgeTint = theme.accentText
-            headline = model.onboardingUserName.map { "\($0)さん、今日は全クリア" } ?? "今日の予定を全クリア"
-            subline = "ロック解除済み。自由にアプリを使えます。"
+            headline = "今日の予定を全クリア"
+            subline = "ロック解除済み。アプリを自由に使えます。"
         } else if usedDayEscape {
-            pillTitle = "リタイアで解除"
+            pillTitle = "途中解除"
             badgeTint = theme.warning
-            headline = "リタイアで解除中"
-            subline = "\(Fmt.time(until)) まで解除中です。次の予定からまた再開できます。"
+            headline = "途中で解除しました"
+            subline = "\(Fmt.time(until)) まで解除中です。"
         } else if allFinished && escapedCount > 0 {
-            pillTitle = "リタイアで解除"
+            pillTitle = "途中解除"
             badgeTint = theme.warning
             headline = achievedCount == 0
-                ? "リタイアで解除中"
-                : "達成 \(achievedCount)件 · リタイア \(escapedCount)件"
-            subline = achievedCount == 0
-                ? "ロックを解除しました。下の「今すぐ集中ロック」や新しい予定からいつでも再開できます。"
-                : "ロックを解除しました。必要なら下の「今すぐ集中ロック」から再開できます。"
+                ? "途中で解除しました"
+                : "達成 \(achievedCount)件 · 途中解除 \(escapedCount)件"
+            subline = "ロックを解除しました。必要なら「今すぐロック」から再開できます。"
         } else {
             pillTitle = "解除中"
             badgeTint = theme.accentText
             headline = "次は \(Fmt.time(until)) にロック"
             subline = hasUpcomingProvableItem
-                ? "\(Fmt.roughRemaining(until.timeIntervalSince(now))) · 開始前でも先にクリアOK"
+                ? "\(Fmt.roughRemaining(until.timeIntervalSince(now))) · 開始前に済ませることもできます"
                 : "\(Fmt.roughRemaining(until.timeIntervalSince(now))) · 時間になると自動でロック"
         }
 
@@ -943,11 +941,11 @@ struct HomeView: View {
     private func notYetLockedContent(startsAt: Date) -> some View {
         let rem = max(0, startsAt.timeIntervalSince(now))
         let waitSubline = hasUpcomingProvableItem
-            ? "\(Fmt.roughRemaining(rem)) · 開始前でも先にクリアOK"
+            ? "\(Fmt.roughRemaining(rem)) · 開始前に済ませることもできます"
             : "\(Fmt.roughRemaining(rem)) · 時間になると自動でロック"
         return VStack(spacing: 14) {
             heroStageHeader(
-                pillTitle: "待機中",
+                pillTitle: "ロック前",
                 tint: theme.accentText,
                 metaText: Fmt.day(now)
             )
@@ -994,11 +992,11 @@ struct HomeView: View {
 
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Label("今すぐ集中ロック", systemImage: "bolt.shield.fill")
+                Label("今すぐロック", systemImage: "bolt.shield.fill")
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(ink)
                 Spacer(minLength: 6)
-                Text("証明なし · 時間で自動解除")
+                Text("時間で自動解除")
                     .font(.caption)
                     .foregroundStyle(secondaryInk)
             }
@@ -1048,11 +1046,11 @@ struct HomeView: View {
         let isAuthMissing = model.screenTimeAuthState != .approved
         let title = isAuthMissing
             ? (model.screenTimeAuthState == .denied ? "スクリーンタイムが拒否されています" : "スクリーンタイムが未許可です")
-            : "ブロックするアプリが未選択です"
+            : "ロックするアプリが未選択です"
         let message = isAuthMissing
-            ? "他アプリを止めるには、スクリーンタイムの許可が必要です。"
-            : "このままロックを始めても他のアプリは止まりません。SNSや動画アプリを選びましょう。"
-        let buttonTitle = isAuthMissing ? "スクリーンタイムを設定する" : "ブロック対象アプリを選ぶ"
+            ? "アプリをロックするには、スクリーンタイムの許可が必要です。"
+            : "SNSや動画など、ロック中に止めたいアプリを選んでください。"
+        let buttonTitle = isAuthMissing ? "スクリーンタイムを設定する" : "ロックするアプリを選ぶ"
         let icon = isAuthMissing ? "exclamationmark.shield.fill" : "apps.iphone.badge.plus"
 
         return VStack(alignment: .leading, spacing: 12) {
@@ -1121,12 +1119,7 @@ struct HomeView: View {
     private var peakHourSuggestionCard: some View {
         let peak = model.onboardingPeakHour
         let range = model.onboardingPeakRangeLabel
-        let headline: String = {
-            if let name = model.onboardingUserName {
-                return "\(name)の触りやすい時間帯（\(peak)時台）を守る"
-            }
-            return "よく触る \(peak)時台を守る"
-        }()
+        let headline = "よく触る \(peak)時台 をロック"
 
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 8) {
@@ -1150,7 +1143,7 @@ struct HomeView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("時間帯ブロックの提案を閉じる")
+                    .accessibilityLabel("おすすめを閉じる")
                 }
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -1158,7 +1151,7 @@ struct HomeView: View {
                         .font(.headline)
                         .foregroundStyle(ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("よく触る時間帯を1タップで毎日 \(range) ロックできます。時間帯はいつでも変更できます。")
+                    Text("1タップで毎日 \(range) を自動ロックします。時間帯はあとから変更できます。")
                         .font(.footnote)
                         .foregroundStyle(secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1189,17 +1182,12 @@ struct HomeView: View {
 
     private var emptyOrRestContent: some View {
         let isFirstTime = model.config.items.isEmpty
-        let greetingTitle: String = {
-            if let name = model.onboardingUserName {
-                return "\(name)さん、まずは1回試しましょう"
-            }
-            return "まずは1回集中しましょう"
-        }()
+        let greetingTitle = "まずは1回試してみよう"
 
         let firstQuickPreset = model.availableQuickLockPresets(now: now).first
         let quickFocusTitle: String = {
-            guard let preset = firstQuickPreset else { return "今すぐ30分集中する" }
-            return preset.label == "23:59まで" ? "23:59まで今すぐ集中する" : "今すぐ\(preset.label)集中する"
+            guard let preset = firstQuickPreset else { return "今すぐ30分ロックする" }
+            return preset.label == "23:59まで" ? "23:59まで今すぐロックする" : "今すぐ\(preset.label)ロックする"
         }()
         let isA11y = dynamicTypeSize.isAccessibilitySize
 
@@ -1218,7 +1206,7 @@ struct HomeView: View {
                     Haptics.selection()
                     showingStarterConfirmation = true
                 } label: {
-                    WideLabel(title: "定番セットで始める（3件）", systemImage: "checkmark.shield.fill")
+                    WideLabel(title: "定番の予定3件で始める", systemImage: "checkmark.shield.fill")
                 }
                 .buttonStyle(AppSecondaryButtonStyle())
             } else {
@@ -1226,7 +1214,7 @@ struct HomeView: View {
                     Haptics.selection()
                     showingStarterConfirmation = true
                 } label: {
-                    WideLabel(title: "定番セットで始める（3件）", systemImage: "checkmark.shield.fill")
+                    WideLabel(title: "定番の予定3件で始める", systemImage: "checkmark.shield.fill")
                 }
                 .buttonStyle(AppPrimaryButtonStyle())
 
@@ -1243,7 +1231,7 @@ struct HomeView: View {
                 Haptics.selection()
                 editorMode = .createOneOff(day: model.todayDayKey)
             } label: {
-                Text("自分で1件目から作る")
+                Text("自分で予定を作る")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(theme.accentText)
                     .frame(maxWidth: .infinity, minHeight: theme.minTouchTarget)
@@ -1256,16 +1244,16 @@ struct HomeView: View {
             Divider().overlay(border)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("定番セットの内容（あとから変更OK）")
+                Text("定番の予定（あとから変更OK）")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(secondaryInk)
 
-                starterPreviewRow(time: "07:00", title: "勉強", detail: "毎日 · 写真AI")
-                starterPreviewRow(time: "18:00", title: "筋トレ 10分", detail: "平日 · タイマー10分")
-                starterPreviewRow(time: "22:00", title: "読書", detail: "今日だけ · 写真AI")
+                starterPreviewRow(time: "07:00", title: "勉強", detail: "毎日 · 写真で解除")
+                starterPreviewRow(time: "18:00", title: "筋トレ 10分", detail: "平日 · タイマー 10分")
+                starterPreviewRow(time: "22:00", title: "読書", detail: "今日だけ · 写真で解除")
             }
 
-            Text("開始したロックはリタイア（3分待ち）でいつでもやめられます。")
+            Text("ロック中でも3分待てば途中で解除できます。")
                 .font(.caption2)
                 .foregroundStyle(mutedInk)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1287,7 +1275,7 @@ struct HomeView: View {
                             .foregroundStyle(ink)
                             .fixedSize(horizontal: false, vertical: true)
                         if !isA11y {
-                            Text("1タップですぐ集中ロックを試すか、毎日の予定をセットできます。")
+                            Text("今すぐロックを試すか、毎日の予定を作れます。")
                                 .font(.footnote)
                                 .foregroundStyle(secondaryInk)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -1319,12 +1307,7 @@ struct HomeView: View {
                             .foregroundStyle(ink)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
-                        let restBody: String = {
-                            if let name = model.onboardingUserName {
-                                return "\(name)のロック予定は今日はありません。右上の＋から今日だけ追加できます。"
-                            }
-                            return "今日はロック予定のない日です。右上の＋から今日だけ追加できます。"
-                        }()
+                        let restBody = "今日の予定はありません。右上の＋から追加できます。"
                         Text(restBody)
                             .font(.footnote)
                             .foregroundStyle(secondaryInk)
@@ -1366,7 +1349,7 @@ struct HomeView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "lock.fill")
                             .font(.caption2)
-                        Text("方式：\(compactModeLabel)")
+                        Text("\(compactModeLabel)")
                     }
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(secondaryInk)
@@ -1382,7 +1365,7 @@ struct HomeView: View {
                         model.selectedTab = .schedule
                     } label: {
                         HStack(spacing: 4) {
-                            Text("方式：\(compactModeLabel)")
+                            Text("\(compactModeLabel)")
                             Image(systemName: "chevron.right")
                                 .font(.caption2.weight(.semibold))
                         }
@@ -1395,7 +1378,7 @@ struct HomeView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("ロック方式は\(compactModeLabel)。予定・習慣タブで変更")
+                    .accessibilityLabel("ロック方式は\(compactModeLabel)。予定タブで変更")
                 }
 
                 Spacer()
@@ -1442,7 +1425,7 @@ struct HomeView: View {
                 Fmt.proof(itemSnap.item.proof)
             ]
             if let hint = itemSnap.item.trimmedPhotoHint {
-                parts.append("写すもの：\(hint)")
+                parts.append("撮るもの：\(hint)")
             }
             return parts.joined(separator: " · ")
         }()
@@ -1551,7 +1534,7 @@ struct HomeView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(AppTactileButtonStyle(scale: 0.985))
-                .accessibilityHint("ダブルタップして証明画面を開く")
+                .accessibilityHint("ダブルタップして解除画面を開く")
             } else if !model.isConfigEditBlocked {
                 Button {
                     Haptics.selection()
@@ -1603,7 +1586,7 @@ struct HomeView: View {
         case .locked, .plainActive: return "ロック中"
         case .timerRunning: return "計測中"
         case .escapeWaiting: return "3分待ち"
-        case let .completed(_, method): return method == .escape ? "リタイア" : "証明済"
+        case let .completed(_, method): return method == .escape ? "途中解除" : "クリア"
         case .plainFinished: return "完了"
         case .upcoming: return nil
         }

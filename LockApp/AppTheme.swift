@@ -43,11 +43,11 @@ enum AppThemeID: String, CaseIterable, Identifiable, Codable, Sendable {
 
     var subtitle: String {
         switch self {
-        case .coolLight: return "白磁ペーパー / ミッドナイト（自動連動）"
-        case .sagePaper: return "白磁・深森インク"
-        case .warmLinen: return "生成り・テラコッタ"
-        case .charcoal: return "漆黒・真鍮ゴールド"
-        case .chalkboard: return "書斎グリーン・ミント"
+        case .coolLight: return "ライト / ダーク自動切替"
+        case .sagePaper: return "白 × 深緑"
+        case .warmLinen: return "ベージュ × テラコッタ"
+        case .charcoal: return "黒 × ゴールド"
+        case .chalkboard: return "深緑 × ミント"
         }
     }
 

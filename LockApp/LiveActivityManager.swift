@@ -70,7 +70,7 @@ final class LiveActivityManager {
                 todoId: nil,
                 state: ProveLockActivityAttributes.ContentState(
                     kind: .escapeWaiting,
-                    title: "今日のすべてのTo-Do",
+                    title: "今日の予定",
                     startedAt: startedAt,
                     endsAt: until,
                     completedCount: achievedCount,
@@ -105,7 +105,7 @@ final class LiveActivityManager {
                 todoId: nil,
                 state: ProveLockActivityAttributes.ContentState(
                     kind: .escapeWaiting,
-                    title: "今日のすべてのTo-Do",
+                    title: "今日の予定",
                     startedAt: startedAt,
                     endsAt: until,
                     completedCount: achievedCount,

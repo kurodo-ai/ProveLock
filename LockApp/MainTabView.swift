@@ -51,7 +51,7 @@ struct MainTabView: View {
 
                 RulesView()
                     .tabItem {
-                        Label("予定・習慣", systemImage: "calendar.badge.clock")
+                        Label("予定", systemImage: "calendar.badge.clock")
                     }
                     .tag(AppTab.schedule)
 

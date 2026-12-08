@@ -56,7 +56,7 @@ struct TimerProofView: View {
                 }
             }
             .background(LockAtmosphereBackground())
-            .navigationTitle("タイマー証明")
+            .navigationTitle("タイマーで解除")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -70,7 +70,7 @@ struct TimerProofView: View {
                 }
             }) {
                 let targetId = model.config.mode == .allDaily ? nil : todo.id
-                let title = model.config.mode == .allDaily ? "今日のすべてのTo-Do" : todo.title
+                let title = model.config.mode == .allDaily ? "今日の予定" : todo.title
                 EscapeView(todoId: targetId, targetTitle: title)
             }
             .onReceive(ticker) { tick in
@@ -144,7 +144,7 @@ struct TimerProofView: View {
                             VStack(spacing: 6) {
                                 HStack(spacing: 6) {
                                     Image(systemName: "checkmark.seal.fill")
-                                    Text("証明クリア")
+                                    Text("クリア")
                                 }
                                 .font(.headline)
                                 .foregroundStyle(theme.accentText)
@@ -174,7 +174,7 @@ struct TimerProofView: View {
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
 
-                            Text("\(Fmt.time(endsAt)) に完了 · 閉じても計測継続")
+                            Text("\(Fmt.time(endsAt)) に解除 · 閉じても続きます")
                                 .font(.footnote)
                                 .foregroundStyle(theme.lockSecondaryText)
                                 .multilineTextAlignment(.center)
@@ -186,7 +186,7 @@ struct TimerProofView: View {
                             } label: {
                                 HStack(spacing: 6) {
                                     Image(systemName: keepScreenAwake ? "sun.max.fill" : "moon.zzz")
-                                    Text(keepScreenAwake ? "画面スリープ防止：ON" : "画面を点けたままにする")
+                                    Text(keepScreenAwake ? "画面を点けたまま：ON" : "画面を点けたままにする")
                                 }
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(keepScreenAwake ? theme.accentText : theme.lockSecondaryText)
@@ -213,7 +213,7 @@ struct TimerProofView: View {
                                 .monospacedDigit()
                                 .foregroundStyle(theme.lockInk)
 
-                            Text("アプリを閉じても計測は続きます。完了すると通知でお知らせします。")
+                            Text("アプリを閉じても計測は続きます。終わると通知が届きます。")
                                 .font(.footnote)
                                 .foregroundStyle(theme.lockSecondaryText)
                                 .multilineTextAlignment(.center)
@@ -245,7 +245,7 @@ struct TimerProofView: View {
                         Button {
                             dismiss()
                         } label: {
-                            WideLabel(title: "今日タブに戻って待つ（計測は続きます）")
+                            WideLabel(title: "閉じて待つ（計測は続きます）")
                         }
                         .buttonStyle(AppSecondaryButtonStyle())
                     }
@@ -255,7 +255,7 @@ struct TimerProofView: View {
                             Haptics.selection()
                             showingEscape = true
                         } label: {
-                            Text(timerEndsAt != nil ? "タイマーを中断してリタイア（3分待ち）" : "リタイアする（3分待ち）")
+                            Text(timerEndsAt != nil ? "タイマーを止めて途中解除（3分待ち）" : "途中で解除する（3分待ち）")
                                 .font(.footnote.weight(.medium))
                                 .foregroundStyle(theme.lockMutedText)
                                 .multilineTextAlignment(.center)

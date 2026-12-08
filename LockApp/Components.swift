@@ -407,7 +407,7 @@ struct TodoStatusGlyph: View {
             Image(systemName: method == .escape ? "minus.circle.fill" : "checkmark.circle.fill")
                 .font(.title3)
                 .foregroundStyle(method == .escape ? theme.warning : theme.success)
-                .accessibilityLabel(method == .escape ? "リタイア済み" : "証明済み")
+                .accessibilityLabel(method == .escape ? "途中解除" : "クリア")
 
         case .plainFinished:
             Image(systemName: "checkmark.circle.fill")
@@ -425,13 +425,13 @@ struct TodoStatusGlyph: View {
             Image(systemName: "timer.circle.fill")
                 .font(.title3)
                 .foregroundStyle(theme.accentText)
-                .accessibilityLabel("タイマー計測中")
+                .accessibilityLabel("計測中")
 
         case .escapeWaiting:
             Image(systemName: "clock.badge.exclamationmark.fill")
                 .font(.title3)
                 .foregroundStyle(theme.warning)
-                .accessibilityLabel("3分待ち中")
+                .accessibilityLabel("3分待ち")
 
         case .upcoming:
             Image(systemName: "circle")

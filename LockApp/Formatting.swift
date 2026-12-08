@@ -93,7 +93,7 @@ enum Fmt {
 
     static func proof(_ proof: ProofKind) -> String {
         switch proof {
-        case .photo: return "写真で証明"
+        case .photo: return "写真で解除"
         case let .timer(minutes): return "タイマー \(minutes)分"
         case let .plain(until): return "時間ロック（\(time(until))まで）"
         }
@@ -110,7 +110,7 @@ enum Fmt {
         switch method {
         case .timer: return "タイマー"
         case .photo: return "写真"
-        case .escape: return "リタイア"
+        case .escape: return "途中解除"
         }
     }
 

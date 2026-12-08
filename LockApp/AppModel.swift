@@ -271,11 +271,11 @@ final class AppModel {
 
         var proofCompletionSummary: String {
             if isAllCleanClear {
-                return "今日すべて達成（\(achievedCount) / \(totalCount)）"
+                return "今日の予定を全クリア（\(achievedCount) / \(totalCount)）"
             } else if allResolved && escapedItemCount > 0 {
-                return "達成 \(achievedCount)件 · リタイア \(escapedItemCount)件"
+                return "達成 \(achievedCount)件 · 途中解除 \(escapedItemCount)件"
             } else if escapedItemCount > 0 {
-                return "達成 \(achievedCount)件 · リタイア \(escapedItemCount)件 · 残り \(unresolvedCount)件"
+                return "達成 \(achievedCount)件 · 途中解除 \(escapedItemCount)件 · 残り \(unresolvedCount)件"
             } else {
                 return "今日 \(achievedCount) / \(totalCount) 達成"
             }
@@ -283,7 +283,7 @@ final class AppModel {
 
         var compactCounterText: String {
             if escapedItemCount > 0 {
-                return "\(achievedCount) / \(totalCount) 達成 · リタイア \(escapedItemCount)"
+                return "\(achievedCount) / \(totalCount) 達成 · 途中解除 \(escapedItemCount)"
             }
             return "\(achievedCount) / \(totalCount) 達成"
         }
@@ -603,10 +603,10 @@ final class AppModel {
             refresh()
             return true
         } catch LockError.notAllowed {
-            guardNotice = "ロック発動中はモードを切り替えられません。証明または3分待ち後に変更できます。"
+            guardNotice = "ロック中はロック方式を変更できません。解除後に変更できます。"
             return false
         } catch {
-            lastError = "モードの変更に失敗しました。"
+            lastError = "ロック方式を変更できませんでした。"
             return false
         }
     }
@@ -619,10 +619,10 @@ final class AppModel {
             refresh()
             return true
         } catch LockError.notAllowed {
-            guardNotice = "ロック発動中は開始時刻を変更できません。"
+            guardNotice = "ロック中は開始時刻を変更できません。"
             return false
         } catch {
-            lastError = "開始時刻の保存に失敗しました。"
+            lastError = "開始時刻を保存できませんでした。"
             return false
         }
     }
@@ -635,7 +635,7 @@ final class AppModel {
             refresh()
             return true
         } catch {
-            lastError = "To-Doの追加に失敗しました。"
+            lastError = "予定を追加できませんでした。"
             return false
         }
     }
@@ -648,10 +648,10 @@ final class AppModel {
             refresh()
             return true
         } catch LockError.notAllowed {
-            guardNotice = "ロック発動中は既存のTo-Doを編集できません。新しいTo-Doの追加はいつでも可能です。"
+            guardNotice = "ロック中は既存の予定を編集できません。新しい予定の追加はできます。"
             return false
         } catch {
-            lastError = "To-Doの更新に失敗しました。"
+            lastError = "予定を更新できませんでした。"
             return false
         }
     }
@@ -664,10 +664,10 @@ final class AppModel {
             refresh()
             return true
         } catch LockError.notAllowed {
-            guardNotice = "ロック発動中はTo-Doを削除できません。証明または3分待ち後に削除できます。"
+            guardNotice = "ロック中は予定を削除できません。解除後に削除できます。"
             return false
         } catch {
-            lastError = "To-Doの削除に失敗しました。"
+            lastError = "予定を削除できませんでした。"
             return false
         }
     }
@@ -754,14 +754,14 @@ final class AppModel {
             if case let .escapeWaiting(until) = snapshot.overallState {
                 Notifications.scheduleLocal(
                     id: "escape-wait",
-                    title: "3分待ちが終了しました。解除を確定できます",
+                    title: "3分待ちが終わりました。ロックを解除できます。",
                     at: until,
                     userInfo: [Notifications.UserInfoKey.route: Notifications.RouteValue.home]
                 )
             }
             return true
         } catch {
-            lastError = "3分待ちを開始できませんでした。"
+            lastError = "3分待ちを始められませんでした。"
             return false
         }
     }
@@ -774,10 +774,10 @@ final class AppModel {
             refresh()
             return true
         } catch LockError.tooEarly {
-            lastError = "まだ3分経過していません。"
+            lastError = "まだ3分経っていません。"
             return false
         } catch {
-            lastError = "解除を確定できませんでした。"
+            lastError = "ロックを解除できませんでした。"
             return false
         }
     }

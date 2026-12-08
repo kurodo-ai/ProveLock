@@ -403,7 +403,7 @@ private struct TodoStreakAndStampCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("スタンプの凡例：チェックは全クリア、マイナスはリタイア")
+        .accessibilityLabel("スタンプの見方：チェックは全クリア、マイナスは途中解除")
     }
 
     @ViewBuilder
@@ -418,7 +418,7 @@ private struct TodoStreakAndStampCard: View {
                     .foregroundStyle(theme.accentForeground)
             }
         }
-        legendItem(label: "リタイア") {
+        legendItem(label: "途中解除") {
             ZStack {
                 RoundedRectangle(cornerRadius: 4, style: .continuous)
                     .fill(theme.escapeStampFill)
@@ -538,7 +538,7 @@ private struct TodoStreakAndStampCard: View {
     private func stampAccessibility(_ state: StampState) -> String {
         switch state {
         case .proved: return "全クリア"
-        case .escaped: return "リタイアあり"
+        case .escaped: return "途中解除あり"
         case .inProgress: return "進行中"
         case .empty: return "記録なし"
         }
@@ -622,7 +622,7 @@ private struct TodoHistoryDayCard: View {
                     rows.append(BreakdownRow(
                         id: progress.todoId,
                         title: title,
-                        statusLabel: "写真クリア",
+                        statusLabel: "写真",
                         icon: "checkmark.circle.fill",
                         isPositive: true,
                         isWarning: false,
@@ -633,7 +633,7 @@ private struct TodoHistoryDayCard: View {
                     rows.append(BreakdownRow(
                         id: progress.todoId,
                         title: title,
-                        statusLabel: "タイマークリア",
+                        statusLabel: "タイマー",
                         icon: "timer",
                         isPositive: true,
                         isWarning: false,
@@ -644,7 +644,7 @@ private struct TodoHistoryDayCard: View {
                     rows.append(BreakdownRow(
                         id: progress.todoId,
                         title: title,
-                        statusLabel: "リタイア",
+                        statusLabel: "途中解除",
                         icon: "minus.circle.fill",
                         isPositive: false,
                         isWarning: true,
@@ -667,7 +667,7 @@ private struct TodoHistoryDayCard: View {
                 rows.append(BreakdownRow(
                     id: progress.todoId,
                     title: title,
-                    statusLabel: "リタイア \(progress.escapeCount)回",
+                    statusLabel: "途中解除 \(progress.escapeCount)回",
                     icon: "minus.circle.fill",
                     isPositive: false,
                     isWarning: true,
@@ -788,7 +788,7 @@ private struct TodoHistoryDayCard: View {
                     }
 
                     if escapes > 0 || record.dayEscapedAt != nil {
-                        Text(record.dayEscapedAt != nil ? "全部リタイアあり" : "リタイア \(escapes)回")
+                        Text(record.dayEscapedAt != nil ? "途中解除あり" : "途中解除 \(escapes)回")
                             .font(.caption2.weight(.medium).monospacedDigit())
                             .foregroundStyle(theme.warning)
                             .padding(.top, 2)
@@ -836,7 +836,7 @@ private struct TodoHistoryDayCard: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(theme.accentText)
             } else if escapes > 0 || record.dayEscapedAt != nil {
-                Text("\(achievedCount) / \(record.totalScheduledCount) · リタイア")
+                Text("\(achievedCount) / \(record.totalScheduledCount) · 途中解除")
                     .font(.caption.weight(.medium).monospacedDigit())
                     .foregroundStyle(theme.warning)
             } else {
@@ -914,7 +914,7 @@ private struct ProgressShareSheet: View {
                             .padding(.vertical, 12)
                     }
 
-                    Text("名前や個別の予定名は含まれず、連続日数とスタンプ実績だけが画像化されます。")
+                    Text("名前や予定の内容は含まれず、連続日数とスタンプだけが画像になります。")
                         .font(.caption)
                         .foregroundStyle(theme.lockSecondaryText)
                         .multilineTextAlignment(.center)
@@ -924,7 +924,7 @@ private struct ProgressShareSheet: View {
                 .padding(.bottom, 28)
             }
             .background(LockAtmosphereBackground())
-            .navigationTitle("達成カードをシェア")
+            .navigationTitle("記録カードをシェア")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

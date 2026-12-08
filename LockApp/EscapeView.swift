@@ -32,16 +32,9 @@ struct EscapeView: View {
 
     private var escapeExplanationText: String {
         let scopeNote = todoId != nil
-            ? "「\(targetTitle)」のロックだけを解除します（ほかの予定のロックはそのままです）。"
-            : "今日のロックをまとめて解除します。"
-        switch targetProofKind {
-        case .plain:
-            return "途中で解除したいときは、3分間待ってからリタイアできます。\(scopeNote)リタイア回数は記録に残ります。"
-        case .timer:
-            return "集中が続かない日や中断したいときは、3分間待ってからリタイアできます。\(scopeNote)リタイア回数は記録に残ります。"
-        case .photo, nil:
-            return "どうしても難しい日やAIの誤判定が起きたときは、3分間待ってからリタイアできます。\(scopeNote)リタイア回数は記録に残ります。"
-        }
+            ? "\nほかの予定のロックはそのまま残ります。"
+            : "\n今日のロックをすべて解除します。"
+        return "3分待つとロックを解除できます。途中解除の記録が残ります。\(scopeNote)"
     }
 
     private var waitingUntil: Date? {
@@ -77,7 +70,7 @@ struct EscapeView: View {
                 }
             }
             .background(LockAtmosphereBackground())
-            .navigationTitle("リタイア（3分待ち）")
+            .navigationTitle("途中で解除（3分待ち）")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -119,7 +112,7 @@ struct EscapeView: View {
             .accessibilityValue(
                 waitingUntil != nil
                     ? "\(Int(round(escapeProgress * 100)))パーセント経過"
-                    : "3分待機前"
+                    : "3分待ち開始前"
             )
 
             VStack(spacing: 12) {
@@ -142,10 +135,10 @@ struct EscapeView: View {
                             .minimumScaleFactor(0.6)
 
                         Text(ready
-                             ? (model.developerInstantEscape ? "待機スキップ済み（DEBUG）。ロックを解除できます。" : "3分経過しました。ロックを解除できます。")
+                             ? (model.developerInstantEscape ? "待機スキップ済み（DEBUG）。解除できます。" : "3分経ちました。ロックを解除できます。")
                              : (isPlainBlockTarget
-                                ? "3分待つとロックを解除できます。途中でやめてロック画面に戻ることもできます。"
-                                : "3分待つとロックを解除できます。途中でやめて証明に戻ることもできます。"))
+                                ? "3分待つと解除できます。途中でやめて戻ることもできます。"
+                                : "3分待つと解除できます。途中でやめて戻ることもできます。"))
                             .font(.footnote)
                             .foregroundStyle(theme.lockSecondaryText)
                             .multilineTextAlignment(.center)
@@ -181,12 +174,12 @@ struct EscapeView: View {
                         if model.confirmEscape(todoId: todoId) {
                             Haptics.escapeUnlocked()
                             if todoId != nil && model.isLockActive {
-                                model.guardNotice = "「\(targetTitle)」をリタイアしました（記録に残ります）。ほかの予定はロック中です。"
+                                model.guardNotice = "「\(targetTitle)」を途中解除しました。ほかの予定はロック中です。"
                             }
                             dismiss()
                         }
                     } label: {
-                        WideLabel(title: ready ? "ロックを解除する" : "3分経過後に解除できます")
+                        WideLabel(title: ready ? "ロックを解除する" : "3分経つと解除できます")
                     }
                     .buttonStyle(AppPrimaryButtonStyle())
                     .disabled(!ready)
@@ -196,7 +189,7 @@ struct EscapeView: View {
                         model.cancelEscape(todoId: todoId)
                         dismiss()
                     } label: {
-                        WideLabel(title: isPlainBlockTarget ? "やめてロック画面に戻る" : "やめて証明に戻る")
+                        WideLabel(title: isPlainBlockTarget ? "やめて戻る" : "やめて戻る")
                     }
                     .buttonStyle(AppSecondaryButtonStyle())
                 } else {
@@ -206,7 +199,7 @@ struct EscapeView: View {
                             now = Date()
                             _ = model.requestEscape(todoId: todoId)
                         } label: {
-                            WideLabel(title: "リタイアを開始する（DEBUG: 0秒）")
+                            WideLabel(title: "途中解除を始める（DEBUG: 0秒）")
                         }
                         .buttonStyle(AppSecondaryButtonStyle())
                     } else {
@@ -215,7 +208,7 @@ struct EscapeView: View {
                             now = Date()
                             _ = model.requestEscape(todoId: todoId)
                         } label: {
-                            WideLabel(title: "リタイアの3分待ちを始める")
+                            WideLabel(title: "3分待ちを始める")
                         }
                         .buttonStyle(AppPrimaryButtonStyle())
                     }

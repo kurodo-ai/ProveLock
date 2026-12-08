@@ -72,8 +72,8 @@ struct ProveLockWidgetEntry: TimelineEntry {
         case .locked: return "ロック中"
         case .timerRunning: return "計測中"
         case .plainActive: return "集中中"
-        case .escapeWaiting: return "待機中"
-        case .notYetLocked: return "予定あり"
+        case .escapeWaiting: return "3分待ち"
+        case .notYetLocked: return "ロック前"
         case .allClear: return "全クリア"
         case .escapedDone: return "終了"
         case .notScheduled: return "予定なし"
@@ -228,13 +228,13 @@ struct ProveLockWidgetProvider: TimelineProvider {
         let status: ProveLockWidgetEntry.StatusKind
         var countdownRange: ClosedRange<Date>?
         var nextStartsAt: Date?
-        var primaryTitle = activeItem?.item.title ?? "今日のTo-Do"
+        var primaryTitle = activeItem?.item.title ?? "今日の予定"
         var primaryTodoId: UUID? = activeItem?.id
 
         // Determine display status and live interval
         if snapshot.mode == .allDaily, case let .escapeWaiting(until) = snapshot.overallState {
             status = .escapeWaiting
-            primaryTitle = "今日のすべてのTo-Do"
+            primaryTitle = "今日の予定"
             primaryTodoId = nil
             if until > date {
                 countdownRange = min(date, until.addingTimeInterval(-TodoLockEngine.escapeWait))...until
@@ -251,7 +251,7 @@ struct ProveLockWidgetProvider: TimelineProvider {
             }
         } else if case let .escapeWaiting(until) = snapshot.overallState {
             status = .escapeWaiting
-            primaryTitle = "今日のすべてのTo-Do"
+            primaryTitle = "今日の予定"
             primaryTodoId = nil
             if until > date {
                 countdownRange = min(date, until.addingTimeInterval(-TodoLockEngine.escapeWait))...until
@@ -447,7 +447,7 @@ struct ProveLockStatusWidget: Widget {
             ProveLockWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("ProveLock 今日の状況")
-        .description("今日のTo-Do達成状況・連続達成日数・ロック開始時刻をひと目で確認できます。")
+        .description("今日の予定の達成状況・連続日数・次のロック時刻をひと目で確認できます。")
         .supportedFamilies([
             .systemSmall,
             .systemMedium,
@@ -643,7 +643,7 @@ private struct SmallHomeWidgetView: View {
                             Image(systemName: "checkmark.shield.fill")
                                 .font(.system(size: 9, weight: .bold))
                                 .accessibilityHidden(true)
-                            Text("タップして証明")
+                            Text("タップして解除")
                                 .font(.caption2.weight(.bold))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
@@ -767,7 +767,7 @@ private struct MediumHomeWidgetView: View {
                             Image(systemName: "checkmark.shield.fill")
                                 .font(.system(size: 9, weight: .bold))
                                 .accessibilityHidden(true)
-                            Text("タップして証明")
+                            Text("タップして解除")
                                 .font(.caption2.weight(.bold))
                                 .lineLimit(1)
                         }
@@ -809,7 +809,7 @@ private struct MediumHomeWidgetView: View {
             // Right today checklist column
             VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 4) {
-                    Text("今日のTo-Do")
+                    Text("今日の予定")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(palette.secondaryInk)
                     Spacer(minLength: 4)
@@ -825,7 +825,7 @@ private struct MediumHomeWidgetView: View {
                     Text("予定はありません")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.ink)
-                    Text("タップして今すぐ集中ロックやTo-Doを追加")
+                    Text("タップして今すぐロックや予定を追加")
                         .font(.caption2)
                         .foregroundStyle(palette.secondaryInk)
                         .lineLimit(2)
@@ -1005,7 +1005,7 @@ private struct RectangularLockScreenWidgetView: View {
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             } else {
-                Text("タップしてTo-Doを追加")
+                Text("タップして予定を追加")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

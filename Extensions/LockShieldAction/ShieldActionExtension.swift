@@ -78,8 +78,8 @@ final class ShieldActionExtension: ShieldActionDelegate {
     private func loadPresentation() -> ShieldPresentationModel {
         let fallback = ShieldPresentationModel(
             title: "ProveLock でロック中",
-            subtitle: "ProveLock を開いて証明を進めましょう。",
-            primaryButtonLabel: "証明を進める",
+            subtitle: "ProveLock を開いてロックを解除しよう。",
+            primaryButtonLabel: "解除を進める",
             secondaryButtonLabel: "閉じる",
             primaryAction: .openHome
         )

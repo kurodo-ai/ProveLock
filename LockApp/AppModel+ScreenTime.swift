@@ -143,13 +143,13 @@ extension AppModel {
     func startQuickBlock(minutes: Int, now: Date = Date()) -> Bool {
         let cal = Calendar.autoupdatingCurrent
         guard let plan = QuickFocusBuilder.make(minutes: minutes, now: now, calendar: cal) else {
-            guardNotice = "23:55以降は今日分のクイックロックを作成できません。"
+            guardNotice = "23:55以降は今すぐロックを開始できません。"
             return false
         }
 
         if config.mode == .allDaily {
             if (try? coordinator.todayRecord())?.dayEscapedAt != nil {
-                guardNotice = "今日は全部クリアをリタイア済みのため即ロックできません。明日または時間帯別で利用できます。"
+                guardNotice = "今日は途中解除済みのため今すぐロックできません。明日または時間帯別で使えます。"
                 return false
             }
         }
@@ -157,7 +157,7 @@ extension AppModel {
         let ok = addTodo(plan.item)
         if ok {
             if plan.actualMinutes < minutes {
-                guardNotice = "日付をまたがないため 23:59 まで（\(plan.actualMinutes)分）ロックを開始しました。"
+                guardNotice = "日付をまたがないため、23:59まで（\(plan.actualMinutes)分）ロックを開始しました。"
             }
             if let endDate = cal.date(bySettingHour: plan.endTime.hour, minute: plan.endTime.minute, second: 0, of: now),
                endDate > now {
@@ -178,7 +178,7 @@ extension AppModel {
         let endHour = onboardingProfile?.peakBlockEndHour ?? (peak < 23 ? peak + 1 : 23)
         let endMinute = onboardingProfile?.peakBlockEndMinute ?? (peak < 23 ? 0 : 55)
         let item = TodoItem(
-            title: "\(peak)時台のスマホ断ち",
+            title: "\(peak)時台のロック",
             schedule: .recurring(weekdays: Set(Weekday.allCases)),
             startTime: TimeOfDay(hour: peak, minute: 0),
             proof: .plain(until: TimeOfDay(hour: endHour, minute: endMinute)),
@@ -227,7 +227,7 @@ extension AppModel {
             let until = now.addingTimeInterval(seconds)
             Notifications.scheduleLocal(
                 id: "strict-weaken-ready",
-                title: "保護設定の変更が確定できます",
+                title: "抜け道防止の変更を確定できます",
                 at: until,
                 userInfo: [Notifications.UserInfoKey.route: Notifications.RouteValue.home]
             )

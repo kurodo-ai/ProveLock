@@ -84,14 +84,14 @@ public enum PreLockReminderPlanner: Sendable {
                         : "今日の予定（\(proofItems.count)件）のロックが始まります。"
                     addReminder(
                         at: config.dailyStartTime,
-                        title: "あと\(leadMinutes)分でロック開始",
+                        title: "あと\(leadMinutes)分でロックが始まります",
                         body: subtitle
                     )
                 }
                 for item in plainItems {
                     addReminder(
                         at: item.startTime,
-                        title: "あと\(leadMinutes)分で集中ロック開始",
+                        title: "あと\(leadMinutes)分で時間ロックが始まります",
                         body: "「\(item.title)」の時間ロックが始まります。"
                     )
                 }
@@ -112,7 +112,7 @@ public enum PreLockReminderPlanner: Sendable {
                     }
                     addReminder(
                         at: time,
-                        title: "あと\(leadMinutes)分でロック開始",
+                        title: "あと\(leadMinutes)分でロックが始まります",
                         body: body
                     )
                 }

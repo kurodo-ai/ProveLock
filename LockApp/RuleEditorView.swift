@@ -56,7 +56,7 @@ struct RuleEditorView: View {
 
         var title: String {
             switch self {
-            case .photo: return "写真AI"
+            case .photo: return "写真"
             case .timer: return "タイマー"
             case .plain: return "時間ロック"
             }
@@ -65,7 +65,7 @@ struct RuleEditorView: View {
         var subtitle: String {
             switch self {
             case .photo: return "撮って解除"
-            case .timer: return "集中で解除"
+            case .timer: return "集中して解除"
             case .plain: return "自動で解除"
             }
         }
@@ -190,7 +190,7 @@ struct RuleEditorView: View {
     private var navigationTitleText: String {
         if isEditing { return "予定を編集" }
         if proofSelection == .plain { return "時間ロックを追加" }
-        return isRecurring ? "習慣を追加" : "今日だけの予定を追加"
+        return isRecurring ? "予定を追加" : "今日だけの予定を追加"
     }
 
     private var isVaguePhotoTitle: Bool {
@@ -342,7 +342,7 @@ struct RuleEditorView: View {
 
     private var contentCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionHeading(proofSelection == .plain ? "ロックする時間帯" : "やること")
+            sectionHeading(proofSelection == .plain ? "ロックする時間帯" : "予定の名前")
 
             SurfaceCard {
                 VStack(alignment: .leading, spacing: 14) {
@@ -445,8 +445,8 @@ struct RuleEditorView: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(theme.accentText)
                         Text(photoHint.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                             ? "写真に写すものを指定する（任意）"
-                             : "写すもの：\(photoHint)")
+                             ? "撮るものを指定（任意）"
+                             : "撮るもの：\(photoHint)")
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(theme.lockSecondaryText)
                             .lineLimit(1)
@@ -461,7 +461,7 @@ struct RuleEditorView: View {
                 .buttonStyle(.plain)
             } else {
                 HStack {
-                    Label("写真に写すもの（AI判定用）", systemImage: "camera.viewfinder")
+                    Label("撮るもの（AI確認用）", systemImage: "camera.viewfinder")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(theme.lockSecondaryText)
                     Spacer()
@@ -489,7 +489,7 @@ struct RuleEditorView: View {
                             .font(.caption)
                             .foregroundStyle(theme.warning)
                             .padding(.top, 2)
-                        Text("このタイトルだけだとAIが迷うため、写すものを入れておくと確実に判定できます。")
+                        Text("この名前だけだとAIが判定しにくいため、写すものを書いておくと通りやすくなります。")
                             .font(.caption)
                             .foregroundStyle(theme.lockSecondaryText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -557,7 +557,7 @@ struct RuleEditorView: View {
 
     private var apiKeyMissingBanner: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("現在、写真AI判定は一時停止中です（タイマー解除は利用できます）。", systemImage: "exclamationmark.triangle.fill")
+            Label("現在、写真判定は一時停止中です（タイマーは使えます）。", systemImage: "exclamationmark.triangle.fill")
                 .font(.caption.weight(.medium))
                 .foregroundStyle(theme.warning)
                 .fixedSize(horizontal: false, vertical: true)
@@ -567,7 +567,7 @@ struct RuleEditorView: View {
                     proofSelection = .timer
                 }
             } label: {
-                Text("タイマー解除に切り替える")
+                Text("タイマーに切り替える")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(theme.accentText)
             }
@@ -693,7 +693,7 @@ struct RuleEditorView: View {
 
     private var plainLabelBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
-            TextField("ラベル（空欄でもOK：例 夜スマホ制限）", text: $title)
+            TextField("名前（空欄でもOK：例 夜のロック）", text: $title)
                 .font(.subheadline)
                 .foregroundStyle(theme.lockInk)
                 .focused($focusedField, equals: .title)
@@ -715,9 +715,9 @@ struct RuleEditorView: View {
             if !isEditing {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        plainPresetChip("夜スマホ制限", startHour: 22, startMin: 0, endHour: 23, endMin: 30)
+                        plainPresetChip("夜のロック", startHour: 22, startMin: 0, endHour: 23, endMin: 30)
                         plainPresetChip("今から1時間", startHour: nil, startMin: nil, durationMins: 60)
-                        plainPresetChip("朝ブロック", startHour: 7, startMin: 0, endHour: 8, endMin: 0)
+                        plainPresetChip("朝のロック", startHour: 7, startMin: 0, endHour: 8, endMin: 0)
                     }
                 }
             }
@@ -905,7 +905,7 @@ struct RuleEditorView: View {
         } else {
             let trimmed = Self.sanitizeTitleInput(title).trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmed.isEmpty {
-                return "やることを入力すると追加できます"
+                return "予定の名前を入力すると追加できます"
             }
         }
         return nil
@@ -993,14 +993,14 @@ struct RuleEditorView: View {
         let curTotal = cal.component(.hour, from: now) * 60 + cal.component(.minute, from: now)
         let startTotal = sTime.hour * 60 + sTime.minute
         let pastSuffix = (!isRecurring && oneOffDay == model.todayDayKey && model.config.mode != .allDaily && startTotal <= curTotal)
-            ? "（開始時刻を過ぎているため、追加するとすぐロックされます）"
+            ? "（追加するとすぐロックされます）"
             : ""
 
         switch proofSelection {
         case .plain:
             let eComps = cal.dateComponents([.hour, .minute], from: plainEndDate)
             let eTime = TimeOfDay(hour: eComps.hour ?? 9, minute: eComps.minute ?? 0)
-            return "\(dayLabel) \(Fmt.paddedTime(sTime))〜\(Fmt.paddedTime(eTime)) 自動ロック（時間になると解除）"
+            return "\(dayLabel) \(Fmt.paddedTime(sTime))〜\(Fmt.paddedTime(eTime)) 時間ロック"
 
         case .timer:
             let startText = model.config.mode == .allDaily
@@ -1014,9 +1014,9 @@ struct RuleEditorView: View {
                 : "\(Fmt.paddedTime(sTime))から自動ロック"
             let hintTrimmed = photoHint.trimmingCharacters(in: .whitespacesAndNewlines)
             if !hintTrimmed.isEmpty {
-                return "\(dayLabel) \(startText) → 「\(hintTrimmed)」を撮影で解除\(pastSuffix)"
+                return "\(dayLabel) \(startText) → 「\(hintTrimmed)」を撮って解除\(pastSuffix)"
             }
-            return "\(dayLabel) \(startText) → 写真AIで確認して解除\(pastSuffix)"
+            return "\(dayLabel) \(startText) → 写真で解除\(pastSuffix)"
         }
     }
 
@@ -1238,7 +1238,7 @@ struct RuleEditorView: View {
             if case let .plain(until) = proof {
                 trimmed = "時間ロック（\(Fmt.paddedTime(until))まで）"
             } else {
-                validationError = "やることを入力してください。"
+                validationError = "予定の名前を入力してください。"
                 focusedField = .title
                 return
             }

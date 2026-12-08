@@ -365,7 +365,7 @@ struct OnboardingView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("インタビューを閉じる")
+                .accessibilityLabel("診断を閉じる")
             } else if step != .calculating {
                 Button {
                     lightTapHaptic()
@@ -381,7 +381,7 @@ struct OnboardingView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("オンボーディングをスキップしてホームへ進む")
+                .accessibilityLabel("最初の設定をスキップしてホームへ進む")
             } else {
                 Color.clear.frame(width: 44, height: 44)
             }
@@ -942,7 +942,7 @@ struct OnboardingView: View {
                                     .foregroundStyle(hasSelection ? theme.accentText : theme.warning)
                                     .accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("ブロックする対象")
+                                    Text("ロックするアプリ")
                                         .font(.subheadline.weight(.bold))
                                         .foregroundStyle(theme.lockInk)
                                     Text(blockedSelectionSummary.shortLabel)
@@ -952,7 +952,7 @@ struct OnboardingView: View {
                                 Spacer()
                             }
 
-                            Text("選んだアプリやカテゴリは、ProveLock のロック中に自動でブロックされます。あとから設定画面でも変更できます。")
+                            Text("選んだアプリやカテゴリはロック中に開けなくなります。あとから設定で変更できます。")
                                 .font(.caption)
                                 .foregroundStyle(theme.lockSecondaryText)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -985,7 +985,7 @@ struct OnboardingView: View {
                         primaryTapFeedback()
                         showingAppPicker = true
                     } label: {
-                        WideLabel(title: "ブロック対象アプリを選ぶ", systemImage: "slider.horizontal.3")
+                        WideLabel(title: "ロックするアプリを選ぶ", systemImage: "slider.horizontal.3")
                     }
                     .buttonStyle(AppPrimaryButtonStyle())
 
