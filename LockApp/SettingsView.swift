@@ -106,7 +106,7 @@ private struct SettingsProtectionSection: View {
     var body: some View {
         InsetSection(
             title: "ロックの設定",
-            footer: "ロックするアプリや抜け道防止を設定できます。ウィジェットを置くと残り時間をすぐ見られます。"
+            footer: nil
         ) {
             NavigationLink {
                 AppSelectionView()
@@ -200,7 +200,7 @@ private struct SettingsNotificationSection: View {
         @Bindable var model = model
         InsetSection(
             title: "通知",
-            footer: "タイマー完了・3分待ち終了・ロック中画面から1タップで戻るために使います。"
+            footer: "タイマー完了や3分待ち終了を通知します"
         ) {
             Toggle(isOn: $model.preLockReminderEnabled) {
                 SettingsRowLabel(title: "ロック開始5分前に通知", systemImage: "clock.badge.exclamationmark.fill")
@@ -354,7 +354,7 @@ private struct SettingsSoundSection: View {
         @Bindable var model = model
         InsetSection(
             title: "サウンド",
-            footer: "鍵の開閉やタップ時の短い機械音を鳴らします。iPhoneの消音モード時は鳴りません。"
+            footer: "ロック開閉時の効果音（消音モード時は鳴りません）"
         ) {
             Toggle(isOn: $model.soundEffectsEnabled) {
                 SettingsRowLabel(title: "ロック・解除の効果音", systemImage: "speaker.wave.2.fill")
@@ -377,7 +377,7 @@ private struct SettingsPrivacySection: View {
     var body: some View {
         InsetSection(
             title: "写真とプライバシー",
-            footer: "撮った写真は AI（\(Config.activeAIProviderDisplayName)）での確認にだけ使い、保存せずすぐ削除されます。"
+            footer: "写真は確認後すぐ削除され、端末に保存されません"
         ) {
             HStack {
                 SettingsRowLabel(
@@ -427,7 +427,7 @@ private struct SettingsDeveloperSection: View {
         @Bindable var model = model
         InsetSection(
             title: "開発者モード（DEBUG）",
-            footer: "テスト用の一時設定です。編集ロック解除・3分待ちスキップ・解錠＆起動モーション確認ができます（本番ビルドには含まれません）。"
+            footer: "テスト用設定（本番には含まれません）"
         ) {
             Group {
                 Toggle(isOn: $model.developerEditWhileLocked) {
@@ -535,7 +535,7 @@ private struct WidgetGuideSheet: View {
                             Text("ライブアクティビティは自動で表示")
                                 .font(.subheadline.weight(.bold))
                                 .foregroundStyle(theme.lockInk)
-                            Text("タイマーや3分待ちの残り時間は、ロック画面と Dynamic Island に自動で表示されます。")
+                            Text("タイマーや3分待ち中はロック画面に自動で表示されます")
                                 .font(.footnote)
                                 .foregroundStyle(theme.lockSecondaryText)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -559,9 +559,9 @@ private struct WidgetGuideSheet: View {
                                 SettingsRowLabel(title: "ホーム画面ウィジェット（小・中）", systemImage: "apps.iphone")
                                     .font(.headline)
 
-                                guideStep(number: 1, text: "iPhone のホーム画面の何もない場所を長押しします。")
-                                guideStep(number: 2, text: "左上の「編集」→「ウィジェットを追加」をタップします。")
-                                guideStep(number: 3, text: "「ProveLock」を検索して、小または中サイズを追加します。")
+                                guideStep(number: 1, text: "ホーム画面の何もない場所を長押し")
+                                guideStep(number: 2, text: "左上の「編集」→「ウィジェットを追加」")
+                                guideStep(number: 3, text: "「ProveLock」を検索して追加")
                             }
 
                             Divider().overlay(theme.lockSurfaceBorder)
@@ -570,8 +570,8 @@ private struct WidgetGuideSheet: View {
                                 SettingsRowLabel(title: "ロック画面ウィジェット（円形・長方形）", systemImage: "lock.rectangle.on.rectangle")
                                     .font(.headline)
 
-                                guideStep(number: 1, text: "ロック画面を長押しして「カスタマイズ」→「ロック画面」を選びます。")
-                                guideStep(number: 2, text: "時計の下のウィジェット枠をタップし、「ProveLock」を追加します。")
+                                guideStep(number: 1, text: "ロック画面を長押し →「カスタマイズ」→「ロック画面」")
+                                guideStep(number: 2, text: "時計の下の枠から「ProveLock」を追加")
                             }
 
                             Divider().overlay(theme.lockSurfaceBorder)
@@ -580,8 +580,8 @@ private struct WidgetGuideSheet: View {
                                 SettingsRowLabel(title: "コントロールセンター・ショートカット", systemImage: "switch.2")
                                     .font(.headline)
 
-                                guideStep(number: 1, text: "コントロールセンター左上の「＋」→「コントロールを追加」から「ProveLock」を選ぶと、1タップで30分ロックを始められます。")
-                                guideStep(number: 2, text: "「ショートカット」アプリから「今すぐロック」「ロック状態を確認」を自動化できます。")
+                                guideStep(number: 1, text: "コントロールセンターの「＋」から「ProveLock」を追加すると、1タップで30分ロックできます")
+                                guideStep(number: 2, text: "「ショートカット」アプリから自動化もできます")
                             }
                         }
                     }
@@ -635,7 +635,7 @@ private struct ThemePickerView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 InsetSection(
-                    footer: "標準テーマは iPhone のライト / ダークに自動連動します。限定4テーマは Pro で使えます。"
+                    footer: "標準はライト / ダーク連動。限定4テーマは Pro で使えます"
                 ) {
                     VStack(alignment: .leading, spacing: 12) {
                         ThemePresetCard(
@@ -722,7 +722,7 @@ private struct AppIconPickerView: View {
             VStack(alignment: .leading, spacing: 20) {
                 InsetSection(
                     title: "アプリアイコン",
-                    footer: "標準アイコンは iPhone のライト / ダークに自動連動します。限定4アイコンは Pro で使えます。"
+                    footer: "標準はライト / ダーク連動。限定4アイコンは Pro で使えます"
                 ) {
                     VStack(alignment: .leading, spacing: 12) {
                         Button {
@@ -1133,7 +1133,7 @@ private struct ProThemePreviewSheet: View {
                             .font(.headline)
                             .foregroundStyle(activeTheme.lockInk)
 
-                        Text("ロックや解除などの基本機能はずっと無料です。Pro では限定4テーマと着せ替えアイコンが使えます。")
+                        Text("基本機能はずっと無料。Pro で限定テーマとアイコンが使えます")
                             .font(.footnote)
                             .foregroundStyle(activeTheme.lockSecondaryText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1348,7 +1348,7 @@ private struct StrictProtectionSettingsView: View {
                             .font(.headline.weight(.bold))
                             .foregroundStyle(theme.lockInk)
                     }
-                    Text("オンの間、スクリーンタイム機能でアプリ削除と時刻の手動変更を制限します。")
+                    Text("アプリ削除と時刻の手動変更を制限します")
                         .font(.subheadline)
                         .foregroundStyle(theme.lockSecondaryText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1359,7 +1359,7 @@ private struct StrictProtectionSettingsView: View {
                             .foregroundStyle(theme.warning)
                             .padding(.top, 2)
                             .accessibilityHidden(true)
-                        Text("有効な間は他のアプリも一時的に削除できなくなります。ロック解除またはオフにすると元に戻ります。")
+                        Text("有効中は他のアプリも削除できなくなります")
                             .font(.caption)
                             .foregroundStyle(theme.lockSecondaryText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1383,7 +1383,7 @@ private struct StrictProtectionSettingsView: View {
                                 .foregroundStyle(theme.warning)
                                 .padding(.top, 1)
                                 .accessibilityHidden(true)
-                            Text("使うには、先に「ロックするアプリ」でスクリーンタイムを許可してください。")
+                            Text("先に「ロックするアプリ」で許可が必要です")
                                 .font(.footnote.weight(.medium))
                                 .foregroundStyle(theme.lockInk)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -1540,11 +1540,11 @@ private struct StrictProtectionSettingsView: View {
                 }
 
                 if isReady {
-                    Text("3分間の待機が終わりました。下のボタンで変更を確定できます。")
+                    Text("3分経ちました。変更を確定できます")
                         .font(.subheadline)
                         .foregroundStyle(theme.lockSecondaryText)
                 } else {
-                    Text("すぐにオフにできないよう3分待ちが必要です。残り \(Fmt.countdown(TimeInterval(remaining)))")
+                    Text("変更まであと \(Fmt.countdown(TimeInterval(remaining)))")
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(theme.lockSecondaryText)
                         .contentTransition(.numericText(countsDown: true))
@@ -1594,7 +1594,7 @@ private struct StrictProtectionSettingsView: View {
                 feedbackMessage = nil
             case .blockedWhileLocked:
                 Haptics.warning()
-                feedbackMessage = "ロック中は設定を弱められません。ロック解除後に変更してください。"
+                feedbackMessage = "ロック中は設定を弱められません"
             case .waitStarted:
                 Haptics.selection()
                 feedbackMessage = nil

@@ -21,11 +21,11 @@ public enum StrictProtectionMode: String, Codable, CaseIterable, Sendable, Ident
     public var shortDescription: String {
         switch self {
         case .off:
-            return "アプリ削除や時刻変更を制限しません。"
+            return "制限なし"
         case .whileLocked:
-            return "ロック中だけアプリ削除と時刻変更を防ぎ、解除すると元に戻ります。"
+            return "ロック中だけ削除と時刻変更を防止"
         case .alwaysOn:
-            return "いつでもアプリ削除と時刻変更を防ぎます。オフにするにはロック解除中に3分待つ必要があります。"
+            return "常に防止（オフにするには3分待ち）"
         }
     }
 }

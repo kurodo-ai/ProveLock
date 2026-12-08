@@ -9,11 +9,11 @@ public enum PhotoQualityRejectReason: Equatable, Sendable {
     public var userMessage: String {
         switch self {
         case .tooDark:
-            return "写真が暗すぎるようです。明るい場所で撮り直してください。"
+            return "暗すぎます。明るい場所で撮り直してください"
         case .tooBright:
-            return "画面が白飛びしています。対象がはっきり写るように撮り直してください。"
+            return "白飛びしています。はっきり写るように撮り直してください"
         case .tooFlat:
-            return "対象が判別できません。ノートや作業場所が写るように少し離して撮ってください。"
+            return "対象が判別できません。少し離して撮り直してください"
         }
     }
 }

@@ -7,7 +7,7 @@ import WidgetKit
 /// and immediately triggers a 30-minute quick focus lock.
 struct StartQuickFocusControlIntent: AppIntent {
     static var title: LocalizedStringResource = "30分ロックを開始"
-    static var description = IntentDescription("ProveLock を開いて30分間ロックします。")
+    static var description = IntentDescription("30分間ロックを開始")
     static var openAppWhenRun: Bool = true
 
     func perform() async throws -> some IntentResult {
@@ -30,6 +30,6 @@ struct ProveLockQuickFocusControl: ControlWidget {
             }
         }
         .displayName("30分ロック")
-        .description("1タップで30分間ロックを開始します。")
+        .description("30分間ロックを開始")
     }
 }

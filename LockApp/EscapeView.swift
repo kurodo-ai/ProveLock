@@ -31,10 +31,9 @@ struct EscapeView: View {
     }
 
     private var escapeExplanationText: String {
-        let scopeNote = todoId != nil
-            ? "\nほかの予定のロックはそのまま残ります。"
-            : "\n今日のロックをすべて解除します。"
-        return "3分待つとロックを解除できます。途中解除の記録が残ります。\(scopeNote)"
+        return todoId != nil
+            ? "3分待つと解除できます（途中解除として記録）。\nほかの予定のロックは残ります。"
+            : "3分待つと今日のロックを解除します（途中解除として記録）。"
     }
 
     private var waitingUntil: Date? {
@@ -135,10 +134,10 @@ struct EscapeView: View {
                             .minimumScaleFactor(0.6)
 
                         Text(ready
-                             ? (model.developerInstantEscape ? "待機スキップ済み（DEBUG）。解除できます。" : "3分経ちました。ロックを解除できます。")
+                             ? (model.developerInstantEscape ? "待機スキップ済み（DEBUG）。解除できます。" : "3分経ちました")
                              : (isPlainBlockTarget
-                                ? "3分待つと解除できます。途中でやめて戻ることもできます。"
-                                : "3分待つと解除できます。途中でやめて戻ることもできます。"))
+                                ? "3分待つと解除できます"
+                                : "3分待つと解除できます"))
                             .font(.footnote)
                             .foregroundStyle(theme.lockSecondaryText)
                             .multilineTextAlignment(.center)
@@ -174,7 +173,7 @@ struct EscapeView: View {
                         if model.confirmEscape(todoId: todoId) {
                             Haptics.escapeUnlocked()
                             if todoId != nil && model.isLockActive {
-                                model.guardNotice = "「\(targetTitle)」を途中解除しました。ほかの予定はロック中です。"
+                                model.guardNotice = "「\(targetTitle)」を途中解除しました"
                             }
                             dismiss()
                         }

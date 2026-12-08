@@ -78,7 +78,7 @@ final class ShieldActionExtension: ShieldActionDelegate {
     private func loadPresentation() -> ShieldPresentationModel {
         let fallback = ShieldPresentationModel(
             title: "ProveLock でロック中",
-            subtitle: "ProveLock を開いてロックを解除しよう。",
+            subtitle: "今日の予定をクリアすると解除されます",
             primaryButtonLabel: "解除を進める",
             secondaryButtonLabel: "閉じる",
             primaryAction: .openHome

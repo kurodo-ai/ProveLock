@@ -152,15 +152,15 @@ final class Part2PrepTests: XCTestCase {
         let lockedTime = date(year: 2026, month: 11, day: 24, hour: 8, minute: 0)
         let p1 = try XCTUnwrap(engine.shieldPresentation(record: rec, now: lockedTime))
         XCTAssertEqual(p1.primaryAction, .openHome)
-        XCTAssertTrue(p1.title.contains("残り2件"))
-        XCTAssertTrue(p1.subtitle.contains("残り2件"))
-        XCTAssertTrue(p1.subtitle.contains("好きな順番"))
+        XCTAssertTrue(p1.title.contains("あと2件"))
+        XCTAssertFalse(p1.subtitle.contains("好きな順番"))
+        XCTAssertFalse(p1.subtitle.contains("下のボタン"))
 
         // Complete photo -> primary shifts to timer To-Do
         try engine.recordPhotoVerdict(todoId: photoTodo.id, matches: true, record: &rec, now: lockedTime)
         let p2 = try XCTUnwrap(engine.shieldPresentation(record: rec, now: lockedTime))
         XCTAssertEqual(p2.primaryAction, .openTimerProof(todoId: timerTodo.id))
-        XCTAssertEqual(p2.primaryButtonLabel, "タイマーをはじめる")
+        XCTAssertEqual(p2.primaryButtonLabel, "タイマーを始める")
 
         // Start timer -> copy updates to running
         try engine.startTimer(todoId: timerTodo.id, record: &rec, now: lockedTime)
@@ -172,8 +172,8 @@ final class Part2PrepTests: XCTestCase {
         let p4 = try XCTUnwrap(engine.shieldPresentation(record: rec, now: lockedTime))
         XCTAssertEqual(p4.primaryAction, .openEscape(todoId: nil))
         XCTAssertEqual(p4.title, "3分待ち中")
-        XCTAssertTrue(p1.subtitle.contains("通知"))
-        XCTAssertTrue(p4.subtitle.contains("通知"))
+        XCTAssertFalse(p1.subtitle.contains("下のボタン"))
+        XCTAssertFalse(p4.subtitle.contains("下のボタン"))
         XCTAssertEqual(p1.visualKind, .genericLocked)
         XCTAssertEqual(p2.visualKind, .timerIdle)
         XCTAssertEqual(p3.visualKind, .timerRunning)

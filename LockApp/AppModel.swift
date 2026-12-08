@@ -603,7 +603,7 @@ final class AppModel {
             refresh()
             return true
         } catch LockError.notAllowed {
-            guardNotice = "ロック中はロック方式を変更できません。解除後に変更できます。"
+            guardNotice = "ロック中は変更できません"
             return false
         } catch {
             lastError = "ロック方式を変更できませんでした。"
@@ -648,7 +648,7 @@ final class AppModel {
             refresh()
             return true
         } catch LockError.notAllowed {
-            guardNotice = "ロック中は既存の予定を編集できません。新しい予定の追加はできます。"
+            guardNotice = "ロック中は編集できません（追加はできます）"
             return false
         } catch {
             lastError = "予定を更新できませんでした。"
@@ -664,7 +664,7 @@ final class AppModel {
             refresh()
             return true
         } catch LockError.notAllowed {
-            guardNotice = "ロック中は予定を削除できません。解除後に削除できます。"
+            guardNotice = "ロック中は削除できません"
             return false
         } catch {
             lastError = "予定を削除できませんでした。"
@@ -754,7 +754,7 @@ final class AppModel {
             if case let .escapeWaiting(until) = snapshot.overallState {
                 Notifications.scheduleLocal(
                     id: "escape-wait",
-                    title: "3分待ちが終わりました。ロックを解除できます。",
+                    title: "3分経ちました。ロックを解除できます",
                     at: until,
                     userInfo: [Notifications.UserInfoKey.route: Notifications.RouteValue.home]
                 )

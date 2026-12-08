@@ -130,7 +130,7 @@ struct PhotoProofView: View {
                             .font(.title2.weight(.bold))
                             .foregroundStyle(theme.lockInk)
                     }
-                    Text("最初に一度だけ確認しています。写真は保存されません。")
+                    Text("写真は保存されません")
                         .font(.footnote)
                         .foregroundStyle(theme.lockSecondaryText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -139,14 +139,14 @@ struct PhotoProofView: View {
                 SurfaceCard {
                     VStack(alignment: .leading, spacing: 12) {
                         VStack(alignment: .leading, spacing: 12) {
-                            consentBullet("その場でカメラ撮影（写真フォルダからは選べません）", icon: "camera")
-                            consentBullet("確認のため外部AI（\(Config.activeAIProviderDisplayName)）へ一時送信", icon: "sparkles")
-                            consentBullet("iPhoneには保存せず、確認後すぐ削除", icon: "trash")
+                            consentBullet("その場でカメラ撮影（フォルダ不可）", icon: "camera")
+                            consentBullet("AI（\(Config.activeAIProviderDisplayName)）で一時確認", icon: "sparkles")
+                            consentBullet("確認後すぐ削除（端末に保存しない）", icon: "trash")
                         }
 
                         Divider().overlay(theme.lockSurfaceBorder)
 
-                        Text("顔や個人情報が写らないように撮ってください。")
+                        Text("顔や個人情報は写らないようにしてください")
                             .font(.caption)
                             .foregroundStyle(theme.lockSecondaryText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -159,7 +159,7 @@ struct PhotoProofView: View {
                             .foregroundStyle(theme.warning)
                             .padding(.top, 1)
                             .accessibilityHidden(true)
-                        Text("現在、写真判定は一時停止中です。タイマーまたは途中解除（3分待ち）を使ってください。")
+                        Text("写真判定は一時停止中です")
                             .font(.footnote)
                             .foregroundStyle(theme.lockInk)
                             .fixedSize(horizontal: false, vertical: true)
@@ -212,10 +212,10 @@ struct PhotoProofView: View {
             return "\(scheduleText) · クリア済み"
         }
         if model.config.mode == .perTodo {
-            return "\(scheduleText) · AIが確認すると解除されます"
+            return "\(scheduleText) · 写真で解除"
         }
         if outcome.unresolvedCount <= 1 {
-            return "\(scheduleText) · これをクリアすると全部解除"
+            return "\(scheduleText) · あと1件で全解除"
         }
         return "\(scheduleText) · あと\(outcome.unresolvedCount)件で全解除（\(outcome.achievedCount)/\(outcome.totalCount)）"
     }
@@ -289,25 +289,25 @@ struct PhotoProofView: View {
                                     .font(.subheadline.weight(.bold))
                                     .foregroundStyle(theme.lockInk)
                                     .fixedSize(horizontal: false, vertical: true)
-                                Text("はっきり写るように撮ってください。")
+                                Text("はっきり写るように撮影")
                                     .font(.caption)
                                     .foregroundStyle(theme.lockSecondaryText)
                                     .fixedSize(horizontal: false, vertical: true)
                             } else if PhotoTitleClarity.needsPhotoHint(title: todo.title, photoHint: nil) {
-                                Text("この名前だけだとAIが判定しにくい場合があります")
+                                Text("判定しにくい名前です")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(theme.lockInk)
                                     .fixedSize(horizontal: false, vertical: true)
                                 Text(
                                     model.isConfigEditBlocked
-                                        ? "取り組んだものが分かるように撮ってください（解除後、予定の編集で「撮るもの」を設定すると通りやすくなります）。"
-                                        : "取り組んだものが分かるように撮るか、予定の編集で「撮るもの」を設定してください。"
+                                        ? "取り組んだものが分かるように撮ってください"
+                                        : "取り組んだものが分かるように撮ってください"
                                 )
                                     .font(.caption)
                                     .foregroundStyle(theme.lockSecondaryText)
                                     .fixedSize(horizontal: false, vertical: true)
                             } else {
-                                Text("「\(todo.title)」に取り組んだことが分かる写真を撮ってください")
+                                Text("「\(todo.title)」が分かる写真を撮ってください")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(theme.lockInk)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -328,7 +328,7 @@ struct PhotoProofView: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(theme.lockMutedText)
                             .accessibilityHidden(true)
-                        Text("写真は保存されず、確認後すぐ削除されます")
+                        Text("写真は確認後すぐ削除されます")
                             .font(.caption)
                             .foregroundStyle(theme.lockSecondaryText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -381,9 +381,9 @@ struct PhotoProofView: View {
         let lower = todo.title
         let cleaningWords = ["片づけ", "片付け", "掃除", "整理", "洗濯", "皿洗い", "キッチン", "部屋"]
         if cleaningWords.contains(where: { lower.contains($0) }) {
-            return "片づいた机や床・部屋全体など、取り組んだ様子が伝わる写真を1枚撮ります。"
+            return "片づいた机や部屋など、結果が分かる1枚を撮ります"
         }
-        return "取り組んだ場所やモノ（机・ノート・器具など）がはっきり伝わる写真を1枚撮ります。"
+        return "机・ノート・器具などがはっきり写る1枚を撮ります"
     }
 
     private var shootingTipsList: some View {
@@ -392,19 +392,19 @@ struct PhotoProofView: View {
                 icon: "checkmark.circle.fill",
                 tint: theme.success,
                 title: "明るく・全体がわかる角度で",
-                detail: "ピントを合わせると数秒で確認できます"
+                detail: "ピントを合わせて撮影"
             )
             briefingRow(
                 icon: "xmark.circle.fill",
                 tint: theme.danger,
-                title: "暗い・ブレた・関係ない写真は通りません",
-                detail: "その場でのカメラ撮影のみ（写真フォルダ不可）"
+                title: "暗い・ブレた写真は不可",
+                detail: "その場で撮影（フォルダ不可）"
             )
             briefingRow(
                 icon: "lock.shield.fill",
                 tint: theme.accentText,
                 title: "保存せず確認後すぐ削除",
-                detail: "\(Config.activeAIProviderDisplayName) で一時的に確認します（顔・個人情報は避けてください）"
+                detail: "確認後すぐ削除（顔・個人情報は避けてください）"
             )
         }
     }
@@ -719,7 +719,7 @@ struct PhotoProofView: View {
                     Haptics.selection()
                     showingEscape = true
                 } label: {
-                    Text("うまく確認されないときは（3分待ちで解除）")
+                    Text("途中で解除する（3分待ち）")
                         .font(.footnote.weight(.medium))
                         .foregroundStyle(theme.lockMutedText)
                         .multilineTextAlignment(.center)
@@ -748,7 +748,7 @@ struct PhotoProofView: View {
             return
         case let .dailyLimitReached(limit):
             Haptics.warning()
-            errorMessage = "今日の写真確認の上限（\(limit)回）に達しました。途中解除（3分待ち）を使うか、明日もう一度お試しください。"
+            errorMessage = "今日の写真確認の上限（\(limit)回）に達しました"
             return
         }
 
@@ -870,13 +870,13 @@ struct PhotoProofView: View {
                 Haptics.rejected()
             }
         } catch JudgeError.network {
-            errorMessage = "通信できませんでした。電波を確認してもう一度試してください（回数にはカウントされません）。"
+            errorMessage = "通信できませんでした（回数消費なし）"
         } catch JudgeError.timeout {
-            errorMessage = "応答に時間がかかっています。少し待ってからもう一度試してください。"
+            errorMessage = "応答が遅れています。もう一度試してください"
         } catch LockError.notAllowed {
             errorMessage = "予定の内容が変わったため送信を中止しました。"
         } catch {
-            errorMessage = "確認結果を受け取れませんでした。撮り直すか、途中解除（3分待ち）を使ってください。"
+            errorMessage = "確認できませんでした。撮り直してください"
         }
     }
 }

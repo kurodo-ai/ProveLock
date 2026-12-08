@@ -447,7 +447,7 @@ struct ProveLockStatusWidget: Widget {
             ProveLockWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("ProveLock 今日の状況")
-        .description("今日の予定の達成状況・連続日数・次のロック時刻をひと目で確認できます。")
+        .description("今日の達成状況・連続日数・次のロックを表示")
         .supportedFamilies([
             .systemSmall,
             .systemMedium,
@@ -643,7 +643,7 @@ private struct SmallHomeWidgetView: View {
                             Image(systemName: "checkmark.shield.fill")
                                 .font(.system(size: 9, weight: .bold))
                                 .accessibilityHidden(true)
-                            Text("タップして解除")
+                            Text("解除する")
                                 .font(.caption2.weight(.bold))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
@@ -657,7 +657,7 @@ private struct SmallHomeWidgetView: View {
                                 .foregroundStyle(palette.secondaryInk)
                         }
                     } else {
-                        Text(entry.totalCount > 0 ? "達成 \(entry.completedCount)/\(entry.totalCount)" : "タップして追加")
+                        Text(entry.totalCount > 0 ? "達成 \(entry.completedCount)/\(entry.totalCount)" : "予定を追加")
                             .font(.caption2.weight(.semibold).monospacedDigit())
                             .foregroundStyle(palette.secondaryInk)
                         Spacer()
@@ -767,7 +767,7 @@ private struct MediumHomeWidgetView: View {
                             Image(systemName: "checkmark.shield.fill")
                                 .font(.system(size: 9, weight: .bold))
                                 .accessibilityHidden(true)
-                            Text("タップして解除")
+                            Text("解除する")
                                 .font(.caption2.weight(.bold))
                                 .lineLimit(1)
                         }
@@ -825,7 +825,7 @@ private struct MediumHomeWidgetView: View {
                     Text("予定はありません")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.ink)
-                    Text("タップして今すぐロックや予定を追加")
+                    Text("今すぐロック / 予定を追加")
                         .font(.caption2)
                         .foregroundStyle(palette.secondaryInk)
                         .lineLimit(2)
@@ -1005,7 +1005,7 @@ private struct RectangularLockScreenWidgetView: View {
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             } else {
-                Text("タップして予定を追加")
+                Text("予定を追加")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

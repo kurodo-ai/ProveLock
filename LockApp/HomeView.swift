@@ -237,8 +237,8 @@ struct HomeView: View {
                 let willLockImmediately = curMinutes >= 7 * 60
                 Text(
                     willLockImmediately
-                        ? "「07:00 勉強（写真）」「18:00 筋トレ 10分（タイマー）」「22:00 読書（写真）」を追加します。\n開始時刻を過ぎている予定があるため、追加するとすぐロックされます。"
-                        : "「07:00 勉強（写真）」「18:00 筋トレ 10分（タイマー）」「22:00 読書（写真）」を追加します。開始時刻になると自動でロックされます。"
+                        ? "勉強（07:00）・筋トレ（18:00）・読書（22:00）を追加します。\n開始時刻を過ぎているため、すぐロックされます。"
+                        : "勉強（07:00）・筋トレ（18:00）・読書（22:00）を追加します。"
                 )
             }
             .sheet(isPresented: $showingAppSelection, onDismiss: {
@@ -502,9 +502,7 @@ struct HomeView: View {
 
                     let sub: String = {
                         if model.config.mode == .allDaily {
-                            return lockedItems.count > 1
-                                ? "\(Fmt.proof(active.item.proof)) · 好きな順で解除"
-                                : Fmt.proof(active.item.proof)
+                            return Fmt.proof(active.item.proof)
                         }
                         return "\(Fmt.schedule(active.item.schedule, today: model.todayDayKey)) · \(Fmt.proof(active.item.proof))"
                     }()
@@ -730,7 +728,7 @@ struct HomeView: View {
         case let .plain(until):
             HStack(spacing: 6) {
                 Image(systemName: "clock")
-                Text("\(Fmt.time(until)) に自動で解除されます")
+                Text("\(Fmt.time(until)) に自動解除")
                     .fixedSize(horizontal: false, vertical: true)
             }
             .font(.footnote)
@@ -850,26 +848,26 @@ struct HomeView: View {
             pillTitle = "全クリア"
             badgeTint = theme.accentText
             headline = "今日の予定を全クリア"
-            subline = "ロック解除済み。アプリを自由に使えます。"
+            subline = "ロック解除済み"
         } else if usedDayEscape {
             pillTitle = "途中解除"
             badgeTint = theme.warning
             headline = "途中で解除しました"
-            subline = "\(Fmt.time(until)) まで解除中です。"
+            subline = "\(Fmt.time(until)) まで解除中"
         } else if allFinished && escapedCount > 0 {
             pillTitle = "途中解除"
             badgeTint = theme.warning
             headline = achievedCount == 0
                 ? "途中で解除しました"
                 : "達成 \(achievedCount)件 · 途中解除 \(escapedCount)件"
-            subline = "ロックを解除しました。必要なら「今すぐロック」から再開できます。"
+            subline = "ロックを解除しました"
         } else {
             pillTitle = "解除中"
             badgeTint = theme.accentText
             headline = "次は \(Fmt.time(until)) にロック"
             subline = hasUpcomingProvableItem
-                ? "\(Fmt.roughRemaining(until.timeIntervalSince(now))) · 開始前に済ませることもできます"
-                : "\(Fmt.roughRemaining(until.timeIntervalSince(now))) · 時間になると自動でロック"
+                ? "\(Fmt.roughRemaining(until.timeIntervalSince(now))) · 先にクリアもOK"
+                : "\(Fmt.roughRemaining(until.timeIntervalSince(now)))"
         }
 
         return VStack(spacing: 14) {
@@ -941,8 +939,8 @@ struct HomeView: View {
     private func notYetLockedContent(startsAt: Date) -> some View {
         let rem = max(0, startsAt.timeIntervalSince(now))
         let waitSubline = hasUpcomingProvableItem
-            ? "\(Fmt.roughRemaining(rem)) · 開始前に済ませることもできます"
-            : "\(Fmt.roughRemaining(rem)) · 時間になると自動でロック"
+            ? "\(Fmt.roughRemaining(rem)) · 先にクリアもOK"
+            : "\(Fmt.roughRemaining(rem))"
         return VStack(spacing: 14) {
             heroStageHeader(
                 pillTitle: "ロック前",
@@ -1048,8 +1046,8 @@ struct HomeView: View {
             ? (model.screenTimeAuthState == .denied ? "スクリーンタイムが拒否されています" : "スクリーンタイムが未許可です")
             : "ロックするアプリが未選択です"
         let message = isAuthMissing
-            ? "アプリをロックするには、スクリーンタイムの許可が必要です。"
-            : "SNSや動画など、ロック中に止めたいアプリを選んでください。"
+            ? "ロックするには許可が必要です"
+            : "止めたいアプリを選んでください"
         let buttonTitle = isAuthMissing ? "スクリーンタイムを設定する" : "ロックするアプリを選ぶ"
         let icon = isAuthMissing ? "exclamationmark.shield.fill" : "apps.iphone.badge.plus"
 
@@ -1151,7 +1149,7 @@ struct HomeView: View {
                         .font(.headline)
                         .foregroundStyle(ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("1タップで毎日 \(range) を自動ロックします。時間帯はあとから変更できます。")
+                    Text("毎日 \(range) を自動ロック（あとから変更可）")
                         .font(.footnote)
                         .foregroundStyle(secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1244,7 +1242,7 @@ struct HomeView: View {
             Divider().overlay(border)
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("定番の予定（あとから変更OK）")
+                Text("定番の予定")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(secondaryInk)
 
@@ -1253,7 +1251,7 @@ struct HomeView: View {
                 starterPreviewRow(time: "22:00", title: "読書", detail: "今日だけ · 写真で解除")
             }
 
-            Text("ロック中でも3分待てば途中で解除できます。")
+            Text("3分待てば途中解除もできます")
                 .font(.caption2)
                 .foregroundStyle(mutedInk)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1275,7 +1273,7 @@ struct HomeView: View {
                             .foregroundStyle(ink)
                             .fixedSize(horizontal: false, vertical: true)
                         if !isA11y {
-                            Text("今すぐロックを試すか、毎日の予定を作れます。")
+                            Text("今すぐロックするか、予定を追加してください")
                                 .font(.footnote)
                                 .foregroundStyle(secondaryInk)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -1307,7 +1305,7 @@ struct HomeView: View {
                             .foregroundStyle(ink)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
-                        let restBody = "今日の予定はありません。右上の＋から追加できます。"
+                        let restBody = "今日の予定はありません"
                         Text(restBody)
                             .font(.footnote)
                             .foregroundStyle(secondaryInk)

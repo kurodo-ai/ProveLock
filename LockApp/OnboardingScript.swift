@@ -233,11 +233,11 @@ enum OnboardingBlockMethod: String, CaseIterable, Identifiable, Sendable {
     var detail: String {
         switch self {
         case .photoAI:
-            return "ノートや机などをその場で撮影。AIが確認するとロックが解除されます（過去の写真は使えません）。"
+            return "その場で撮影し、AIが確認すると解除されます"
         case .timer:
-            return "「30分読書」「10分筋トレ」など写真に撮りにくい予定に。タイマーが終わると解除されます。"
+            return "決めた時間だけ集中。タイマーが終わると解除されます"
         case .plainBlock:
-            return "夜のスマホ断ちなどに。開始と終了の時刻を決めれば、その時間帯だけ自動でロックします。"
+            return "決めた時間帯だけ自動でロックします"
         }
     }
 
@@ -307,11 +307,11 @@ enum OnboardingScript {
         "本当に\(formatHours(estimatedHours))時間だけかな？"
     }
     static let permissionCallout = "答え合わせをしよう。"
-    static let permissionNote = "使用時間の診断と、アプリのロックだけに使い、データは外部に送信されません。"
+    static let permissionNote = "診断とロックだけに使い、外部には送信されません"
     static let permissionPreviewFootnote = "※端末のスクリーンタイム集計データから直接診断します。"
     static let permissionActionTitle = "スクリーンタイムを許可して進む"
     static let permissionDeniedTitle = "スクリーンタイムが未許可です"
-    static let permissionDeniedBody = "未許可のままでも推定値でプレビューは見られますが、アプリロック機能は使えません。あとから設定画面でも許可できます。"
+    static let permissionDeniedBody = "未許可だとロック機能は使えません（あとから設定でも許可できます）"
     static let permissionRetryTitle = "もう一度許可する"
     static let permissionPreviewTitle = "推定値でプレビューを見る"
 
@@ -389,7 +389,7 @@ enum OnboardingScript {
         "我慢するだけじゃ続かない。\n目標をやり切った証明が、\nスマホを開ける『鍵』になる。"
     }
     static let blockMethodsSectionTitle = "3つのロック方法"
-    static let blockMethodsSectionSubtitle = "あとからシーンに合わせていつでも使い分けられます"
+    static let blockMethodsSectionSubtitle = "あとからいつでも使い分けられます"
 
     // Step 11 (Now Step 10 of 10): Direct Slide Down to Lock -> Shackle Zoom In -> Home
     static let readyLine = "じゃあ、早速始めよう"

@@ -291,18 +291,16 @@ public extension TodoLockEngine {
         let targetName = blockedTargetName?
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let targetPrefix = (targetName?.isEmpty == false)
-            ? "「\(targetName!)」はロック中です。\n"
+            ? "\(targetName!)はロック中\n"
             : ""
 
         let remainingCount = max(1, snap.totalCount - snap.completedCount)
         let countSuffix = snap.mode == .allDaily && remainingCount > 1
-            ? "（残り\(remainingCount)件）"
+            ? "（あと\(remainingCount)件）"
             : ""
         let dailyProgress: Double? = (snap.mode == .allDaily && snap.totalCount > 1 && snap.completedCount > 0)
             ? min(1.0, max(0.0, Double(snap.completedCount) / Double(snap.totalCount)))
             : nil
-
-        let openCue = "\n下のボタンを押して、届く通知をタップすると開けます。"
 
         if case let .escapeWaiting(overallUntil) = snap.overallState {
             let escItem = snap.mode == .perTodo
@@ -324,8 +322,8 @@ public extension TodoLockEngine {
             let label = escItem?.item.title ?? (snap.mode == .allDaily ? "今日の予定" : active?.item.title ?? "今日のロック")
             return ShieldPresentationModel(
                 title: "3分待ち中",
-                subtitle: "\(targetPrefix)「\(label)」の途中解除まで\(remainingText)。\nこのまま戻ることもできます。\(openCue)",
-                notificationBody: "「\(label)」の途中解除まで\(remainingText)です。タップして確認します。",
+                subtitle: "\(targetPrefix)解除まで\(remainingText)",
+                notificationBody: "「\(label)」の途中解除まで\(remainingText)",
                 primaryButtonLabel: "残り時間を見る",
                 secondaryButtonLabel: "閉じる",
                 primaryAction: .openEscape(todoId: escItem?.id),
@@ -337,8 +335,8 @@ public extension TodoLockEngine {
         guard let active else {
             return ShieldPresentationModel(
                 title: "ロック中",
-                subtitle: "\(targetPrefix)今日の予定をクリアすると解除されます。\(openCue)",
-                notificationBody: "タップして今日の予定を開きます。",
+                subtitle: "\(targetPrefix)今日の予定をクリアすると解除されます",
+                notificationBody: "今日の予定を開く",
                 primaryButtonLabel: "ProveLock を開く",
                 secondaryButtonLabel: "閉じる",
                 primaryAction: .openHome,
@@ -354,11 +352,11 @@ public extension TodoLockEngine {
             }
             if !isAnyTimerRunning {
                 return ShieldPresentationModel(
-                    title: "残り\(remainingCount)件をクリアしよう",
-                    subtitle: "\(targetPrefix)好きな順番でクリアすると解除されます（残り\(remainingCount)件）。\(openCue)",
-                    notificationBody: "タップして残りの予定（\(remainingCount)件）から選んで解除します。",
-                    primaryButtonLabel: "予定を選んで解除",
-                    secondaryButtonLabel: "あとで",
+                    title: "あと\(remainingCount)件で解除",
+                    subtitle: "\(targetPrefix)今日の予定をクリアすると解除されます",
+                    notificationBody: "残り\(remainingCount)件の予定を確認",
+                    primaryButtonLabel: "ProveLock を開く",
+                    secondaryButtonLabel: "閉じる",
                     primaryAction: .openHome,
                     visualKind: .genericLocked,
                     progress: dailyProgress
@@ -369,11 +367,11 @@ public extension TodoLockEngine {
         switch active.item.proof {
         case .photo:
             return ShieldPresentationModel(
-                title: "「\(active.item.title)」をクリアしよう",
-                subtitle: "\(targetPrefix)写真を撮って確認すると解除されます\(countSuffix)。\(openCue)",
-                notificationBody: "タップして「\(active.item.title)」の写真を撮ります。",
+                title: active.item.title,
+                subtitle: "\(targetPrefix)写真で確認すると解除されます\(countSuffix)",
+                notificationBody: "「\(active.item.title)」の写真を撮る",
                 primaryButtonLabel: "写真で解除する",
-                secondaryButtonLabel: "あとで",
+                secondaryButtonLabel: "閉じる",
                 primaryAction: .openPhotoProof(todoId: active.id),
                 visualKind: .photoProof,
                 progress: dailyProgress
@@ -386,9 +384,9 @@ public extension TodoLockEngine {
                 let timerProgress = min(1.0, max(0.0, 1.0 - remaining / totalSeconds))
                 let remainingText = Self.formatShortRemaining(remaining)
                 return ShieldPresentationModel(
-                    title: "「\(active.item.title)」計測中",
-                    subtitle: "\(targetPrefix)\(remainingText) — 終わるまで集中しよう\(countSuffix)。\(openCue)",
-                    notificationBody: "「\(active.item.title)」は\(remainingText)です。タップしてタイマーを見ます。",
+                    title: active.item.title,
+                    subtitle: "\(targetPrefix)計測中 · \(remainingText)\(countSuffix)",
+                    notificationBody: "「\(active.item.title)」\(remainingText)",
                     primaryButtonLabel: "タイマーを見る",
                     secondaryButtonLabel: "このまま集中する",
                     primaryAction: .openTimerProof(todoId: active.id),
@@ -397,11 +395,11 @@ public extension TodoLockEngine {
                 )
             }
             return ShieldPresentationModel(
-                title: "「\(active.item.title)」を始めよう",
-                subtitle: "\(targetPrefix)\(minutes)分タイマーが終わると解除されます\(countSuffix)。\(openCue)",
-                notificationBody: "タップして「\(active.item.title)」の\(minutes)分タイマーを始めます。",
-                primaryButtonLabel: "タイマーをはじめる",
-                secondaryButtonLabel: "あとで",
+                title: active.item.title,
+                subtitle: "\(targetPrefix)\(minutes)分タイマーで解除されます\(countSuffix)",
+                notificationBody: "「\(active.item.title)」の\(minutes)分タイマーを始める",
+                primaryButtonLabel: "タイマーを始める",
+                secondaryButtonLabel: "閉じる",
                 primaryAction: .openTimerProof(todoId: active.id),
                 visualKind: .timerIdle,
                 progress: dailyProgress
@@ -427,9 +425,9 @@ public extension TodoLockEngine {
                 return nil
             }()
             return ShieldPresentationModel(
-                title: "「\(active.item.title)」の時間です",
-                subtitle: "\(targetPrefix)\(hh):\(mm) になると自動で解除されます\(countSuffix)。\(openCue)",
-                notificationBody: "「\(active.item.title)」は \(hh):\(mm) までロック中です。",
+                title: active.item.title,
+                subtitle: "\(targetPrefix)\(hh):\(mm) に自動解除\(countSuffix)",
+                notificationBody: "「\(active.item.title)」\(hh):\(mm) までロック中",
                 primaryButtonLabel: "状況を見る",
                 secondaryButtonLabel: "閉じる",
                 primaryAction: .openHome,

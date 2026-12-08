@@ -186,7 +186,7 @@ extension OnboardingView {
                     }
 
                     if diag.isPreviewData {
-                        Text("※見本データ（スクリーンタイム許可後に実際のデータへ切り替わります）")
+                        Text("※見本データ（許可後に実測値へ切り替わります）")
                             .font(.caption2)
                             .foregroundStyle(theme.lockMutedText)
                             .multilineTextAlignment(.center)
@@ -338,7 +338,7 @@ extension OnboardingView {
                     }
 
                     if diag.isPreviewData {
-                        Text("※見本データ（スクリーンタイム許可後に実際のデータへ切り替わります）")
+                        Text("※見本データ（許可後に実測値へ切り替わります）")
                             .font(.caption2)
                             .foregroundStyle(theme.lockMutedText)
                             .multilineTextAlignment(.center)
@@ -1510,7 +1510,7 @@ extension OnboardingView {
                                 triggerLockSlamAndZoom()
                             }
                         } label: {
-                            Text("タップして始める")
+                            Text("始める")
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(theme.accentText)
                                 .padding(.horizontal, 16)

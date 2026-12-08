@@ -294,7 +294,7 @@ struct RulesView: View {
                 Button {
                     Haptics.selection()
                     if model.isConfigEditBlocked {
-                        model.guardNotice = "ロック中はロック方式を変更できません。"
+                        model.guardNotice = "ロック中は変更できません"
                     } else {
                         withAnimation(reduceMotion ? nil : .spring(response: 0.26, dampingFraction: 0.88)) {
                             isModeExpanded.toggle()
@@ -373,8 +373,8 @@ struct RulesView: View {
                     }
 
                     Text(model.config.mode == .allDaily
-                         ? "開始時刻にロック → 今日の予定を全部クリアすれば解除（好きな順番でOK）。"
-                         : "それぞれの時刻にロック → その1件をクリアすれば解除。")
+                         ? "開始時刻にロック。今日の予定を全部クリアで解除。"
+                         : "予定ごとの時刻にロック。クリアすると解除。")
                         .font(.caption)
                         .foregroundStyle(theme.lockSecondaryText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -383,7 +383,7 @@ struct RulesView: View {
             .padding(14)
         } footer: {
             if model.isConfigEditBlocked {
-                Label("ロック中は予定の編集・削除と方式の変更ができません（追加はできます）。", systemImage: "lock.shield.fill")
+                Label("ロック中は追加のみできます", systemImage: "lock.shield.fill")
                     .font(.caption)
                     .foregroundStyle(theme.warning)
             } else if model.isLockActive && model.developerEditWhileLocked {
@@ -451,7 +451,7 @@ struct RulesView: View {
                         Text("まだ予定がありません")
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(theme.lockInk)
-                        Text("毎日の予定を登録すると、決まった時刻に自動でロックされます。")
+                        Text("くり返す予定がまだありません")
                             .font(.caption)
                             .foregroundStyle(theme.lockSecondaryText)
                             .multilineTextAlignment(.center)
@@ -613,7 +613,7 @@ struct RulesView: View {
             Button {
                 Haptics.selection()
                 if model.isConfigEditBlocked {
-                    model.guardNotice = "ロック中は既存の予定を編集できません。"
+                    model.guardNotice = "ロック中は編集できません"
                 } else {
                     editorMode = .edit(item)
                 }

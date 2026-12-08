@@ -41,7 +41,7 @@ struct HistoryView: View {
                                 Text("まだ記録がありません")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(theme.lockSecondaryText)
-                                Text("予定をクリアすると、1日ずつスタンプと履歴が残ります。")
+                                Text("クリアするとスタンプと履歴が残ります")
                                     .font(.caption)
                                     .foregroundStyle(theme.lockMutedText)
                                     .multilineTextAlignment(.center)
@@ -914,7 +914,7 @@ private struct ProgressShareSheet: View {
                             .padding(.vertical, 12)
                     }
 
-                    Text("名前や予定の内容は含まれず、連続日数とスタンプだけが画像になります。")
+                    Text("連続日数とスタンプだけが画像になります")
                         .font(.caption)
                         .foregroundStyle(theme.lockSecondaryText)
                         .multilineTextAlignment(.center)

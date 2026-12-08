@@ -489,7 +489,7 @@ struct RuleEditorView: View {
                             .font(.caption)
                             .foregroundStyle(theme.warning)
                             .padding(.top, 2)
-                        Text("この名前だけだとAIが判定しにくいため、写すものを書いておくと通りやすくなります。")
+                        Text("具体的に書くとAIが判定しやすくなります")
                             .font(.caption)
                             .foregroundStyle(theme.lockSecondaryText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -557,7 +557,7 @@ struct RuleEditorView: View {
 
     private var apiKeyMissingBanner: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("現在、写真判定は一時停止中です（タイマーは使えます）。", systemImage: "exclamationmark.triangle.fill")
+            Label("写真判定は一時停止中です", systemImage: "exclamationmark.triangle.fill")
                 .font(.caption.weight(.medium))
                 .foregroundStyle(theme.warning)
                 .fixedSize(horizontal: false, vertical: true)
@@ -693,7 +693,7 @@ struct RuleEditorView: View {
 
     private var plainLabelBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
-            TextField("名前（空欄でもOK：例 夜のロック）", text: $title)
+            TextField("名前（例：夜のロック）", text: $title)
                 .font(.subheadline)
                 .foregroundStyle(theme.lockInk)
                 .focused($focusedField, equals: .title)
@@ -816,7 +816,7 @@ struct RuleEditorView: View {
                                 Image(systemName: "clock.badge.checkmark")
                                     .foregroundStyle(theme.accentText)
                                     .padding(.top, 2)
-                                Text("全部クリア方式のため、\(Fmt.paddedTime(model.config.dailyStartTime)) からロックされます（解除は好きな順番でOK）。")
+                                Text("全部クリア方式のため \(Fmt.paddedTime(model.config.dailyStartTime)) からロックされます")
                                     .font(.footnote)
                                     .foregroundStyle(theme.lockSecondaryText)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -891,7 +891,7 @@ struct RuleEditorView: View {
 
     private var inlineBlockingHint: String? {
         if isRecurring && weekdays.isEmpty {
-            return "実行する曜日を1つ以上選んでください"
+            return "曜日を1つ以上選んでください"
         }
         if proofSelection == .plain {
             let cal = Calendar.autoupdatingCurrent
@@ -900,12 +900,12 @@ struct RuleEditorView: View {
             let sTime = TimeOfDay(hour: sComps.hour ?? 8, minute: sComps.minute ?? 0)
             let eTime = TimeOfDay(hour: eComps.hour ?? 9, minute: eComps.minute ?? 0)
             if eTime <= sTime {
-                return "自動解除時刻は開始時刻より後にしてください"
+                return "終了は開始より後にしてください"
             }
         } else {
             let trimmed = Self.sanitizeTitleInput(title).trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmed.isEmpty {
-                return "予定の名前を入力すると追加できます"
+                return "予定の名前を入力してください"
             }
         }
         return nil
@@ -993,7 +993,7 @@ struct RuleEditorView: View {
         let curTotal = cal.component(.hour, from: now) * 60 + cal.component(.minute, from: now)
         let startTotal = sTime.hour * 60 + sTime.minute
         let pastSuffix = (!isRecurring && oneOffDay == model.todayDayKey && model.config.mode != .allDaily && startTotal <= curTotal)
-            ? "（追加するとすぐロックされます）"
+            ? "（すぐロック）"
             : ""
 
         switch proofSelection {
@@ -1209,7 +1209,7 @@ struct RuleEditorView: View {
 
     private func save() {
         if isRecurring && weekdays.isEmpty {
-            validationError = "実行する曜日を1つ以上選んでください。"
+            validationError = "曜日を1つ以上選んでください"
             return
         }
 
@@ -1227,7 +1227,7 @@ struct RuleEditorView: View {
             let endComps = cal.dateComponents([.hour, .minute], from: plainEndDate)
             let endTime = TimeOfDay(hour: endComps.hour ?? 9, minute: endComps.minute ?? 0)
             guard endTime > startTime else {
-                validationError = "自動解除時刻は開始時刻より後にしてください。"
+                validationError = "終了は開始より後にしてください"
                 return
             }
             proof = .plain(until: endTime)

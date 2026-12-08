@@ -952,7 +952,7 @@ struct OnboardingView: View {
                                 Spacer()
                             }
 
-                            Text("選んだアプリやカテゴリはロック中に開けなくなります。あとから設定で変更できます。")
+                            Text("選んだアプリはロック中に開けなくなります（あとから変更可）")
                                 .font(.caption)
                                 .foregroundStyle(theme.lockSecondaryText)
                                 .fixedSize(horizontal: false, vertical: true)

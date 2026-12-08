@@ -149,7 +149,7 @@ extension AppModel {
 
         if config.mode == .allDaily {
             if (try? coordinator.todayRecord())?.dayEscapedAt != nil {
-                guardNotice = "今日は途中解除済みのため今すぐロックできません。明日または時間帯別で使えます。"
+                guardNotice = "今日は途中解除済みのため開始できません"
                 return false
             }
         }
@@ -157,7 +157,7 @@ extension AppModel {
         let ok = addTodo(plan.item)
         if ok {
             if plan.actualMinutes < minutes {
-                guardNotice = "日付をまたがないため、23:59まで（\(plan.actualMinutes)分）ロックを開始しました。"
+                guardNotice = "23:59まで（\(plan.actualMinutes)分）ロックを開始しました"
             }
             if let endDate = cal.date(bySettingHour: plan.endTime.hour, minute: plan.endTime.minute, second: 0, of: now),
                endDate > now {

@@ -174,7 +174,7 @@ struct TimerProofView: View {
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
 
-                            Text("\(Fmt.time(endsAt)) に解除 · 閉じても続きます")
+                            Text("\(Fmt.time(endsAt)) に解除")
                                 .font(.footnote)
                                 .foregroundStyle(theme.lockSecondaryText)
                                 .multilineTextAlignment(.center)
@@ -213,7 +213,7 @@ struct TimerProofView: View {
                                 .monospacedDigit()
                                 .foregroundStyle(theme.lockInk)
 
-                            Text("アプリを閉じても計測は続きます。終わると通知が届きます。")
+                            Text("閉じても計測は続きます")
                                 .font(.footnote)
                                 .foregroundStyle(theme.lockSecondaryText)
                                 .multilineTextAlignment(.center)
@@ -245,7 +245,7 @@ struct TimerProofView: View {
                         Button {
                             dismiss()
                         } label: {
-                            WideLabel(title: "閉じて待つ（計測は続きます）")
+                            WideLabel(title: "閉じて待つ")
                         }
                         .buttonStyle(AppSecondaryButtonStyle())
                     }

@@ -50,7 +50,7 @@ struct AppSelectionView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                if let pendingLockMinutes {
+                if pendingLockMinutes != nil {
                     InsetSection(
                         fill: theme.accentSoft,
                         borderColor: theme.accent.opacity(0.32)
@@ -62,8 +62,8 @@ struct AppSelectionView: View {
                                 .accessibilityHidden(true)
                             Text(
                                 isReadyForPendingLock
-                                    ? "準備できました。下のボタンから \(pendingLockMinutes)分間ロックできます。"
-                                    : "スクリーンタイムを許可してアプリを選ぶと、\(pendingLockMinutes)分間ロックできます。"
+                                    ? "準備できました"
+                                    : "許可してアプリを選ぶとロックできます"
                             )
                             .font(.footnote)
                             .foregroundStyle(theme.lockInk)
@@ -88,7 +88,7 @@ struct AppSelectionView: View {
                                     Text("通知がオフになっています")
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(theme.lockInk)
-                                    Text("ロック中の画面から1タップで戻るには、通知をオンにしてください。")
+                                    Text("ロック画面からすぐ戻るには通知が必要です")
                                         .font(.footnote)
                                         .foregroundStyle(theme.lockSecondaryText)
                                         .fixedSize(horizontal: false, vertical: true)
@@ -128,7 +128,7 @@ struct AppSelectionView: View {
                                 Text("ロック中はアプリを変更できません")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(theme.lockInk)
-                                Text("ロックが解除されるまで変更できません。")
+                                Text("解除後に変更できます")
                                     .font(.footnote)
                                     .foregroundStyle(theme.lockSecondaryText)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -141,7 +141,7 @@ struct AppSelectionView: View {
                 InsetSection(
                     title: "スクリーンタイムの許可",
                     footer: authState == .denied
-                        ? "iPhone の「設定」→「スクリーンタイム」から ProveLock へのアクセスを許可してください。"
+                        ? "設定 → スクリーンタイムから許可してください"
                         : nil
                 ) {
                     HStack {
@@ -205,7 +205,7 @@ struct AppSelectionView: View {
                     title: "ロックするアプリ",
                     footer: isSelectionEditLocked
                         ? "ロック解除後に変更できます。"
-                        : "選んだアプリやカテゴリは、ロック中に開けなくなります。ロック画面から1タップで戻るには通知もオンにしてください。"
+                        : "選んだアプリはロック中に開けなくなります"
                 ) {
                     let summary = currentSummary
                     HStack {
@@ -247,14 +247,14 @@ struct AppSelectionView: View {
                 #if DEBUG
                 InsetSection(
                     title: "動作確認（DEBUG）",
-                    footer: "対象アプリを選んだあと、ホーム画面へ戻ってブロック表示と解除をすぐ確認できます。"
+                    footer: "選んだアプリを開いてロック画面を確認できます"
                 ) {
                     Button {
                         Haptics.lockSlammed()
                         let blocker = ScreenTimeBlocker(store: selectionStore)
                         do {
                             try blocker.applyShield()
-                            statusMessage = "テストシールドを ON にしました。選んだアプリを開いてブロック画面を確認してください。"
+                            statusMessage = "テストシールドを ON にしました"
                         } catch {
                             statusMessage = friendlyScreenTimeErrorMessage(error, action: "テストシールドの適用")
                         }
@@ -417,10 +417,10 @@ struct AppSelectionView: View {
                 Notifications.requestAuthorizationIfNeeded()
                 try? ScreenTimeBlocker(store: selectionStore).scheduleTodos(config: model.config)
                 model.refresh()
-                statusMessage = "許可されました。続けてロックするアプリを選んでください。"
+                statusMessage = "許可されました。アプリを選んでください"
             } else if authState == .denied {
                 model.refreshScreenTimeStatus()
-                statusMessage = "スクリーンタイムが許可されませんでした。iPhone の「設定」から許可できます。"
+                statusMessage = "許可されませんでした。iPhoneの設定から変更できます"
             }
         } catch {
             authState = ScreenTimeBlocker.currentAuthorizationState()
@@ -490,20 +490,20 @@ struct AppSelectionView: View {
         if let fcError = error as? FamilyControlsError {
             switch fcError {
             case .authorizationCanceled:
-                return "スクリーンタイムの許可がキャンセルされました。必要なときにいつでも再試行できます。"
+                return "許可がキャンセルされました"
             case .authorizationConflict:
-                return "別のスクリーンタイム設定と競合しています。iPhone の「設定」→「スクリーンタイム」を確認してください。"
+                return "他のスクリーンタイム設定と競合しています"
             case .restricted:
-                return "この端末ではスクリーンタイム機能の利用が制限されています。"
+                return "この端末ではスクリーンタイムを利用できません"
             case .unavailable:
-                return "現在スクリーンタイム機能を利用できません。しばらく待ってからもう一度お試しください。"
+                return "現在利用できません。しばらく待ってお試しください"
             case .networkError:
-                return "通信エラーが発生しました。接続を確認してからもう一度お試しください。"
+                return "通信エラー。接続を確認してください"
             default:
                 break
             }
         }
         #endif
-        return "\(action)に失敗しました。iPhone の「設定」→「スクリーンタイム」を確認し、もう一度お試しください。"
+        return "\(action)に失敗しました"
     }
 }
